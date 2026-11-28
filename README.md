@@ -30,7 +30,7 @@ Read the complete technical & product Case Study in **[`docs/Case Study/`](./doc
 | **[01 · Problem Statement](./docs/Case%20Study/01-problem-statement.md)** | How FX, fees, timing and incomplete records can affect cross-border payouts |
 | **[02 · Data Ingestion & Raw Vault](./docs/Case%20Study/02-data-ingestion-and-raw-vault.md)** | 5 ingestion channels, integration adapters, SHA-256 digests & `raw_ingestions` |
 | **[03 · System Architecture & Pipeline](./docs/Case%20Study/03-system-architecture-and-pipeline.md)** | Full Input → Vault → Mozaik → Gate → Output blueprint & sequence diagram |
-| **[04 · Mozaik 4+1 Agent System](./docs/Case%20Study/04-mozaik-4-plus-1-agents.md)** | 3 concurrent specialists, conditional anomaly agent, follow-up auditor, `CorridorState` & breakpoints |
+| **[04 · Mozaik 4+1 Agent System](./docs/Case%20Study/04-mozaik-4-plus-1-agents.md)** | 4 concurrent specialists, conditional anomaly agent, follow-up auditor, `CorridorState` & breakpoints |
 | **[05 · Financial Math & Algorithms](./docs/Case%20Study/05-algorithms-and-financial-math.md)** | Integer minor-unit math, Cent-Conservation Equation, FX bps & Mod-97 |
 | **[06 · Outputs, Disputes & ROI](./docs/Case%20Study/06-outputs-disputes-and-roi.md)** | Worked `€5,000` EUR→USD example, dispute letters & B2C/B2B ROI |
 | **[07 · Security, Hashing & Data Protection](./docs/Case%20Study/07-security-hashing-and-data-protection.md)** | Security boundaries, configurable webhook HMAC checks, SHA-256 fingerprints & data-protection controls |
@@ -46,7 +46,7 @@ Read the complete technical & product Case Study in **[`docs/Case Study/`](./doc
 
 Global SMBs, remote freelancers (`Upwork` / `Wise` / `Payoneer`), and fintech merchants (`Stripe` / checkout) can incur cross-border payout costs from FX spreads, correspondent fees, repair fees, duplicate wires, and stripped remittance references. The amounts and causes vary by provider, corridor, contract, and source records; this application does not establish market-wide loss rates.
 
-**CorridorAudit** ingests supplied invoices and bank/platform payout files (`.csv`, `.txt` SWIFT MT103, `.xml` ISO 20022 `camt.053`, `.pdf`, `.json`, receipt images `.png`/`.jpg`/`.webp` via Vision LLM + local `tesseract.js` OCR fallback, raw paste, webhooks, and `./data/inbox/` hot folder) and runs **three concurrent Mozaik specialist agents**, a conditional fourth anomaly agent, and a follow-up auditor (`@mozaik-ai/core@6.0.0`) with deterministic TypeScript calculations to:
+**CorridorAudit** ingests supplied invoices and bank/platform payout files (`.csv`, `.txt` SWIFT MT103, `.xml` ISO 20022 `camt.053`, `.pdf`, `.json`, receipt images `.png`/`.jpg`/`.jpeg`/`.webp` via Vision LLM + local `tesseract.js` OCR fallback, raw paste, webhooks, and `./data/inbox/` hot folder) and runs **four concurrent Mozaik specialist agents** (`TermsAgent`, `FxBenchmarkAgent`, `WireDetectiveAgent`, `DuplicateAnomalyAgent`), plus a follow-up auditor (`AuditorAgent`) (`@mozaik-ai/core@6.0.0`) with deterministic TypeScript calculations to:
 
 1. Estimate **FX spread** against the European Central Bank (ECB) reference rate for the settlement value date when available, with bundled fallback rates where available.
 2. Catch **unexpected fee deductions** (e.g., SWIFT `:71G:` receiver fees deducted when contract/wire specifies `:71A:OUR`).
@@ -123,6 +123,21 @@ Supported providers:
 | **Anthropic** | `ANTHROPIC_API_KEY=...` *(auto-detected)* | Paid |
 | **Ollama (Local)** | `LLM_PROVIDER=ollama` + `OLLAMA_MODEL=llama3.2` | Free Local |
 
+**Provider format coverage:**
+
+| Provider | CSV | MT103 | CAMT.053 | JSON | PDF | Images |
+|---|---|---|---|---|---|---|
+| Wise | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| Stripe | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| SWIFT | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| ISO 20022 | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| PayPal | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Upwork | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Payoneer | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Bank CSV | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+See [`docs/developer/env-and-security.md`](./docs/developer/env-and-security.md) for the complete `.env` reference.
+
 ### 2. Start the app
 
 For development, run:
@@ -139,12 +154,39 @@ For a production build on your local machine, run `npm start`. The start script 
 
 Drag and drop or upload from **Inbound Sources** / the left sidebar:
 
-- **All 5 cases at once:** `dataset/corridor-audit-demo-cases.json`
-- **One case at a time (paired JSON):** `dataset/upload-one-at-a-time/*.json` (each file contains a paired synthetic invoice + payout/bank record for an end-to-end case)
+- **All 8 cases at once:** `dataset/corridor-audit-demo-cases.json`
+- **One case at a time (paired JSON):** `dataset/upload-one-at-a-time/case-2026-*.json` (each file contains a paired synthetic invoice + payout/bank record for an end-to-end case)
 - **Real-world raw formats (ready to drag-and-drop):** `dataset/real-world-formats/` (`swift-mt103-eur-our-violation.txt`, `wise-payouts-fx-spread.csv`, `iso20022-camt053-statement.xml`)
-- **Individual provider fixtures:** `dataset/provider-source-files/` (CSV, SWIFT MT103, CAMT.053)
+- **Individual provider fixtures:** `dataset/provider-source-files/` (CSV, SWIFT MT103, CAMT.053, PayPal, Upwork, Payoneer)
 
 All demo data is synthetic and invented for demonstration. See [`dataset/README.md`](./dataset/README.md) for scenario details.
+
+### ⚡ Quick Demo (30 seconds)
+
+```bash
+# 1. Start the app (in one terminal)
+npm run dev
+
+# 2. In another terminal, upload a case via API
+curl -X POST http://127.0.0.1:3000/api/audit/upload \
+  -H "Content-Type: application/json" \
+  -d @dataset/upload-one-at-a-time/case-2026-001-wise-sha-fee.json
+
+# 3. Open http://127.0.0.1:3000 → Live Agent Stream
+#    Watch TermsAgent, FxBenchmarkAgent, WireDetectiveAgent, DuplicateAnomalyAgent run in parallel
+#    Then AuditorAgent cross-checks and produces verdict
+```
+
+### 🛠 Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `No LLM provider configured` | No API key in System Settings | Open **System Settings** (bottom-left) → paste key → **Save** |
+| `SSE Reconnecting…` in header | `/api/events` stream dropped | Check **Network tab** → `/api/events` → look for 500/401; restart `npm run dev` |
+| Case stuck `Queued` | Provider key missing or invalid | Verify key in Settings; run `npm run cli -- dataset/upload-one-at-a-time/case-2026-001-wise-sha-fee.json` to test |
+| `Configure LLM Key` banner stays | Model discovery failed | Check provider endpoint in Settings; ensure `NVIDIA_API_KEY`/`GEMINI_API_KEY` etc. are valid |
+| PDF upload fails | ClamAV not configured | Local mode: auto-continues; Production: set `CLAMAV_SOCKET` or disable scan |
+| `case.queued` fires but no agents start | Orchestrator not initialized | Check `/api/runtime/status` → `provider.mode` must be `live` |
 
 ### Useful project commands
 
@@ -157,12 +199,72 @@ npm run cli -- <input-file>   # Runs a CLI audit against a supplied input file
 
 ---
 
-## Data Sources & Verification
+## 🚀 GitHub Direct Usage (No Clone Needed)
+
+```bash
+# Run CLI audit directly from GitHub
+npx github:sainibhaowal/Corridor-Audit dataset/upload-one-at-a-time/case-2026-001-wise-sha-fee.json
+
+# Run web workbench directly from GitHub
+npx github:sainibhaowal/Corridor-Audit dev
+```
+
+**No npm account needed** — runs directly from GitHub.
+
+---
+
+## 📋 8 Demo Cases — Pick Any
+
+| File | Scenario | Expected Verdict |
+|------|----------|------------------|
+| `case-2026-001-wise-sha-fee.json` | Wise EUR payout, SHA fee clause | **CLEAN** (€10 platform fee) |
+| `case-2026-002-our-fee-violation.json` | SWIFT MT103 OUR transfer with receiver fee | **RECOVERABLE_FEE_VIOLATION** (€25) |
+| `case-2026-003-duplicate-detection.json` | Two identical MT103s for one invoice | **DUPLICATE_WIRE** |
+| `case-2026-004-fx-spread.json` | Wise USD→EUR conversion with spread | **FX spread 25.3 bps** (€122.50 loss) |
+| `case-2026-005-evidence-incomplete.json` | QuickBooks invoice, no payment evidence | **EVIDENCE_INCOMPLETE** |
+| `case-2026-006-paypal-payout.json` | PayPal Express Checkout payout | Platform fee €247.50 (3.3%) |
+| `case-2026-007-upwork-payout.json` | Upwork fixed-price + 10% service fee | Net €900 after €100 fee |
+| `case-2026-008-stripe-payout.json` | Stripe payout with reconciliation detail | Payout net matches component sum |
+
+All files in: `dataset/upload-one-at-a-time/case-2026-*.json`
+
+---
+
+## 📁 File Locations — Quick Reference
+
+| What | Path |
+|------|------|
+| **8 Demo Cases (paired JSON)** | `dataset/upload-one-at-a-time/case-2026-*.json` |
+| **Batch (all 8 at once)** | `dataset/corridor-audit-demo-cases.json` |
+| **Raw Provider Formats** | `dataset/provider-source-files/*.csv, *.txt, *.xml` |
+| **Real-World Format Specs** | `dataset/real-world-formats/*.csv, *.txt, *.xml` |
+| **Dataset Overview** | `dataset/README.md` |
+
+---
+
+## 🛠 Troubleshooting
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `No LLM provider configured` | No API key in System Settings | Open **System Settings** (bottom-left) → paste key → **Save** |
+| `SSE Reconnecting…` in header | `/api/events` stream dropped | Check **Network tab** → `/api/events` → look for 500/401; restart `npm run dev` |
+| Case stuck `Queued` | Provider key missing or invalid | Verify key in Settings; run `npm run cli -- dataset/upload-one-at-a-time/case-2026-001-wise-sha-fee.json` to test |
+| `Configure LLM Key` banner stays | Model discovery failed | Check provider endpoint in Settings; ensure `NVIDIA_API_KEY`/`GEMINI_API_KEY` etc. are valid |
+| PDF upload fails | ClamAV not configured | Local mode: auto-continues; Production: set `CLAMAV_SOCKET` or disable scan |
+| `case.queued` fires but no agents start | Orchestrator not initialized | Check `/api/runtime/status` → `provider.mode` must be `live` |
+
+---
+
+## Useful project commands
 - **Public FX Benchmark:** Live [Frankfurter ECB API](https://api.frankfurter.app) (`0` API key required) with automatic fallback to `data/fallback-rates.json`.
 - **Integer Minor-Unit Arithmetic:** Money calculations run in integer minor units (`src/core/money.ts`); FX conversion uses JavaScript `number` arithmetic with `Math.round`.
 - **Important Boundaries:** The app does not authenticate source documents, verify account ownership, transmit funds, or provide financial/legal advice.
 
 ---
 
-## License
-MIT. See [LICENSE](./LICENSE).
+## License & Governance
+- **License:** MIT — see [LICENSE](./LICENSE)
+- **Third-Party Notices & Licenses:** [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)
+- **Security Policy:** [SECURITY.md](./SECURITY.md)
+- **Contributing:** [CONTRIBUTING.md](./CONTRIBUTING.md)
+- **Code of Conduct:** [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)

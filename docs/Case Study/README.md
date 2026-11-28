@@ -30,8 +30,8 @@
 | Control | Current Behavior | Where in Code |
 | :--- | :--- | :--- |
 | **Deterministic Audit Calculations** | Reconciliation tools compute amounts and variance in TypeScript; agent choices and narrative remain model-driven | [`src/core/money.ts`](../../src/core/money.ts) |
-| **Raw Ingestion Records** | Supported routes store submitted content and a SHA-256 digest before parsing; records are not immutable and raw content is not encrypted | [`src/core/db/database.ts`](../../src/core/db/database.ts) |
-| **Concurrent Mozaik Agents** | Three specialists run per case, anomaly analysis is conditional, the auditor follows expected specialists, and separate cases are serialized | [`src/runtime/agents/corridor-agents.ts`](../../src/runtime/agents/corridor-agents.ts) |
+| **Raw Ingestion Records** | Supported routes store submitted content and a SHA-256 digest before parsing; raw content is encrypted at rest with AES-256-GCM; records are not immutable | [`src/core/db/database.ts`](../../src/core/db/database.ts) |
+| **Concurrent Mozaik Agents** | Four specialists (`TermsAgent`, `FxBenchmarkAgent`, `WireDetectiveAgent`, `DuplicateAnomalyAgent`) run per case, anomaly analysis is conditional, the auditor follows expected specialists, and separate cases are serialized | [`src/runtime/agents/corridor-agents.ts`](../../src/runtime/agents/corridor-agents.ts) |
 | **Human Review Breakpoint** | The handler can pause a proposed action; auto-approval is configurable and no bank payment is controlled | [`src/runtime/interception/`](../../src/runtime/interception/) |
 | **Configurable Model Providers** | Provider routing is available; key validity and model discovery depend on each provider and endpoint | [`src/core/llm/providers.ts`](../../src/core/llm/providers.ts) |
 | **Encrypted Credential Storage** | Stored integration credentials use AES-256-GCM; webhook HMAC checks are available and signature enforcement is configurable | [`src/core/security/vault.ts`](../../src/core/security/vault.ts) |
