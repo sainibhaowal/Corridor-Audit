@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { ArrowRight, CheckCircle2, Globe2, Moon, ShieldCheck, Sun, Zap } from "lucide-react"
 import { LocalLoginForm } from "@/components/local-login-form"
+import { BUILD_PROVENANCE, formatBuildLabel } from "@/core/build-info"
 
 interface LoginShellProps {
 	cognitoMode: boolean
@@ -105,7 +106,7 @@ export function LoginShell({ cognitoMode, error }: LoginShellProps) {
 									: "border-[#24504c] bg-[#0c1c1c] text-[#62e1c3]"
 									}`}
 								>
-									v0.2.0
+									{formatBuildLabel()}
 								</span>
 							</div>
 							<p className={`text-xs ${isLight ? "text-slate-600" : "text-[#81949a]"}`}>
