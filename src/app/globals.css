@@ -416,6 +416,9 @@ html.theme-transition::view-transition-new(root) {
 	--console-ok: #34d399;
 	--console-ok-soft: rgb(52 211 153 / 0.12);
 	--console-ok-line: rgb(52 211 153 / 0.32);
+	--console-grid-line: rgb(127 160 168 / 0.045);
+	--console-scroll-thumb: rgb(139 163 172 / 0.34);
+	--console-scroll-thumb-hover: rgb(139 163 172 / 0.56);
 	--console-shadow: 0 24px 60px -32px rgb(0 0 0 / 0.9), 0 2px 8px -2px rgb(0 0 0 / 0.4);
 }
 
@@ -447,6 +450,9 @@ html[data-theme="light"] {
 	--console-ok: #059669;
 	--console-ok-soft: rgb(5 150 105 / 0.1);
 	--console-ok-line: rgb(5 150 105 / 0.26);
+	--console-grid-line: rgb(76 115 125 / 0.055);
+	--console-scroll-thumb: rgb(76 100 109 / 0.28);
+	--console-scroll-thumb-hover: rgb(76 100 109 / 0.46);
 	--console-shadow:
 		0 12px 30px -10px rgb(15 23 42 / 0.11),
 		0 4px 12px -4px rgb(15 23 42 / 0.06),
@@ -457,10 +463,67 @@ html[data-theme="light"] {
 	background-color: var(--console-bg);
 	background-image:
 		radial-gradient(1200px 420px at 50% -12%, var(--console-accent-soft), transparent 62%),
-		linear-gradient(rgb(127 160 168 / 0.045) 1px, transparent 1px),
-		linear-gradient(90deg, rgb(127 160 168 / 0.045) 1px, transparent 1px);
+		linear-gradient(var(--console-grid-line) 1px, transparent 1px),
+		linear-gradient(90deg, var(--console-grid-line) 1px, transparent 1px);
 	background-size: auto, 30px 30px, 30px 30px;
 	color: var(--console-ink);
+}
+
+.queue-surface {
+	position: relative;
+	isolation: isolate;
+	min-height: 100%;
+	color: var(--console-ink);
+}
+
+.queue-surface::before {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background-image:
+		radial-gradient(1100px 280px at 50% 0%, var(--console-accent-soft), transparent 68%),
+		linear-gradient(var(--console-grid-line) 1px, transparent 1px),
+		linear-gradient(90deg, var(--console-grid-line) 1px, transparent 1px);
+	background-size: auto, 30px 30px, 30px 30px;
+	content: "";
+	pointer-events: none;
+	-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 14%, transparent 92%);
+	mask-image: linear-gradient(to bottom, #000 0%, #000 14%, transparent 92%);
+}
+
+html[data-theme],
+html[data-theme] * {
+	scrollbar-color: var(--console-scroll-thumb) transparent;
+	scrollbar-width: thin;
+}
+
+html[data-theme] *::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+html[data-theme] *::-webkit-scrollbar-track,
+html[data-theme] *::-webkit-scrollbar-corner {
+	background: transparent;
+}
+
+html[data-theme] *::-webkit-scrollbar-thumb {
+	border: 2px solid transparent;
+	border-radius: 999px;
+	background: var(--console-scroll-thumb);
+	background-clip: padding-box;
+	transition: background-color 160ms ease;
+}
+
+html[data-theme] *::-webkit-scrollbar-thumb:hover {
+	background: var(--console-scroll-thumb-hover);
+	background-clip: padding-box;
+}
+
+html[data-theme] *::-webkit-scrollbar-button {
+	display: none;
+	width: 0;
+	height: 0;
 }
 
 .console-panel {

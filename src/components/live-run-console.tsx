@@ -1514,7 +1514,7 @@ export function CaseQueuePanel({
 }) {
 	const ids = caseOrder?.length ? caseOrder.filter((id) => cases[id]) : Object.keys(cases)
 	return (
-		<div className="console-shell p-3 space-y-2.5">
+		<div className="queue-surface p-3 space-y-2.5">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-2">
 					<Activity className="h-3.5 w-3.5 text-[var(--console-accent)]" />
