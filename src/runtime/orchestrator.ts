@@ -33,15 +33,19 @@ function startCaseQueueWorker(orchestrator: CorridorOrchestrator): void {
 	if (globalStore.__corridorCaseQueueWorkerStarted) return
 	globalStore.__corridorCaseQueueWorkerStarted = true
 	const timer = setInterval(() => {
-		resolveInvalidatedPendingApprovals({ db: getCorridorDb(), pendingApprovals: orchestrator.state.pendingApprovals })
-		if (orchestrator.router.getPublicStatus().mode === "unconfigured") {
-			orchestrator.state.queueStats.waiting = getCorridorDb().countQueuedCases()
-			return
-		}
-		for (const queuedCase of getCorridorDb().listQueuedCases()) {
-			void orchestrator.runCase(queuedCase).catch((err) => {
-				console.error(`[CaseQueue] Processing failed for ${queuedCase.caseId}:`, err)
-			})
+		try {
+			resolveInvalidatedPendingApprovals({ db: getCorridorDb(), pendingApprovals: orchestrator.state.pendingApprovals })
+			if (orchestrator.router.getPublicStatus().mode === "unconfigured") {
+				orchestrator.state.queueStats.waiting = getCorridorDb().countQueuedCases()
+				return
+			}
+			for (const queuedCase of getCorridorDb().listQueuedCases()) {
+				void orchestrator.runCase(queuedCase).catch((err) => {
+					console.error(`[CaseQueue] Processing failed for ${queuedCase.caseId}:`, err)
+				})
+			}
+		} catch (err) {
+			console.error("[CaseQueue] Worker tick failed:", err)
 		}
 	}, 1000)
 	timer.unref?.()

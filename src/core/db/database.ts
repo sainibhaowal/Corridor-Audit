@@ -137,6 +137,7 @@ export class CorridorDatabase {
 			mkdirSync(dirname(target), { recursive: true })
 		}
 		this.db = new DatabaseSync(target)
+		this.db.exec("PRAGMA busy_timeout = 10000;")
 		this.db.exec(CORRIDOR_SCHEMA_SQL)
 		this.ensureTeamIdentityColumn()
 		this.ensureCaseQueueColumns()
