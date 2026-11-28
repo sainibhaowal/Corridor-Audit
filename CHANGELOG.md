@@ -4,7 +4,11 @@ CorridorAudit release history. Versions follow the policy in [docs/VERSIONING.md
 
 ## [Unreleased]
 
-The entries below describe work committed after the submitted `v0.2.0` tag. They are not part of that tagged build and do not create or imply a `v0.2.1` release. The package version and submitted `v0.2.0` tag remain unchanged. Production readiness is still gated by the open items in [the implementation status](docs/production/03-implementation-status.md).
+Future changes will be recorded here.
+
+## [0.3.0] - 2026-11-28
+
+Major feature release: 4+1 agent fleet, mission-control LiveRunConsole, NPM package with CLI binary, complete dataset rebuild, and comprehensive documentation.
 
 ### Added
 
