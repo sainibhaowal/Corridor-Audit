@@ -375,10 +375,10 @@ test("local case queue uses exclusive claims and recovers expired work", async (
 
 	db.saveCase(queuedCase)
 	assert.deepEqual(db.listQueuedCases().map((item) => item.caseId), [queuedCase.caseId])
-	assert.equal(db.claimCase(queuedCase.caseId, "worker-one", 5), true)
+	assert.equal(db.claimCase(queuedCase.caseId, "worker-one", 100), true)
 	assert.equal(db.claimCase(queuedCase.caseId, "worker-two"), false, "a live lease prevents competing workers from starting the case")
 	assert.equal(db.listQueuedCases().length, 0, "running work is not also offered as queued work")
-	await new Promise((resolve) => setTimeout(resolve, 15))
+	await new Promise((resolve) => setTimeout(resolve, 120))
 	assert.deepEqual(db.listQueuedCases().map((item) => item.caseId), [queuedCase.caseId], "expired work becomes eligible for recovery")
 	assert.equal(db.claimCase(queuedCase.caseId, "worker-two"), true)
 	assert.equal(db.renewCaseLease(queuedCase.caseId, "worker-one"), false, "the former worker cannot renew a reclaimed lease")

@@ -1,7 +1,8 @@
 import "dotenv/config"
 import { exec, spawn } from "node:child_process"
-import { existsSync, readdirSync, statSync } from "node:fs"
-import { resolve } from "node:path"
+import { randomBytes } from "node:crypto"
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { dirname, resolve } from "node:path"
 
 const SOURCE_INPUTS = [
 	"src",
@@ -73,6 +74,16 @@ async function main() {
 		process.env.CORRIDOR_AUTH_MODE = "local"
 		if (!process.env.CORRIDOR_CLAMD_HOST && !process.env.CORRIDOR_ALLOW_UNSCANNED_LOCAL) {
 			process.env.CORRIDOR_ALLOW_UNSCANNED_LOCAL = "1"
+		}
+		if (!process.env.CORRIDOR_VAULT_KEY) {
+			const vaultKeyPath = resolve(process.cwd(), process.env.CORRIDOR_VAULT_KEY_FILE || "data/.vault-key")
+			let vaultHex = existsSync(vaultKeyPath) ? readFileSync(vaultKeyPath, "utf8").trim() : ""
+			if (!/^[0-9a-f]{64}$/i.test(vaultHex)) {
+				vaultHex = randomBytes(32).toString("hex")
+				mkdirSync(dirname(vaultKeyPath), { recursive: true })
+				writeFileSync(vaultKeyPath, vaultHex, { encoding: "utf8", mode: 0o600 })
+			}
+			process.env.CORRIDOR_VAULT_KEY = vaultHex
 		}
 	} else if (!process.env.CORRIDOR_AUTH_MODE) {
 		process.env.CORRIDOR_AUTH_MODE = "cognito"

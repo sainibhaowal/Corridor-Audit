@@ -4,14 +4,34 @@
 	"description": "Cross-border settlement, FX spread & hidden-fee forensics powered by concurrent Mozaik agents",
 	"type": "module",
 	"private": false,
+	"bin": {
+		"corridor-audit": "./dist/cli.js",
+		"ca": "./dist/cli.js"
+	},
+	"files": [
+		"dist/",
+		"public/",
+		"dataset/",
+		"scripts/",
+		"package.json",
+		"README.md",
+		"LICENSE",
+		"CHANGELOG.md"
+	],
+	"engines": {
+		"node": ">=22.5.0"
+	},
 	"scripts": {
 		"dev": "next dev -H 127.0.0.1 -p 3000",
-		"build": "next build",
+		"build": "next build && npm run build:cli",
+		"build:cli": "node --import tsx esbuild-build.mjs",
 		"start": "node scripts/start.mjs",
-		"cli": "tsx src/cli.ts",
+		"cli": "node dist/cli.js",
 		"test": "node --import tsx --test tests/*.test.ts",
 		"typecheck": "tsc --noEmit",
-		"db:backup": "tsx src/operations/backup-database.ts"
+		"db:backup": "tsx src/operations/backup-database.ts",
+		"prepack": "npm run build",
+		"postinstall": "node -e \"console.log('\\n🚀 CorridorAudit installed! Run:\\n  corridor-audit <file>  # CLI audit\\n  npm run dev          # Web workbench\\n')\""
 	},
 	"keywords": [
 		"mozaik",
@@ -22,11 +42,20 @@
 		"cross-border-payments"
 	],
 	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sainibhaowal/Corridor-Audit.git"
+	},
+	"homepage": "https://github.com/sainibhaowal/Corridor-Audit#readme",
+	"bugs": {
+		"url": "https://github.com/sainibhaowal/Corridor-Audit/issues"
+	},
 	"dependencies": {
 		"@mozaik-ai/core": "6.0.0",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"dotenv": "^17.4.2",
+		"esbuild": "^0.24.0",
 		"jose": "^6.2.18",
 		"lucide-react": "^1.81.0",
 		"next": "^15.5.29",
