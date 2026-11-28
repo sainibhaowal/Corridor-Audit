@@ -1,7 +1,6 @@
 # Pre-kickoff prep & planning folders (excluded from git & GitHub submission repo)
 /assets/
 
-
 # Dependencies & build output
 node_modules/
 dist/
@@ -12,13 +11,29 @@ next-env.d.ts
 .env
 .env.local
 .env.*.local
+!.env.example
 
 # Runtime hot-folder, local SQLite vault & logs
 data/inbox/
 data/corridoraudit.db*
 data/backups/
 data/.vault-key
+
+# Build & test artifacts
 tsconfig.tsbuildinfo
 *.log
+coverage/
+.nyc_output/
+.vercel/
+.turbo/
+
+# IDE & OS
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Runtime generated (excluded from npm package via .npmignore)
+dist/
