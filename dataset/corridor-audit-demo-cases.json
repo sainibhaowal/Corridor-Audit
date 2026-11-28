@@ -1,195 +1,683 @@
-{
-  "datasetName": "CorridorAudit synthetic judge demo",
-  "datasetVersion": "1.0.0",
-  "disclaimer": "All names, references, amounts, rates, aliases, and excerpts are synthetic demonstration data. Not financial or legal advice.",
-  "cases": [
-    {
-      "caseId": "DEMO-2026-001",
-      "title": "Wise EUR payout with separately stated service fee",
-      "channelLabel": "Wise transfer export + invoice record",
-      "settlementEvidence": "observed",
-      "createdAt": "2026-11-25T09:14:00.000Z",
-      "invoice": {
-        "invoiceId": "INV-DEMO-26001",
-        "vendorOrClient": "Northstar Design Studio (synthetic)",
-        "issueDate": "2026-11-03",
-        "dueDate": "2026-11-24",
-        "expectedAmount": { "amountMinor": 420000, "currency": "EUR" },
-        "expectedSettlementCurrency": "EUR",
-        "contractedChargeBearer": "SHA",
-        "lineItems": [
-          { "description": "Interface design milestone", "quantity": 3, "unitPriceMinor": 100000, "lineTotalMinor": 300000 },
-          { "description": "Accessibility review", "quantity": 2, "unitPriceMinor": 60000, "lineTotalMinor": 120000 }
-        ],
-        "remittanceHint": "INV-DEMO-26001",
-        "sourceRefs": [{ "sourceType": "invoice", "recordId": "INV-DEMO-26001", "field": "invoice_totals", "rawExcerpt": "Synthetic invoice INV-DEMO-26001; total EUR 4,200.00; due 2026-11-24; reference INV-DEMO-26001." }]
+[
+  {
+    "caseId": "CASE-2026-001",
+    "title": "Wise EUR payout with SHA fee clause - Northstar Design Studio",
+    "channelLabel": "Wise transfer export + invoice record",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-11-25T09:14:00.000Z",
+    "invoice": {
+      "invoiceId": "INV-DEMO-26001",
+      "vendorOrClient": "Northstar Design Studio",
+      "vendorIban": "GB29NWBK60161331926819",
+      "vendorBic": "NWBKGB2L",
+      "issueDate": "2026-11-03",
+      "dueDate": "2026-11-24",
+      "expectedAmount": {
+        "amountMinor": 420000,
+        "currency": "EUR"
       },
-      "wire": {
-        "wireId": "WISE-DEMO-TR-81001",
-        "transactionRef": "WISE-DEMO-TR-81001",
-        "format": "platform_payout",
-        "platformName": "wise",
-        "valueDate": "2026-11-24",
-        "instructedAmount": { "amountMinor": 420000, "currency": "EUR" },
-        "settledAmount": { "amountMinor": 419000, "currency": "EUR" },
-        "chargeBearer": "SHA",
-        "platformFee": { "amountMinor": 1000, "currency": "EUR" },
-        "senderCharges": [],
-        "receiverCharges": [],
-        "remittanceInfo": "INV-DEMO-26001",
-        "senderName": "Fable Works GmbH (synthetic)",
-        "sourceRefs": [{ "sourceType": "platform_csv", "recordId": "WISE-DEMO-TR-81001", "field": "transfer_export", "rawExcerpt": "Synthetic Wise-style record: instructed EUR 4,200.00; fee EUR 10.00; recipient amount EUR 4,190.00; reference INV-DEMO-26001; value date 2026-11-24." }]
-      }
+      "expectedSettlementCurrency": "EUR",
+      "contractedChargeBearer": "SHA",
+      "withholdingTaxRateBps": 0,
+      "taxMinor": 0,
+      "lineItems": [
+        {
+          "description": "Interface design milestone",
+          "quantity": 3,
+          "unitPriceMinor": 100000,
+          "lineTotalMinor": 300000
+        },
+        {
+          "description": "Accessibility review",
+          "quantity": 2,
+          "unitPriceMinor": 60000,
+          "lineTotalMinor": 120000
+        }
+      ],
+      "remittanceHint": "INV-DEMO-26001",
+      "priorAccountRef": "NW-2026-11-001",
+      "sourceRefs": [
+        {
+          "sourceType": "invoice",
+          "recordId": "INV-DEMO-26001",
+          "field": "invoice_totals",
+          "rawExcerpt": "Northstar Design Studio; Invoice INV-DEMO-26001; 2026-11-03; Total EUR 4,200.00; Due 2026-11-24; SHA charge bearer; IBAN GB29NWBK60161331926819; BIC NWBKGB2L; VAT 0%; Line items: Interface design 3x EUR 1,000.00 + Accessibility review 2x EUR 600.00"
+        }
+      ]
     },
-    {
-      "caseId": "DEMO-2026-002",
-      "title": "OUR transfer with a recorded receiver-side fee",
-      "channelLabel": "Invoice record + bank statement",
-      "settlementEvidence": "observed",
-      "createdAt": "2026-11-25T09:16:00.000Z",
-      "invoice": {
-        "invoiceId": "INV-DEMO-26002",
-        "vendorOrClient": "Cedar Ridge Analytics (synthetic)",
-        "issueDate": "2026-11-01",
-        "dueDate": "2026-11-22",
-        "expectedAmount": { "amountMinor": 185000, "currency": "EUR" },
-        "expectedSettlementCurrency": "EUR",
-        "contractedChargeBearer": "OUR",
-        "remittanceHint": "INV-DEMO-26002",
-        "sourceRefs": [{ "sourceType": "invoice", "recordId": "INV-DEMO-26002", "field": "payment_terms", "rawExcerpt": "Synthetic invoice INV-DEMO-26002; EUR 1,850.00; payment terms say sender-borne charges OUR; reference INV-DEMO-26002." }]
+    "wire": {
+      "wireId": "WISE-DEMO-TR-81001",
+      "transactionRef": "WISE-DEMO-TR-81001",
+      "format": "platform_payout",
+      "platformName": "wise",
+      "rawText": "TransferWise ID: 1234567890; Date: 24-11-2026; Amount: -4200.00 EUR; Currency: EUR; Description: Sent money to Northstar Design Studio; Payment Reference: INV-DEMO-26001; Running Balance: 15847.50; Payer Name: Fable Works GmbH; Payee Name: Northstar Design Studio; Total fees: 10.00 EUR",
+      "valueDate": "2026-11-24",
+      "instructedAmount": {
+        "amountMinor": 420000,
+        "currency": "EUR"
       },
-      "wire": {
-        "wireId": "BANK-DEMO-TR-81002",
-        "transactionRef": "BANK-DEMO-TR-81002",
-        "format": "bank_csv",
-        "platformName": "direct_bank",
-        "valueDate": "2026-11-22",
-        "instructedAmount": { "amountMinor": 185000, "currency": "EUR" },
-        "settledAmount": { "amountMinor": 183750, "currency": "EUR" },
-        "chargeBearer": "OUR",
-        "senderCharges": [],
-        "receiverCharges": [{ "amountMinor": 1250, "currency": "EUR" }],
-        "remittanceInfo": "INV-DEMO-26002",
-        "senderName": "Bright Path Retail Ltd (synthetic)",
-        "sourceRefs": [{ "sourceType": "bank_csv", "recordId": "BANK-DEMO-TR-81002", "field": "statement_entry", "rawExcerpt": "Synthetic statement record: instructed EUR 1,850.00; credited EUR 1,837.50; receiver fee EUR 12.50; reference INV-DEMO-26002; value date 2026-11-22." }]
-      }
-    },
-    {
-      "caseId": "DEMO-2026-003",
-      "title": "Two same-value transfers reference one invoice",
-      "channelLabel": "Invoice record + bank statement entries",
-      "settlementEvidence": "observed",
-      "createdAt": "2026-11-25T09:18:00.000Z",
-      "invoice": {
-        "invoiceId": "INV-DEMO-26003",
-        "vendorOrClient": "Harborlight Media Co (synthetic)",
-        "issueDate": "2026-11-06",
-        "dueDate": "2026-11-24",
-        "expectedAmount": { "amountMinor": 125000, "currency": "EUR" },
-        "expectedSettlementCurrency": "EUR",
-        "contractedChargeBearer": "SHA",
-        "remittanceHint": "INV-DEMO-26003",
-        "sourceRefs": [{ "sourceType": "invoice", "recordId": "INV-DEMO-26003", "field": "invoice_total", "rawExcerpt": "Synthetic invoice INV-DEMO-26003; total EUR 1,250.00; due 2026-11-24; reference INV-DEMO-26003." }]
+      "settledAmount": {
+        "amountMinor": 419000,
+        "currency": "EUR"
       },
-      "wire": {
-        "wireId": "BANK-DEMO-TR-81003A",
-        "transactionRef": "BANK-DEMO-TR-81003A",
-        "format": "bank_csv",
-        "platformName": "direct_bank",
-        "valueDate": "2026-11-23",
-        "instructedAmount": { "amountMinor": 125000, "currency": "EUR" },
-        "settledAmount": { "amountMinor": 125000, "currency": "EUR" },
-        "chargeBearer": "SHA",
-        "senderCharges": [],
-        "receiverCharges": [],
-        "remittanceInfo": "INV-DEMO-26003",
-        "senderName": "Harborlight Media Co (synthetic)",
-        "sourceRefs": [{ "sourceType": "bank_csv", "recordId": "BANK-DEMO-TR-81003A", "field": "statement_entry", "rawExcerpt": "Synthetic bank entry: EUR 1,250.00; reference INV-DEMO-26003; value date 2026-11-23." }]
+      "bankAppliedRate": 1.0,
+      "chargeBearer": "SHA",
+      "platformFee": {
+        "amountMinor": 1000,
+        "currency": "EUR"
       },
-      "candidateWires": [{
-        "wireId": "BANK-DEMO-TR-81003B",
-        "transactionRef": "BANK-DEMO-TR-81003B",
-        "format": "bank_csv",
-        "platformName": "direct_bank",
-        "valueDate": "2026-11-24",
-        "instructedAmount": { "amountMinor": 125000, "currency": "EUR" },
-        "settledAmount": { "amountMinor": 125000, "currency": "EUR" },
-        "chargeBearer": "SHA",
-        "senderCharges": [],
-        "receiverCharges": [],
-        "remittanceInfo": "INV-DEMO-26003",
-        "senderName": "Harborlight Media Co (synthetic)",
-        "sourceRefs": [{ "sourceType": "bank_csv", "recordId": "BANK-DEMO-TR-81003B", "field": "statement_entry", "rawExcerpt": "Synthetic second entry: EUR 1,250.00; same invoice reference INV-DEMO-26003; value date 2026-11-24." }]
-      }]
-    },
-    {
-      "caseId": "DEMO-2026-004",
-      "title": "USD-to-EUR payout with an illustrative applied rate",
-      "channelLabel": "Wise-style FX transfer + invoice record",
-      "settlementEvidence": "observed",
-      "createdAt": "2026-11-25T09:20:00.000Z",
-      "invoice": {
-        "invoiceId": "INV-DEMO-26004",
-        "vendorOrClient": "Juniper Cloud Services (synthetic)",
-        "issueDate": "2026-11-08",
-        "dueDate": "2026-11-24",
-        "expectedAmount": { "amountMinor": 400000, "currency": "USD" },
-        "expectedSettlementCurrency": "EUR",
-        "contractedChargeBearer": "SHA",
-        "remittanceHint": "INV-DEMO-26004",
-        "sourceRefs": [{ "sourceType": "invoice", "recordId": "INV-DEMO-26004", "field": "invoice_total", "rawExcerpt": "Synthetic invoice INV-DEMO-26004; total USD 4,000.00; requested settlement EUR; due 2026-11-24." }]
-      },
-      "wire": {
-        "wireId": "WISE-DEMO-TR-81004",
-        "transactionRef": "WISE-DEMO-TR-81004",
-        "format": "platform_payout",
-        "platformName": "wise",
-        "valueDate": "2026-11-24",
-        "instructedAmount": { "amountMinor": 400000, "currency": "USD" },
-        "settledAmount": { "amountMinor": 355000, "currency": "EUR" },
-        "bankAppliedRate": 0.89,
-        "chargeBearer": "SHA",
-        "platformFee": { "amountMinor": 1000, "currency": "EUR" },
-        "senderCharges": [],
-        "receiverCharges": [],
-        "remittanceInfo": "INV-DEMO-26004",
-        "senderName": "Juniper Cloud Services batch (synthetic)",
-        "sourceRefs": [{ "sourceType": "platform_csv", "recordId": "WISE-DEMO-TR-81004", "field": "transfer_export", "rawExcerpt": "Synthetic FX transfer: USD 4,000.00 at fictional illustrative rate 0.8900; fee EUR 10.00; recipient amount EUR 3,550.00; reference INV-DEMO-26004." }]
-      }
-    },
-    {
-      "caseId": "DEMO-2026-005",
-      "title": "QuickBooks-style invoice without payment evidence",
-      "channelLabel": "Accounting invoice-only record",
-      "settlementEvidence": "incomplete",
-      "evidenceGap": "The accounting invoice is present, but no bank statement or provider payment record was supplied. The zero-value wire is a structural placeholder, not payment evidence.",
-      "createdAt": "2026-11-25T09:22:00.000Z",
-      "invoice": {
-        "invoiceId": "QBO-DEMO-INV-81005",
-        "vendorOrClient": "Blue Fern Office Systems (synthetic)",
-        "issueDate": "2026-11-09",
-        "dueDate": "2026-11-26",
-        "expectedAmount": { "amountMinor": 780000, "currency": "USD" },
-        "expectedSettlementCurrency": "USD",
-        "contractedChargeBearer": "SHA",
-        "remittanceHint": "QBO-DEMO-INV-81005",
-        "sourceRefs": [{ "sourceType": "invoice", "recordId": "QBO-DEMO-INV-81005", "field": "accounting_invoice", "rawExcerpt": "Synthetic QuickBooks-style invoice QBO-DEMO-INV-81005; total USD 7,800.00; status open; no payment application or settlement included." }]
-      },
-      "wire": {
-        "wireId": "NO-SETTLEMENT-QBO-DEMO-81005",
-        "transactionRef": "NO-SETTLEMENT-QBO-DEMO-81005",
-        "format": "bank_csv",
-        "platformName": "direct_bank",
-        "valueDate": "2026-11-26",
-        "instructedAmount": { "amountMinor": 780000, "currency": "USD" },
-        "settledAmount": { "amountMinor": 0, "currency": "USD" },
-        "chargeBearer": "SHA",
-        "senderCharges": [],
-        "receiverCharges": [],
-        "remittanceInfo": "QBO-DEMO-INV-81005",
-        "senderName": "Blue Fern Office Systems (synthetic)",
-        "sourceRefs": [{ "sourceType": "bank_csv", "recordId": "NO-SETTLEMENT-QBO-DEMO-81005", "field": "evidence_gap", "rawExcerpt": "Synthetic fixture marker only: no matching statement entry or payment record was supplied. This marker does not indicate a transfer occurred." }]
-      }
+      "senderCharges": [],
+      "receiverCharges": [],
+      "remittanceInfo": "INV-DEMO-26001",
+      "senderName": "Fable Works GmbH",
+      "beneficiaryName": "Northstar Design Studio",
+      "beneficiaryAccountRef": "GB29NWBK60161331926819",
+      "sourceRefs": [
+        {
+          "sourceType": "platform_csv",
+          "recordId": "1234567890",
+          "field": "transfer_export",
+          "rawExcerpt": "TransferWise ID 1234567890; Date 24-11-2026; Amount -4200.00 EUR; Description: Sent money to Northstar Design Studio; Payment Reference INV-DEMO-26001; Running Balance 15847.50; Payer Fable Works GmbH; Payee Northstar Design Studio; Total fees 10.00 EUR"
+        }
+      ]
     }
-  ]
-}
+  },
+  {
+    "caseId": "CASE-2026-002",
+    "title": "OUR transfer with receiver-side fee violation - Cedar Ridge Analytics",
+    "channelLabel": "SWIFT MT103 + bank statement + invoice",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-11-25T09:16:00.000Z",
+    "invoice": {
+      "invoiceId": "INV-DEMO-26002",
+      "vendorOrClient": "Cedar Ridge Analytics Ltd",
+      "vendorIban": "DE89370400440532013000",
+      "vendorBic": "DEUTDEFF",
+      "issueDate": "2026-11-01",
+      "dueDate": "2026-11-22",
+      "expectedAmount": {
+        "amountMinor": 185000,
+        "currency": "EUR"
+      },
+      "expectedSettlementCurrency": "EUR",
+      "contractedChargeBearer": "OUR",
+      "withholdingTaxRateBps": 2000,
+      "taxMinor": 30833,
+      "taxCountry": "DE",
+      "lineItems": [
+        {
+          "description": "November audit retainer",
+          "quantity": 1,
+          "unitPriceMinor": 154167,
+          "lineTotalMinor": 154167
+        }
+      ],
+      "remittanceHint": "INV-DEMO-26002",
+      "priorAccountRef": "CA-2026-11-001",
+      "sourceRefs": [
+        {
+          "sourceType": "invoice",
+          "recordId": "INV-DEMO-26002",
+          "field": "payment_terms",
+          "rawExcerpt": "Cedar Ridge Analytics Ltd; Invoice INV-DEMO-26002; 2026-11-01; Total EUR 1,850.00 (incl. 20% VAT EUR 308.33); Net EUR 1,541.67; Due 2026-11-22; OUR charge bearer - sender pays all charges; IBAN DE89370400440532013000; BIC DEUTDEFF; VAT DE123456789 20%"
+        }
+      ]
+    },
+    "wire": {
+      "wireId": "MT103-DEMO-2026-901",
+      "transactionRef": "MT103-DEMO-2026-901",
+      "format": "mt103",
+      "platformName": "direct_bank",
+      "rawText": "{1:F01DEUTDEFFXXXX0000000000}{2:I103BARCGB22XXXXN}{4::20:MT103-DEMO-2026-901:23B:CRED:32A:261124EUR3475,00:33B:EUR3500,00:50K:/DE89370400440532013000\nBRIGHT PATH RETAIL GMBH\nBERLIN:52A:DEUTDEFF:53B:/31452632\nDEUTDEFF:57A:BARCGB22:59:/GB29NWBK60161331926819\nCEDAR RIDGE ANALYTICS LTD\nLONDON:70:/INV/INV-DEMO-26901\n/NOVEMBER AUDIT RETAINER:71A:OUR:71G:EUR25,00-}{5:{CHK:3A7F1C9E}}",
+      "valueDate": "2026-11-24",
+      "instructedAmount": {
+        "amountMinor": 350000,
+        "currency": "EUR"
+      },
+      "settledAmount": {
+        "amountMinor": 347500,
+        "currency": "EUR"
+      },
+      "bankAppliedRate": 1.0,
+      "chargeBearer": "OUR",
+      "platformFee": null,
+      "senderCharges": [
+        {
+          "amountMinor": 0,
+          "currency": "EUR"
+        }
+      ],
+      "receiverCharges": [
+        {
+          "amountMinor": 2500,
+          "currency": "EUR"
+        }
+      ],
+      "repairFee": {
+        "amountMinor": 0,
+        "currency": "EUR"
+      },
+      "remittanceInfo": "/INV/INV-DEMO-26901\n/NOVEMBER AUDIT RETAINER",
+      "senderName": "Bright Path Retail GmbH",
+      "beneficiaryName": "Cedar Ridge Analytics Ltd",
+      "beneficiaryAccountRef": "GB29NWBK60161331926819",
+      "sourceRefs": [
+        {
+          "sourceType": "mt103",
+          "recordId": "MT103-DEMO-2026-901",
+          "field": "swift_message",
+          "rawExcerpt": "MT103 from DEUTDEFF to BARCGB22; :20:MT103-DEMO-2026-901; :32A:261124EUR3475,00 (settled); :33B:EUR3500,00 (instructed); :50K: Bright Path Retail GmbH; :59: Cedar Ridge Analytics Ltd; :71A:OUR; :71G:EUR25,00 (receiver charges despite OUR); :70:/INV/INV-DEMO-26901"
+        }
+      ]
+    }
+  },
+  {
+    "caseId": "CASE-2026-003",
+    "title": "Duplicate wire detection - Harborlight Media Co (two identical payments)",
+    "channelLabel": "SWIFT MT103 (x2) + bank statement + invoice",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-11-25T09:18:00.000Z",
+    "invoice": {
+      "invoiceId": "INV-DEMO-26003",
+      "vendorOrClient": "Harborlight Media Co",
+      "vendorIban": "DE89370400440532013002",
+      "vendorBic": "DEUTDEFF",
+      "issueDate": "2026-11-06",
+      "dueDate": "2026-11-24",
+      "expectedAmount": {
+        "amountMinor": 125000,
+        "currency": "EUR"
+      },
+      "expectedSettlementCurrency": "EUR",
+      "contractedChargeBearer": "SHA",
+      "withholdingTaxRateBps": 0,
+      "taxMinor": 0,
+      "lineItems": [
+        {
+          "description": "Content production - Q4 deliverables",
+          "quantity": 1,
+          "unitPriceMinor": 125000,
+          "lineTotalMinor": 125000
+        }
+      ],
+      "remittanceHint": "INV-DEMO-26003",
+      "priorAccountRef": "HM-2026-11-001",
+      "sourceRefs": [
+        {
+          "sourceType": "invoice",
+          "recordId": "INV-DEMO-26003",
+          "field": "invoice_total",
+          "rawExcerpt": "Harborlight Media Co; Invoice INV-DEMO-26003; 2026-11-06; Total EUR 1,250.00; Due 2026-11-24; SHA charge bearer; IBAN DE89370400440532013002; BIC DEUTDEFF; VAT 0%; Content production Q4"
+        }
+      ]
+    },
+    "wire": {
+      "wireId": "MT103-DEMO-2026-904",
+      "transactionRef": "MT103-DEMO-2026-904",
+      "format": "mt103",
+      "platformName": "direct_bank",
+      "rawText": "{1:F01HANDSESSXXX0000000000}{2:I103NWBKGB2LXXXXN}{4::20:MT103-DEMO-2026-904:23B:CRED:32A:261123EUR1250,00:33B:EUR1250,00:50K:/GB29NWBK60161331926819\nHARBORLIGHT MEDIA CO\nLONDON:52A:HANDSESS:53B:/31452632\nHANDSESS:57A:DEUTDEFF:59:/DE89370400440532013002\nHARBORLIGHT MEDIA CO\nBERLIN:70:/INV/INV-DEMO-26003:71A:SHA-}{5:{CHK:2D4E6F8A}}",
+      "valueDate": "2026-11-23",
+      "instructedAmount": {
+        "amountMinor": 125000,
+        "currency": "EUR"
+      },
+      "settledAmount": {
+        "amountMinor": 125000,
+        "currency": "EUR"
+      },
+      "bankAppliedRate": 1.0,
+      "chargeBearer": "SHA",
+      "platformFee": null,
+      "senderCharges": [],
+      "receiverCharges": [],
+      "remittanceInfo": "/INV/INV-DEMO-26003",
+      "senderName": "Harborlight Media Co",
+      "beneficiaryName": "Harborlight Media Co",
+      "beneficiaryAccountRef": "DE89370400440532013002",
+      "sourceRefs": [
+        {
+          "sourceType": "mt103",
+          "recordId": "MT103-DEMO-2026-904",
+          "field": "swift_message",
+          "rawExcerpt": "MT103 from HANDSESS to NWBKGB2L; :20:MT103-DEMO-2026-904; :32A:261123EUR1250,00; :33B:EUR1250,00; :50K: Harborlight Media Co London; :59: Harborlight Media Co Berlin; :71A:SHA; :70:/INV/INV-DEMO-26003"
+        }
+      ]
+    },
+    "candidateWires": [
+      {
+        "wireId": "MT103-DEMO-2026-905",
+        "transactionRef": "MT103-DEMO-2026-905",
+        "format": "mt103",
+        "platformName": "direct_bank",
+        "rawText": "{1:F01NWBKGB2LXXXX0000000000}{2:I103HANDSESSXXXN}{4::20:MT103-DEMO-2026-905:23B:CRED:32A:261124EUR1250,00:33B:EUR1250,00:50K:/GB29NWBK60161331926819\nHARBORLIGHT MEDIA CO\nLONDON:52A:NWBKGB2L:53B:/31452632\nNWBKGB2L:57A:DEUTDEFF:59:/DE89370400440532013002\nHARBORLIGHT MEDIA CO\nBERLIN:70:/INV/INV-DEMO-26003\n/DUPLICATE PAYMENT:71A:SHA-}{5:{CHK:3E5F7A9B}}",
+        "valueDate": "2026-11-24",
+        "instructedAmount": {
+          "amountMinor": 125000,
+          "currency": "EUR"
+        },
+        "settledAmount": {
+          "amountMinor": 125000,
+          "currency": "EUR"
+        },
+        "bankAppliedRate": 1.0,
+        "chargeBearer": "SHA",
+        "platformFee": null,
+        "senderCharges": [],
+        "receiverCharges": [],
+        "remittanceInfo": "/INV/INV-DEMO-26003\n/DUPLICATE PAYMENT",
+        "senderName": "Harborlight Media Co",
+        "beneficiaryName": "Harborlight Media Co",
+        "beneficiaryAccountRef": "DE89370400440532013002",
+        "sourceRefs": [
+          {
+            "sourceType": "mt103",
+            "recordId": "MT103-DEMO-2026-905",
+            "field": "swift_message",
+            "rawExcerpt": "MT103 from NWBKGB2L to HANDSESS; :20:MT103-DEMO-2026-905; :32A:261124EUR1250,00; :33B:EUR1250,00; :50K: Harborlight Media Co London; :59: Harborlight Media Co Berlin; :71A:SHA; :70:/INV/INV-DEMO-26003/DUPLICATE PAYMENT"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "caseId": "CASE-2026-004",
+    "title": "USD-to-EUR Wise conversion with FX spread - Juniper Cloud Services",
+    "channelLabel": "Wise FX transfer export + invoice record",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-11-25T09:20:00.000Z",
+    "invoice": {
+      "invoiceId": "INV-DEMO-26004",
+      "vendorOrClient": "Juniper Cloud Services Inc",
+      "vendorIban": "US12345678901234567890",
+      "vendorBic": "CHASUS33",
+      "issueDate": "2026-11-08",
+      "dueDate": "2026-11-24",
+      "expectedAmount": {
+        "amountMinor": 400000,
+        "currency": "USD"
+      },
+      "expectedSettlementCurrency": "EUR",
+      "contractedChargeBearer": "SHA",
+      "withholdingTaxRateBps": 0,
+      "taxMinor": 0,
+      "lineItems": [
+        {
+          "description": "Cloud infrastructure - November",
+          "quantity": 1,
+          "unitPriceMinor": 400000,
+          "lineTotalMinor": 400000
+        }
+      ],
+      "remittanceHint": "INV-DEMO-26004",
+      "priorAccountRef": "JC-2026-11-001",
+      "sourceRefs": [
+        {
+          "sourceType": "invoice",
+          "recordId": "INV-DEMO-26004",
+          "field": "invoice_total",
+          "rawExcerpt": "Juniper Cloud Services Inc; Invoice INV-DEMO-26004; 2026-11-08; Total USD 4,000.00; Requested settlement EUR; Due 2026-11-24; SHA charge bearer; IBAN US12345678901234567890; BIC CHASUS33; VAT 0%; Cloud infrastructure November"
+        }
+      ]
+    },
+    "wire": {
+      "wireId": "WISE-DEMO-TR-81004",
+      "transactionRef": "WISE-DEMO-TR-81004",
+      "format": "platform_payout",
+      "platformName": "wise",
+      "rawText": "TransferWise ID: 1234567899; Date: 18-11-2026; Amount: -4000.00 USD; Currency: USD; Description: Sent money to Juniper Cloud Services (converted to EUR); Payment Reference: INV-DEMO-26004; Running Balance: 8438.50; Exchange Rate: 0.8875; Payer Name: Fable Works GmbH; Payee Name: Juniper Cloud Services; Total fees: 10.00 EUR",
+      "valueDate": "2026-11-18",
+      "instructedAmount": {
+        "amountMinor": 400000,
+        "currency": "USD"
+      },
+      "settledAmount": {
+        "amountMinor": 355000,
+        "currency": "EUR"
+      },
+      "bankAppliedRate": 0.8875,
+      "chargeBearer": "SHA",
+      "platformFee": {
+        "amountMinor": 1000,
+        "currency": "EUR"
+      },
+      "senderCharges": [
+        {
+          "amountMinor": 0,
+          "currency": "USD"
+        }
+      ],
+      "receiverCharges": [],
+      "remittanceInfo": "INV-DEMO-26004",
+      "senderName": "Fable Works GmbH",
+      "beneficiaryName": "Juniper Cloud Services",
+      "beneficiaryAccountRef": "US12345678901234567890",
+      "sourceRefs": [
+        {
+          "sourceType": "platform_csv",
+          "recordId": "1234567899",
+          "field": "transfer_export",
+          "rawExcerpt": "TransferWise ID 1234567899; Date 18-11-2026; Amount -4000.00 USD; Description: Sent money to Juniper Cloud Services (converted to EUR); Payment Reference INV-DEMO-26004; Running Balance 8438.50; Exchange Rate 0.8875; Payer Fable Works GmbH; Payee Juniper Cloud Services; Total fees 10.00 EUR"
+        }
+      ]
+    }
+  },
+  {
+    "caseId": "CASE-2026-005",
+    "title": "QuickBooks invoice without payment evidence - Blue Fern Office Systems",
+    "channelLabel": "Accounting invoice-only record (no settlement evidence)",
+    "settlementEvidence": "incomplete",
+    "evidenceGap": "The accounting invoice is present, but no bank statement, provider payout record, or SWIFT message was supplied. The wire placeholder is a structural fixture only, not payment evidence.",
+    "createdAt": "2026-11-25T09:22:00.000Z",
+    "invoice": {
+      "invoiceId": "QBO-DEMO-INV-81005",
+      "vendorOrClient": "Blue Fern Office Systems",
+      "vendorIban": "US554433221",
+      "vendorBic": "WELLSFARGOUS",
+      "issueDate": "2026-11-09",
+      "dueDate": "2026-11-26",
+      "expectedAmount": {
+        "amountMinor": 780000,
+        "currency": "USD"
+      },
+      "expectedSettlementCurrency": "USD",
+      "contractedChargeBearer": "SHA",
+      "withholdingTaxRateBps": 0,
+      "taxMinor": 0,
+      "lineItems": [
+        {
+          "description": "Office furniture - standing desks (qty 12)",
+          "quantity": 12,
+          "unitPriceMinor": 45000,
+          "lineTotalMinor": 540000
+        },
+        {
+          "description": "Ergonomic chairs (qty 8)",
+          "quantity": 8,
+          "unitPriceMinor": 30000,
+          "lineTotalMinor": 240000
+        }
+      ],
+      "remittanceHint": "QBO-DEMO-INV-81005",
+      "priorAccountRef": "BF-2026-11-001",
+      "sourceRefs": [
+        {
+          "sourceType": "invoice",
+          "recordId": "QBO-DEMO-INV-81005",
+          "field": "accounting_invoice",
+          "rawExcerpt": "Blue Fern Office Systems; QuickBooks Invoice QBO-DEMO-INV-81005; 2026-11-09; Total USD 7,800.00; Due 2026-11-26; Status: Open; No payment application recorded; SHA charge bearer; IBAN US554433221; BIC WELLSFARGOUS; VAT 0%; Line items: Standing desks 12x USD 450.00 + Chairs 8x USD 300.00"
+        }
+      ]
+    },
+    "wire": {
+      "wireId": "NO-SETTLEMENT-QBO-DEMO-81005",
+      "transactionRef": "NO-SETTLEMENT-QBO-DEMO-81005",
+      "format": "bank_csv",
+      "platformName": "direct_bank",
+      "rawText": "EVIDENCE GAP MARKER: No matching statement entry or payment record was supplied for invoice QBO-DEMO-INV-81005. This is a structural placeholder only.",
+      "valueDate": "2026-11-26",
+      "instructedAmount": {
+        "amountMinor": 780000,
+        "currency": "USD"
+      },
+      "settledAmount": {
+        "amountMinor": 0,
+        "currency": "USD"
+      },
+      "bankAppliedRate": null,
+      "chargeBearer": "SHA",
+      "platformFee": null,
+      "senderCharges": [],
+      "receiverCharges": [],
+      "remittanceInfo": "QBO-DEMO-INV-81005",
+      "senderName": "Blue Fern Office Systems",
+      "beneficiaryName": "Blue Fern Office Systems",
+      "sourceRefs": [
+        {
+          "sourceType": "evidence_gap",
+          "recordId": "NO-SETTLEMENT-QBO-DEMO-81005",
+          "field": "evidence_gap",
+          "rawExcerpt": "No settlement evidence provided. Invoice exists in accounting system but no corresponding bank statement, SWIFT MT103, or provider payout record was uploaded. This case will be flagged as EVIDENCE_INCOMPLETE."
+        }
+      ]
+    }
+  },
+  {
+    "caseId": "CASE-2026-006",
+    "title": "PayPal Express Checkout payout - Enterprise Corp annual license",
+    "channelLabel": "PayPal Activity Download + invoice record",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-11-25T09:25:00.000Z",
+    "invoice": {
+      "invoiceId": "INV-2026-11-04",
+      "vendorOrClient": "Enterprise Corp GmbH",
+      "vendorIban": "DE112233445",
+      "vendorBic": "COBADEFF",
+      "issueDate": "2026-11-04",
+      "dueDate": "2026-11-18",
+      "expectedAmount": {
+        "amountMinor": 750000,
+        "currency": "EUR"
+      },
+      "expectedSettlementCurrency": "EUR",
+      "contractedChargeBearer": "SHA",
+      "withholdingTaxRateBps": 1900,
+      "taxMinor": 119748,
+      "taxCountry": "DE",
+      "lineItems": [
+        {
+          "description": "Enterprise license - annual",
+          "quantity": 1,
+          "unitPriceMinor": 630252,
+          "lineTotalMinor": 630252
+        }
+      ],
+      "remittanceHint": "INV-2026-11-04",
+      "priorAccountRef": "EC-2026-11-001",
+      "sourceRefs": [
+        {
+          "sourceType": "invoice",
+          "recordId": "INV-2026-11-04",
+          "field": "invoice_totals",
+          "rawExcerpt": "Enterprise Corp GmbH; Invoice INV-2026-11-04; 2026-11-04; Total EUR 7,500.00 (incl. 19% VAT EUR 1,197.48); Net EUR 6,302.52; Due 2026-11-18; SHA charge bearer; IBAN DE112233445; BIC COBADEFF; VAT DE112233445 19%"
+        }
+      ]
+    },
+    "wire": {
+      "wireId": "5EG89019681749326",
+      "transactionRef": "5EG89019681749326",
+      "format": "platform_payout",
+      "platformName": "paypal",
+      "rawText": "Date: 15/11/2026; Time: 14:15:00; Time Zone: CET; Name: Enterprise Corp; Type: Express Checkout Payment; Status: Completed; Currency: EUR; Gross: 7500.00; Fee: -247.50; Net: 7252.50; From Email Address: ap@enterprisecorp.de; To Email Address: finance@fableworks.de; Transaction ID: 5EG89019681749326; Balance: 30340.90; Subject: INV-2026-11-04",
+      "valueDate": "2026-11-15",
+      "instructedAmount": {
+        "amountMinor": 750000,
+        "currency": "EUR"
+      },
+      "settledAmount": {
+        "amountMinor": 725250,
+        "currency": "EUR"
+      },
+      "bankAppliedRate": 1.0,
+      "chargeBearer": "SHA",
+      "platformFee": {
+        "amountMinor": 24750,
+        "currency": "EUR"
+      },
+      "senderCharges": [],
+      "receiverCharges": [],
+      "remittanceInfo": "INV-2026-11-04",
+      "senderName": "Enterprise Corp GmbH",
+      "beneficiaryName": "Fable Works GmbH",
+      "beneficiaryAccountRef": "PAYPAL-MERCHANT-ID",
+      "sourceRefs": [
+        {
+          "sourceType": "platform_csv",
+          "recordId": "5EG89019681749326",
+          "field": "activity_download",
+          "rawExcerpt": "PayPal Activity Download; 15/11/2026 14:15:00 CET; Enterprise Corp; Express Checkout Payment; Completed; EUR; Gross 7,500.00; Fee -247.50; Net 7,252.50; Transaction ID 5EG89019681749326; Reference INV-2026-11-04"
+        }
+      ]
+    }
+  },
+  {
+    "caseId": "CASE-2026-007",
+    "title": "Upwork fixed-price payment with service fee - Northstar Design Studio",
+    "channelLabel": "Upwork Transaction History CSV + invoice record",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-11-25T09:30:00.000Z",
+    "invoice": {
+      "invoiceId": "INV-DEMO-26001",
+      "vendorOrClient": "Northstar Design Studio",
+      "vendorIban": "GB29NWBK60161331926819",
+      "vendorBic": "NWBKGB2L",
+      "issueDate": "2026-11-03",
+      "dueDate": "2026-11-24",
+      "expectedAmount": {
+        "amountMinor": 420000,
+        "currency": "EUR"
+      },
+      "expectedSettlementCurrency": "EUR",
+      "contractedChargeBearer": "SHA",
+      "withholdingTaxRateBps": 0,
+      "taxMinor": 0,
+      "lineItems": [
+        {
+          "description": "Interface design milestone",
+          "quantity": 3,
+          "unitPriceMinor": 100000,
+          "lineTotalMinor": 300000
+        },
+        {
+          "description": "Accessibility review",
+          "quantity": 2,
+          "unitPriceMinor": 60000,
+          "lineTotalMinor": 120000
+        }
+      ],
+      "remittanceHint": "INV-DEMO-26001",
+      "priorAccountRef": "NW-2026-11-001",
+      "sourceRefs": [
+        {
+          "sourceType": "invoice",
+          "recordId": "INV-DEMO-26001",
+          "field": "invoice_totals",
+          "rawExcerpt": "Northstar Design Studio; Invoice INV-DEMO-26001; 2026-11-03; Total EUR 4,200.00; Due 2026-11-24; SHA charge bearer; IBAN GB29NWBK60161331926819; BIC NWBKGB2L; VAT 0%; Line items: Interface design 3x EUR 1,000.00 + Accessibility review 2x EUR 600.00"
+        }
+      ]
+    },
+    "wire": {
+      "wireId": "UPW-TR-2026-902",
+      "transactionRef": "UPW-TR-2026-902",
+      "format": "platform_payout",
+      "platformName": "upwork",
+      "rawText": "Date: 23/11/2026; Description: Fixed-price payment from Northstar Design Studio; Amount: 1000.00; Type: Fixed Price; Reference ID: UPW-TR-2026-902; Client/Team: Northstar Design Studio; Contract Title: Brand Identity Package\nDate: 23/11/2026; Description: Service Fee - Northstar Design Studio; Amount: -100.00; Type: Service Fee; Reference ID: UPW-FE-2026-902; Client/Team: Northstar Design Studio; Contract Title: Brand Identity Package",
+      "valueDate": "2026-11-23",
+      "instructedAmount": {
+        "amountMinor": 100000,
+        "currency": "EUR"
+      },
+      "settledAmount": {
+        "amountMinor": 90000,
+        "currency": "EUR"
+      },
+      "bankAppliedRate": 1.0,
+      "chargeBearer": "SHA",
+      "platformFee": {
+        "amountMinor": 10000,
+        "currency": "EUR"
+      },
+      "senderCharges": [],
+      "receiverCharges": [],
+      "remittanceInfo": "INV-DEMO-26001",
+      "senderName": "Northstar Design Studio",
+      "beneficiaryName": "Freelancer Account (via Upwork)",
+      "beneficiaryAccountRef": "UPW-FREELANCER-001",
+      "sourceRefs": [
+        {
+          "sourceType": "platform_csv",
+          "recordId": "UPW-TR-2026-902",
+          "field": "transaction_history",
+          "rawExcerpt": "Upwork Transaction History CSV; 23/11/2026; Fixed-price payment from Northstar Design Studio; Amount 1000.00 EUR; Type Fixed Price; Reference UPW-TR-2026-902; Service Fee -100.00 EUR; Reference UPW-FE-2026-902; Gross 1000.00; Net 900.00 after 10% service fee"
+        }
+      ]
+    }
+  },
+  {
+    "caseId": "CASE-2026-008",
+    "title": "Stripe payout with reconciliation detail - Maple Circuit Labs",
+    "channelLabel": "Stripe Payout Reconciliation Report + invoice record",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-11-25T09:35:00.000Z",
+    "invoice": {
+      "invoiceId": "INV-DEMO-26005",
+      "vendorOrClient": "Maple Circuit Labs Inc",
+      "vendorIban": "CA998877665",
+      "vendorBic": "ROYCCAT2",
+      "issueDate": "2026-11-10",
+      "dueDate": "2026-11-26",
+      "expectedAmount": {
+        "amountMinor": 560000,
+        "currency": "USD"
+      },
+      "expectedSettlementCurrency": "USD",
+      "contractedChargeBearer": "SHA",
+      "withholdingTaxRateBps": 0,
+      "taxMinor": 0,
+      "lineItems": [
+        {
+          "description": "Hardware procurement - batch 2026-11",
+          "quantity": 1,
+          "unitPriceMinor": 560000,
+          "lineTotalMinor": 560000
+        }
+      ],
+      "remittanceHint": "INV-DEMO-26005",
+      "priorAccountRef": "ML-2026-11-001",
+      "sourceRefs": [
+        {
+          "sourceType": "invoice",
+          "recordId": "INV-DEMO-26005",
+          "field": "invoice_totals",
+          "rawExcerpt": "Maple Circuit Labs Inc; Invoice INV-DEMO-26005; 2026-11-10; Total USD 5,600.00; Due 2026-11-26; SHA charge bearer; IBAN CA998877665; BIC ROYCCAT2; VAT 0%; Hardware procurement batch 2026-11"
+        }
+      ]
+    },
+    "wire": {
+      "wireId": "po_3Kq9LmNpRtYzXw",
+      "transactionRef": "po_3Kq9LmNpRtYzXw",
+      "format": "platform_payout",
+      "platformName": "stripe",
+      "rawText": "Payout ID: po_3Kq9LmNpRtYzXw; Amount: 5553.25 USD; Arrival Date: 2026-11-25; Created: 2026-11-24T14:30:00Z; Status: paid; Currency: USD; Type: bank_account; Destination: ba_1JkLmNpQrStUvWx; Automatic Payout ID: po_3Kq9LmNpRtYzXw\nReconciliation detail:\n- txn_3Kq9LmNpRtYzXw_01: charge, USD 5,600.00 gross, USD -46.75 fee, USD 5,553.25 net (Payment from Maple Circuit Labs INV-DEMO-26005)\n- txn_3Kq9LmNpRtYzXw_02: stripe_fee, USD 0.00 gross, USD -0.30 fee, USD -0.30 net (Stripe processing fee)\nSum of component nets = USD 5,553.25 = Payout net = Bank deposit",
+      "valueDate": "2026-11-25",
+      "instructedAmount": {
+        "amountMinor": 560000,
+        "currency": "USD"
+      },
+      "settledAmount": {
+        "amountMinor": 555325,
+        "currency": "USD"
+      },
+      "bankAppliedRate": 1.0,
+      "chargeBearer": "SHA",
+      "platformFee": {
+        "amountMinor": 4675,
+        "currency": "USD"
+      },
+      "senderCharges": [],
+      "receiverCharges": [],
+      "remittanceInfo": "INV-DEMO-26005",
+      "senderName": "Maple Circuit Labs Inc",
+      "beneficiaryName": "Fable Works GmbH",
+      "beneficiaryAccountRef": "STRIPE-CONNECTED-ACCOUNT",
+      "sourceRefs": [
+        {
+          "sourceType": "platform_csv",
+          "recordId": "po_3Kq9LmNpRtYzXw",
+          "field": "payout_reconciliation",
+          "rawExcerpt": "Stripe Payout Reconciliation Report; Payout po_3Kq9LmNpRtYzXw; 2026-11-25; USD 5,553.25 net; Components: Charge USD 5,600.00 gross / USD 46.75 fee / USD 5,553.25 net (INV-DEMO-26005); Stripe Fee USD 0.30; Sum nets = USD 5,553.25 matches payout = bank deposit STRIPE TRANSFER"
+        }
+      ]
+    }
+  }
+]

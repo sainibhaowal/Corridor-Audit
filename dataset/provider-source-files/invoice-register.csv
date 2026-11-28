@@ -1,2 +1,17 @@
-invoice_id,vendor,issue_date,due_date,amount,currency,settlement_currency,charge_bearer,reference
-INV-RAW-DEMO-001,Northstar Design Studio Synthetic,2026-11-03,2026-11-24,4200.00,EUR,EUR,SHA,INV-RAW-DEMO-001
+invoice_id,vendor,issue_date,due_date,amount,currency,settlement_currency,charge_bearer,reference,vat_number,vat_rate,line_items_total,notes
+INV-DEMO-26001,Northstar Design Studio,2026-11-03,2026-11-24,4200.00,EUR,EUR,SHA,INV-DEMO-26001,DE123456789,0%,4200.00,"Interface design milestone (3x 1000) + Accessibility review (2x 600)"
+INV-DEMO-26002,Cedar Ridge Analytics,2026-11-01,2026-11-22,1850.00,EUR,EUR,OUR,INV-DEMO-26002,GB987654321,20%,1541.67,"November audit retainer - OUR charges"
+INV-DEMO-26003,Harborlight Media Co,2026-11-06,2026-11-24,1250.00,EUR,EUR,SHA,INV-DEMO-26003,FR555666777,0%,1250.00,"Content production - Q4 deliverables"
+INV-DEMO-26004,Juniper Cloud Services,2026-11-08,2026-11-24,4000.00,USD,EUR,SHA,INV-DEMO-26004,US112233445,0%,4000.00,"Cloud infrastructure - November (FX: USD→EUR)"
+INV-DEMO-26005,Maple Circuit Labs,2026-11-10,2026-11-26,5600.00,USD,USD,SHA,INV-DEMO-26005,CA998877665,0%,5600.00,"Hardware procurement - batch 2026-11"
+INV-DEMO-26901,Bright Path Retail GmbH,2026-11-01,2026-11-22,3500.00,EUR,EUR,OUR,INV-DEMO-26901,DE443322110,19%,2941.18,"Annual retainer - OUR charges, VAT 19%"
+INV-DEMO-26902,Fable Works GmbH,2026-11-05,2026-11-25,5000.00,USD,EUR,SHA,INV-DEMO-26902,DE443322110,0%,5000.00,"Consulting services USD→EUR conversion"
+INV-DEMO-26903,Northstar Design Studio,2026-11-07,2026-11-27,2400.00,EUR,EUR,SHA,INV-DEMO-26903,DE123456789,0%,2400.00,"Brand identity package - final delivery"
+INV-DEMO-26904,Harborlight Media Co,2026-11-09,2026-11-29,5000.00,USD,EUR,SHA,INV-DEMO-26904,FR555666777,0%,5000.00,"Cross-border video production USD→EUR"
+INV-2026-11-01,Vendor XYZ,2026-11-01,2026-11-15,3000.00,EUR,EUR,SHA,INV-2026-11-01,NL112233445,21%,2479.34,"Office supplies - November"
+INV-2026-11-02,Client ABC,2026-11-02,2026-11-16,2500.00,EUR,EUR,SHA,INV-2026-11-02,BE998877665,0%,2500.00,"Marketing services"
+INV-2026-11-02-GBP,Client ABC UK,2026-11-02,2026-11-16,700.00,GBP,GBP,SHA,INV-2026-11-02-GBP,GB554433221,0%,700.00,"UK consulting services"
+INV-2026-11-03,Contractor DEF,2026-11-03,2026-11-17,1500.00,EUR,EUR,SHA,INV-2026-11-03,DE667788990,0%,1500.00,"Development work"
+INV-2026-11-04,Enterprise Corp,2026-11-04,2026-11-18,7500.00,EUR,EUR,SHA,INV-2026-11-04,DE112233445,19%,6302.52,"Enterprise license - annual"
+INV-2026-11-05,Supplier GHI,2026-11-05,2026-11-19,5000.00,EUR,EUR,SHA,INV-2026-11-05,DE998877665,19%,4201.68,"Raw materials - November batch"
+INV-2026-11-01-USD,Vendor XYZ USD,2026-11-01,2026-11-15,3300.00,USD,USD,SHA,INV-2026-11-01-USD,US554433221,0%,3300.00,"USD invoice for US vendor"

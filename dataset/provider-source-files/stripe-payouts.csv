@@ -1,2 +1,11 @@
-wire_id,transaction_ref,platform,date,gross_amount,gross_currency,net_amount,payout_currency,platform_fee,platform_fee_currency,charge_bearer,remittance_info,sender
-STRIPE-RAW-DEMO-001,STRIPE-RAW-DEMO-001,stripe,2026-11-23,5600.00,USD,5553.25,USD,42.00,USD,SHA,INV-DEMO-26003,Maple Circuit Labs Synthetic
+id,amount,arrival_date,created,status,currency,type,description,destination,automatic_payout_id
+po_3Kq9LmNpRtYzXw,5553.25,2026-11-25,2026-11-24T14:30:00Z,paid,USD,bank_account,STRIPE TRANSFER,ba_1JkLmNpQrStUvWx,po_3Kq9LmNpRtYzXw
+po_4LrAmNoQuSvTwYz,2364.00,2026-11-24,2026-11-23T14:30:00Z,paid,EUR,bank_account,STRIPE TRANSFER,ba_2KlMnOpQrStUvWy,po_4LrAmNoQuSvTwYz
+po_5MsBnOpQrStUvWx,1571.80,2026-11-23,2026-11-22T14:30:00Z,paid,USD,bank_account,STRIPE TRANSFER,ba_3LmNoPqRsTuVwXy,po_5MsBnOpQrStUvWx
+po_6NtCoPqRsTuVwXy,402.55,2026-11-22,2026-11-21T14:30:00Z,paid,USD,bank_account,STRIPE TRANSFER,ba_4MnOpQrStUvWxYz,po_6NtCoPqRsTuVwXy
+po_7OuDpQrStUvWxYz,88.10,2026-11-21,2026-11-20T14:30:00Z,in_transit,USD,bank_account,STRIPE TRANSFER,ba_5NoPqRsTuVwXyZa,po_7OuDpQrStUvWxYz
+po_8PvEqRsTuVwXyZa,1847.50,2026-11-20,2026-11-19T14:30:00Z,paid,EUR,bank_account,STRIPE TRANSFER,ba_6OpQrStUvWxYzAb,po_8PvEqRsTuVwXyZa
+po_9QwFrStUvWxYzAb,3250.00,2026-11-19,2026-11-18T14:30:00Z,paid,USD,bank_account,STRIPE TRANSFER,ba_7PqRsTuVwXyZaBc,po_9QwFrStUvWxYzAb
+po_1RaGsTuVwXyZaBc,1120.75,2026-11-18,2026-11-17T14:30:00Z,paid,USD,bank_account,STRIPE TRANSFER,ba_8QrStUvWxYzAbCd,po_1RaGsTuVwXyZaBc
+po_2SbHtUvWxYzAbCd,675.30,2026-11-17,2026-11-16T14:30:00Z,paid,GBP,bank_account,STRIPE TRANSFER,ba_9RsTuVwXyZaBcDe,po_2SbHtUvWxYzAbCd
+po_3TcIuVwXyZaBcDe,2940.00,2026-11-16,2026-11-15T14:30:00Z,paid,EUR,bank_account,STRIPE TRANSFER,ba_1StUvWxYzAbCdEf,po_3TcIuVwXyZaBcDe

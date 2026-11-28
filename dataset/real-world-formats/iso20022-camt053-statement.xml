@@ -1,39 +1,338 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
   <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>STMT-DEMO-2026-11-25</MsgId>
+      <CreDtTm>2026-11-25T08:00:00.000Z</CreDtTm>
+      <MsgRcpt>
+        <Nm>FABLE WORKS GMBH</Nm>
+        <Id>
+          <OrgId>
+            <Othr>
+              <Id>DE443322110</Id>
+            </Othr>
+          </OrgId>
+        </Id>
+      </MsgRcpt>
+    </GrpHdr>
     <Stmt>
-      <Id>STMT-DEMO-2026-901</Id>
+      <Id>00001</Id>
+      <ElctrncSeqNb>1</ElctrncSeqNb>
+      <LglSeqNb>1</LglSeqNb>
+      <CreDtTm>2026-11-25T08:00:00.000Z</CreDtTm>
+      <FrToDt>
+        <FrDtTm>2026-11-24T00:00:00.000Z</FrDtTm>
+        <ToDtTm>2026-11-24T23:59:59.000Z</ToDtTm>
+      </FrToDt>
+      <Acct>
+        <Id>
+          <IBAN>DE89370400440532013000</IBAN>
+        </Id>
+        <Tp>
+          <Prtry>CACC</Prtry>
+        </Tp>
+        <Ccy>EUR</Ccy>
+        <Nm>Fable Works GmbH Operating Account</Nm>
+        <Svcr>
+          <FinInstnId>
+            <BICFI>DEUTDEFF</BICFI>
+            <Nm>Deutsche Bank AG</Nm>
+          </FinInstnId>
+        </Svcr>
+      </Acct>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>OPBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="EUR">15847.50</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <DtTm>2026-11-24T00:00:00.000Z</DtTm>
+        </Dt>
+      </Bal>
       <Ntry>
-        <NtryRef>CAMT-DEMO-2026-901</NtryRef>
-        <Amt Ccy="EUR">4510.00</Amt>
+        <NtryRef>BANK-RAW-DEMO-001</NtryRef>
+        <Amt Ccy="EUR">1837.50</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt>
+          <Dt>2026-11-22</Dt>
+        </BookgDt>
+        <ValDt>
+          <Dt>2026-11-22</Dt>
+        </ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>E2E-DEMO-26901</EndToEndId>
+              <TxId>MT103-DEMO-2026-901</TxId>
+            </Refs>
+            <AmtDtls>
+              <InstdAmt>
+                <Amt Ccy="EUR">3500.00</Amt>
+              </InstdAmt>
+              <TxAmt>
+                <Amt Ccy="EUR">3475.00</Amt>
+              </TxAmt>
+            </AmtDtls>
+            <Chrgs>
+              <TtlChrgsAndTaxAmt Ccy="EUR">25.00</TtlChrgsAndTaxAmt>
+              <ChrgBr>OUR</ChrgBr>
+            </Chrgs>
+            <RltdPties>
+              <Dbtr>
+                <Nm>BRIGHT PATH RETAIL GMBH</Nm>
+                <PstlAdr>
+                  <Ctry>DE</Ctry>
+                  <AdrLine>BERLIN</AdrLine>
+                </PstlAdr>
+              </Dbtr>
+              <DbtrAcct>
+                <Id>
+                  <IBAN>DE89370400440532013000</IBAN>
+                </Id>
+              </DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>INV-DEMO-26901 NOVEMBER AUDIT RETAINER</Ustrd>
+            </RmtInf>
+            <BkTxCd>
+              <Domn>
+                <Cd>PMNT</Cd>
+                <Fmly>
+                  <Cd>RCDT</Cd>
+                  <SubFmlyCd>ESCT</SubFmlyCd>
+                </Fmly>
+              </Domn>
+            </BkTxCd>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>BANK-RAW-DEMO-002</NtryRef>
+        <Amt Ccy="EUR">1250.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt>
+          <Dt>2026-11-23</Dt>
+        </BookgDt>
+        <ValDt>
+          <Dt>2026-11-23</Dt>
+        </ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>E2E-DEMO-26003A</EndToEndId>
+              <TxId>MT103-DEMO-2026-904</TxId>
+            </Refs>
+            <AmtDtls>
+              <InstdAmt>
+                <Amt Ccy="EUR">1250.00</Amt>
+              </InstdAmt>
+            </AmtDtls>
+            <RltdPties>
+              <Dbtr>
+                <Nm>HARBORLIGHT MEDIA CO</Nm>
+                <PstlAdr>
+                  <Ctry>GB</Ctry>
+                  <AdrLine>LONDON</AdrLine>
+                </PstlAdr>
+              </Dbtr>
+              <DbtrAcct>
+                <Id>
+                  <IBAN>GB29NWBK60161331926819</IBAN>
+                </Id>
+              </DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>INV-DEMO-26003</Ustrd>
+            </RmtInf>
+            <BkTxCd>
+              <Domn>
+                <Cd>PMNT</Cd>
+                <Fmly>
+                  <Cd>RCDT</Cd>
+                  <SubFmlyCd>ESCT</SubFmlyCd>
+                </Fmly>
+              </Domn>
+            </BkTxCd>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>BANK-RAW-DEMO-003</NtryRef>
+        <Amt Ccy="EUR">1250.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt>
+          <Dt>2026-11-24</Dt>
+        </BookgDt>
+        <ValDt>
+          <Dt>2026-11-24</Dt>
+        </ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>E2E-DEMO-26003B</EndToEndId>
+              <TxId>MT103-DEMO-2026-905</TxId>
+            </Refs>
+            <AmtDtls>
+              <InstdAmt>
+                <Amt Ccy="EUR">1250.00</Amt>
+              </InstdAmt>
+            </AmtDtls>
+            <RltdPties>
+              <Dbtr>
+                <Nm>HARBORLIGHT MEDIA CO</Nm>
+                <PstlAdr>
+                  <Ctry>GB</Ctry>
+                  <AdrLine>LONDON</AdrLine>
+                </PstlAdr>
+              </Dbtr>
+              <DbtrAcct>
+                <Id>
+                  <IBAN>GB29NWBK60161331926819</IBAN>
+                </Id>
+              </DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>INV-DEMO-26003 DUPLICATE PAYMENT</Ustrd>
+            </RmtInf>
+            <BkTxCd>
+              <Domn>
+                <Cd>PMNT</Cd>
+                <Fmly>
+                  <Cd>RCDT</Cd>
+                  <SubFmlyCd>ESCT</SubFmlyCd>
+                </Fmly>
+              </Domn>
+            </BkTxCd>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>BANK-RAW-DEMO-004</NtryRef>
+        <Amt Ccy="EUR">3550.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt>
+          <Dt>2026-11-24</Dt>
+        </BookgDt>
+        <ValDt>
+          <Dt>2026-11-24</Dt>
+        </ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>E2E-DEMO-26004</EndToEndId>
+              <TxId>MT103-DEMO-2026-903</TxId>
+            </Refs>
+            <AmtDtls>
+              <InstdAmt>
+                <Amt Ccy="USD">3250.00</Amt>
+              </InstdAmt>
+              <TxAmt>
+                <Amt Ccy="EUR">3550.00</Amt>
+              </TxAmt>
+            </AmtDtls>
+            <RltdPties>
+              <Dbtr>
+                <Nm>JUNIPER CLOUD SERVICES INC</Nm>
+                <PstlAdr>
+                  <Ctry>US</Ctry>
+                  <AdrLine>NEW YORK</AdrLine>
+                </PstlAdr>
+              </Dbtr>
+              <DbtrAcct>
+                <Id>
+                  <IBAN>US12345678901234567890</IBAN>
+                </Id>
+              </DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>INV-DEMO-26004 USD TO EUR CONVERSION</Ustrd>
+            </RmtInf>
+            <BkTxCd>
+              <Domn>
+                <Cd>PMNT</Cd>
+                <Fmly>
+                  <Cd>RCDT</Cd>
+                  <SubFmlyCd>ESCT</SubFmlyCd>
+                </Fmly>
+              </Domn>
+            </BkTxCd>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>BANK-RAW-DEMO-005</NtryRef>
+        <Amt Ccy="EUR">4190.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt>
+          <Dt>2026-11-25</Dt>
+        </BookgDt>
         <ValDt>
           <Dt>2026-11-25</Dt>
         </ValDt>
         <NtryDtls>
           <TxDtls>
             <Refs>
-              <EndToEndId>E2E-DEMO-26904</EndToEndId>
+              <EndToEndId>E2E-DEMO-26001</EndToEndId>
+              <TxId>WISE-TR-81001</TxId>
             </Refs>
             <AmtDtls>
               <InstdAmt>
-                <Amt Ccy="USD">5000.00</Amt>
+                <Amt Ccy="EUR">4200.00</Amt>
               </InstdAmt>
             </AmtDtls>
             <Chrgs>
-              <TtlChrgsAndTaxAmt Ccy="EUR">22.50</TtlChrgsAndTaxAmt>
+              <TtlChrgsAndTaxAmt Ccy="EUR">10.00</TtlChrgsAndTaxAmt>
+              <ChrgBr>SHA</ChrgBr>
             </Chrgs>
-            <ChrgBr>DEBT</ChrgBr>
             <RltdPties>
               <Dbtr>
-                <Nm>Harborlight Media Co (synthetic)</Nm>
+                <Nm>FABLE WORKS GMBH</Nm>
+                <PstlAdr>
+                  <Ctry>DE</Ctry>
+                  <AdrLine>BERLIN</AdrLine>
+                </PstlAdr>
               </Dbtr>
+              <DbtrAcct>
+                <Id>
+                  <IBAN>DE89370400440532013000</IBAN>
+                </Id>
+              </DbtrAcct>
             </RltdPties>
             <RmtInf>
-              <Ustrd>INV-DEMO-26904 CROSS-BORDER SETTLEMENT</Ustrd>
+              <Ustrd>INV-DEMO-26001</Ustrd>
             </RmtInf>
+            <BkTxCd>
+              <Domn>
+                <Cd>PMNT</Cd>
+                <Fmly>
+                  <Cd>RCDT</Cd>
+                  <SubFmlyCd>ESCT</SubFmlyCd>
+                </Fmly>
+              </Domn>
+            </BkTxCd>
           </TxDtls>
         </NtryDtls>
       </Ntry>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>CLBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="EUR">12625.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <DtTm>2026-11-24T23:59:59.000Z</DtTm>
+        </Dt>
+      </Bal>
     </Stmt>
   </BkToCstmrStmt>
 </Document>

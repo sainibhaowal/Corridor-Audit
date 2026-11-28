@@ -1,0 +1,80 @@
+{
+    "caseId": "CASE-2026-005",
+    "title": "QuickBooks invoice without payment evidence - Blue Fern Office Systems",
+    "channelLabel": "Accounting invoice-only record (no settlement evidence)",
+    "settlementEvidence": "incomplete",
+    "evidenceGap": "The accounting invoice is present, but no bank statement, provider payout record, or SWIFT message was supplied. The wire placeholder is a structural fixture only, not payment evidence.",
+    "createdAt": "2026-11-25T09:22:00.000Z",
+    "invoice": {
+        "invoiceId": "QBO-DEMO-INV-81005",
+        "vendorOrClient": "Blue Fern Office Systems",
+        "vendorIban": "US554433221",
+        "vendorBic": "WELLSFARGOUS",
+        "issueDate": "2026-11-09",
+        "dueDate": "2026-11-26",
+        "expectedAmount": {
+            "amountMinor": 780000,
+            "currency": "USD"
+        },
+        "expectedSettlementCurrency": "USD",
+        "contractedChargeBearer": "SHA",
+        "withholdingTaxRateBps": 0,
+        "taxMinor": 0,
+        "lineItems": [
+            {
+                "description": "Office furniture - standing desks (qty 12)",
+                "quantity": 12,
+                "unitPriceMinor": 45000,
+                "lineTotalMinor": 540000
+            },
+            {
+                "description": "Ergonomic chairs (qty 8)",
+                "quantity": 8,
+                "unitPriceMinor": 30000,
+                "lineTotalMinor": 240000
+            }
+        ],
+        "remittanceHint": "QBO-DEMO-INV-81005",
+        "priorAccountRef": "BF-2026-11-001",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "QBO-DEMO-INV-81005",
+                "field": "accounting_invoice",
+                "rawExcerpt": "Blue Fern Office Systems; QuickBooks Invoice QBO-DEMO-INV-81005; 2026-11-09; Total USD 7,800.00; Due 2026-11-26; Status: Open; No payment application recorded; SHA charge bearer; IBAN US554433221; BIC WELLSFARGOUS; VAT 0%; Line items: Standing desks 12x USD 450.00 + Chairs 8x USD 300.00"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "NO-SETTLEMENT-QBO-DEMO-81005",
+        "transactionRef": "NO-SETTLEMENT-QBO-DEMO-81005",
+        "format": "bank_csv",
+        "platformName": "direct_bank",
+        "rawText": "EVIDENCE GAP MARKER: No matching statement entry or payment record was supplied for invoice QBO-DEMO-INV-81005. This is a structural placeholder only.",
+        "valueDate": "2026-11-26",
+        "instructedAmount": {
+            "amountMinor": 780000,
+            "currency": "USD"
+        },
+        "settledAmount": {
+            "amountMinor": 0,
+            "currency": "USD"
+        },
+        "bankAppliedRate": null,
+        "chargeBearer": "SHA",
+        "platformFee": null,
+        "senderCharges": [],
+        "receiverCharges": [],
+        "remittanceInfo": "QBO-DEMO-INV-81005",
+        "senderName": "Blue Fern Office Systems",
+        "beneficiaryName": "Blue Fern Office Systems",
+        "sourceRefs": [
+            {
+                "sourceType": "evidence_gap",
+                "recordId": "NO-SETTLEMENT-QBO-DEMO-81005",
+                "field": "evidence_gap",
+                "rawExcerpt": "No settlement evidence provided. Invoice exists in accounting system but no corresponding bank statement, SWIFT MT103, or provider payout record was uploaded. This case will be flagged as EVIDENCE_INCOMPLETE."
+            }
+        ]
+    }
+}

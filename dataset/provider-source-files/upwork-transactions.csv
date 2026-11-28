@@ -1,0 +1,24 @@
+Date,Description,Amount,Type,Reference ID,Client/Team,Contract Title
+24/11/2026,"Hourly payment from Harborlight Media Co",500.00,Hourly,UPW-TR-2026-901,Harborlight Media Co,Content Production - Q4
+24/11/2026,"Service Fee - Harborlight Media Co",-50.00,Service Fee,UPW-FE-2026-901,Harborlight Media Co,Content Production - Q4
+23/11/2026,"Fixed-price payment from Northstar Design Studio",1000.00,Fixed Price,UPW-TR-2026-902,Northstar Design Studio,Brand Identity Package
+23/11/2026,"Service Fee - Northstar Design Studio",-100.00,Service Fee,UPW-FE-2026-902,Northstar Design Studio,Brand Identity Package
+22/11/2026,"Hourly payment from Cedar Ridge Analytics",850.00,Hourly,UPW-TR-2026-903,Cedar Ridge Analytics,November Audit Retainer
+22/11/2026,"Service Fee - Cedar Ridge Analytics",-42.50,Service Fee,UPW-FE-2026-903,Cedar Ridge Analytics,November Audit Retainer
+21/11/2026,"Fixed-price payment from Maple Circuit Labs",5600.00,Fixed Price,UPW-TR-2026-904,Maple Circuit Labs,Hardware Procurement - Batch 2026-11
+21/11/2026,"Service Fee - Maple Circuit Labs",-280.00,Service Fee,UPW-FE-2026-904,Maple Circuit Labs,Hardware Procurement - Batch 2026-11
+20/11/2026,"Hourly payment from Bright Path Retail GmbH",3500.00,Hourly,UPW-TR-2026-905,Bright Path Retail GmbH,Annual Retainer
+20/11/2026,"Service Fee - Bright Path Retail GmbH",-175.00,Service Fee,UPW-FE-2026-905,Bright Path Retail GmbH,Annual Retainer
+19/11/2026,"Fixed-price payment from Juniper Cloud Services",4000.00,Fixed Price,UPW-TR-2026-906,Juniper Cloud Services,Cloud Infrastructure November
+19/11/2026,"Service Fee - Juniper Cloud Services",-200.00,Service Fee,UPW-FE-2026-906,Juniper Cloud Services,Cloud Infrastructure November
+18/11/2026,"Hourly payment from Harborlight Media Co (DUP)",1250.00,Hourly,UPW-TR-2026-907,Harborlight Media Co,Content Production - Q4
+18/11/2026,"Service Fee - Harborlight Media Co (DUP)",-62.50,Service Fee,UPW-FE-2026-907,Harborlight Media Co,Content Production - Q4
+17/11/2026,"Withdrawal to Bank Account",-10000.00,Withdrawal,UPW-WD-2026-901,,Withdrawal to DE89370400440532013000
+16/11/2026,"Fixed-price payment from Enterprise Corp",7500.00,Fixed Price,UPW-TR-2026-908,Enterprise Corp,Enterprise License Annual
+16/11/2026,"Service Fee - Enterprise Corp",-375.00,Service Fee,UPW-FE-2026-908,Enterprise Corp,Enterprise License Annual
+15/11/2026,"Hourly payment from Client ABC",2500.00,Hourly,UPW-TR-2026-909,Client ABC,Marketing Services
+15/11/2026,"Service Fee - Client ABC",-125.00,Service Fee,UPW-FE-2026-909,Client ABC,Marketing Services
+14/11/2026,"Fixed-price payment from Vendor XYZ",3000.00,Fixed Price,UPW-TR-2026-910,Vendor XYZ,Office Supplies November
+14/11/2026,"Service Fee - Vendor XYZ",-150.00,Service Fee,UPW-FE-2026-910,Vendor XYZ,Office Supplies November
+13/11/2026,"Hourly payment from Client ABC UK",700.00,Hourly,UPW-TR-2026-911,Client ABC UK,UK Consulting Services
+13/11/2026,"Service Fee - Client ABC UK",-35.00,Service Fee,UPW-FE-2026-911,Client ABC UK,UK Consulting Services

@@ -1,0 +1,88 @@
+{
+    "caseId": "CASE-2026-002",
+    "title": "OUR transfer with receiver-side fee violation - Cedar Ridge Analytics",
+    "channelLabel": "SWIFT MT103 + bank statement + invoice",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-11-25T09:16:00.000Z",
+    "invoice": {
+        "invoiceId": "INV-DEMO-26002",
+        "vendorOrClient": "Cedar Ridge Analytics Ltd",
+        "vendorIban": "DE89370400440532013000",
+        "vendorBic": "DEUTDEFF",
+        "issueDate": "2026-11-01",
+        "dueDate": "2026-11-22",
+        "expectedAmount": {
+            "amountMinor": 185000,
+            "currency": "EUR"
+        },
+        "expectedSettlementCurrency": "EUR",
+        "contractedChargeBearer": "OUR",
+        "withholdingTaxRateBps": 2000,
+        "taxMinor": 30833,
+        "taxCountry": "DE",
+        "lineItems": [
+            {
+                "description": "November audit retainer",
+                "quantity": 1,
+                "unitPriceMinor": 154167,
+                "lineTotalMinor": 154167
+            }
+        ],
+        "remittanceHint": "INV-DEMO-26002",
+        "priorAccountRef": "CA-2026-11-001",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "INV-DEMO-26002",
+                "field": "payment_terms",
+                "rawExcerpt": "Cedar Ridge Analytics Ltd; Invoice INV-DEMO-26002; 2026-11-01; Total EUR 1,850.00 (incl. 20% VAT EUR 308.33); Net EUR 1,541.67; Due 2026-11-22; OUR charge bearer - sender pays all charges; IBAN DE89370400440532013000; BIC DEUTDEFF; VAT DE123456789 20%"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "MT103-DEMO-2026-901",
+        "transactionRef": "MT103-DEMO-2026-901",
+        "format": "mt103",
+        "platformName": "direct_bank",
+        "rawText": "{1:F01DEUTDEFFXXXX0000000000}{2:I103BARCGB22XXXXN}{4::20:MT103-DEMO-2026-901:23B:CRED:32A:261124EUR3475,00:33B:EUR3500,00:50K:/DE89370400440532013000\nBRIGHT PATH RETAIL GMBH\nBERLIN:52A:DEUTDEFF:53B:/31452632\nDEUTDEFF:57A:BARCGB22:59:/GB29NWBK60161331926819\nCEDAR RIDGE ANALYTICS LTD\nLONDON:70:/INV/INV-DEMO-26901\n/NOVEMBER AUDIT RETAINER:71A:OUR:71G:EUR25,00-}{5:{CHK:3A7F1C9E}}",
+        "valueDate": "2026-11-24",
+        "instructedAmount": {
+            "amountMinor": 350000,
+            "currency": "EUR"
+        },
+        "settledAmount": {
+            "amountMinor": 347500,
+            "currency": "EUR"
+        },
+        "bankAppliedRate": 1.0,
+        "chargeBearer": "OUR",
+        "senderCharges": [
+            {
+                "amountMinor": 0,
+                "currency": "EUR"
+            }
+        ],
+        "receiverCharges": [
+            {
+                "amountMinor": 2500,
+                "currency": "EUR"
+            }
+        ],
+        "repairFee": {
+            "amountMinor": 0,
+            "currency": "EUR"
+        },
+        "remittanceInfo": "/INV/INV-DEMO-26901\n/NOVEMBER AUDIT RETAINER",
+        "senderName": "Bright Path Retail GmbH",
+        "beneficiaryName": "Cedar Ridge Analytics Ltd",
+        "beneficiaryAccountRef": "GB29NWBK60161331926819",
+        "sourceRefs": [
+            {
+                "sourceType": "mt103",
+                "recordId": "MT103-DEMO-2026-901",
+                "field": "swift_message",
+                "rawExcerpt": "MT103 from DEUTDEFF to BARCGB22; :20:MT103-DEMO-2026-901; :32A:261124EUR3475,00 (settled); :33B:EUR3500,00 (instructed); :50K: Bright Path Retail GmbH; :59: Cedar Ridge Analytics Ltd; :71A:OUR; :71G:EUR25,00 (receiver charges despite OUR); :70:/INV/INV-DEMO-26901"
+            }
+        ]
+    }
+}

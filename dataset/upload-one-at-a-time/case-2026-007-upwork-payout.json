@@ -1,0 +1,83 @@
+{
+    "caseId": "CASE-2026-007",
+    "title": "Upwork fixed-price payment with service fee - Northstar Design Studio",
+    "channelLabel": "Upwork Transaction History CSV + invoice record",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-11-25T09:30:00.000Z",
+    "invoice": {
+        "invoiceId": "INV-DEMO-26001",
+        "vendorOrClient": "Northstar Design Studio",
+        "vendorIban": "GB29NWBK60161331926819",
+        "vendorBic": "NWBKGB2L",
+        "issueDate": "2026-11-03",
+        "dueDate": "2026-11-24",
+        "expectedAmount": {
+            "amountMinor": 420000,
+            "currency": "EUR"
+        },
+        "expectedSettlementCurrency": "EUR",
+        "contractedChargeBearer": "SHA",
+        "withholdingTaxRateBps": 0,
+        "taxMinor": 0,
+        "lineItems": [
+            {
+                "description": "Interface design milestone",
+                "quantity": 3,
+                "unitPriceMinor": 100000,
+                "lineTotalMinor": 300000
+            },
+            {
+                "description": "Accessibility review",
+                "quantity": 2,
+                "unitPriceMinor": 60000,
+                "lineTotalMinor": 120000
+            }
+        ],
+        "remittanceHint": "INV-DEMO-26001",
+        "priorAccountRef": "NW-2026-11-001",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "INV-DEMO-26001",
+                "field": "invoice_totals",
+                "rawExcerpt": "Northstar Design Studio; Invoice INV-DEMO-26001; 2026-11-03; Total EUR 4,200.00; Due 2026-11-24; SHA charge bearer; IBAN GB29NWBK60161331926819; BIC NWBKGB2L; VAT 0%; Line items: Interface design 3x EUR 1,000.00 + Accessibility review 2x EUR 600.00"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "UPW-TR-2026-902",
+        "transactionRef": "UPW-TR-2026-902",
+        "format": "platform_payout",
+        "platformName": "upwork",
+        "rawText": "Date: 23/11/2026; Description: Fixed-price payment from Northstar Design Studio; Amount: 1000.00; Type: Fixed Price; Reference ID: UPW-TR-2026-902; Client/Team: Northstar Design Studio; Contract Title: Brand Identity Package\nDate: 23/11/2026; Description: Service Fee - Northstar Design Studio; Amount: -100.00; Type: Service Fee; Reference ID: UPW-FE-2026-902; Client/Team: Northstar Design Studio; Contract Title: Brand Identity Package",
+        "valueDate": "2026-11-23",
+        "instructedAmount": {
+            "amountMinor": 100000,
+            "currency": "EUR"
+        },
+        "settledAmount": {
+            "amountMinor": 90000,
+            "currency": "EUR"
+        },
+        "bankAppliedRate": 1.0,
+        "chargeBearer": "SHA",
+        "platformFee": {
+            "amountMinor": 10000,
+            "currency": "EUR"
+        },
+        "senderCharges": [],
+        "receiverCharges": [],
+        "remittanceInfo": "INV-DEMO-26001",
+        "senderName": "Northstar Design Studio",
+        "beneficiaryName": "Freelancer Account (via Upwork)",
+        "beneficiaryAccountRef": "UPW-FREELANCER-001",
+        "sourceRefs": [
+            {
+                "sourceType": "platform_csv",
+                "recordId": "UPW-TR-2026-902",
+                "field": "transaction_history",
+                "rawExcerpt": "Upwork Transaction History CSV; 23/11/2026; Fixed-price payment from Northstar Design Studio; Amount 1000.00 EUR; Type Fixed Price; Reference UPW-TR-2026-902; Service Fee -100.00 EUR; Reference UPW-FE-2026-902; Gross 1000.00; Net 900.00 after 10% service fee"
+            }
+        ]
+    }
+}
