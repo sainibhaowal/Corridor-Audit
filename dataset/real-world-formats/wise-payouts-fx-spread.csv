@@ -1,22 +1,16 @@
 TransferWise ID,Date,Amount,Currency,Description,Payment Reference,Running Balance,Exchange Rate,Payer Name,Payee Name,Payee Account Number,Merchant,Total fees
-1234567890,24-11-2026,-4200.00,EUR,"Sent money to Northstar Design Studio","INV-DEMO-26001",15847.50,,Fable Works GmbH,Northstar Design Studio,,,
-1234567891,24-11-2026,-10.00,EUR,"Wise Charges for: TR-81001","TR-81001",15837.50,,Fable Works GmbH,Wise,,,
-1234567892,23-11-2026,5000.00,EUR,"Received money from Acme Corp","ACME-INV-2026-045",15847.50,,Acme Corp,Fable Works GmbH,,,
-1234567893,22-11-2026,-18.50,EUR,"Wise Charges for: TR-81002","TR-81002",10847.50,,Fable Works GmbH,Wise,,,
-1234567894,22-11-2026,-2500.00,EUR,"Sent money to Cedar Ridge Analytics","INV-DEMO-26002",10866.00,,Fable Works GmbH,Cedar Ridge Analytics,,,
-1234567895,21-11-2026,8500.00,EUR,"Received money from Bright Path Retail","INV-DEMO-26901",13366.00,,Bright Path Retail,Fable Works GmbH,,,
-1234567896,20-11-2026,-12.50,EUR,"Wise Charges for: TR-81003","TR-81003",4866.00,,Fable Works GmbH,Wise,,,
-1234567897,20-11-2026,-1250.00,EUR,"Sent money to Harborlight Media","INV-DEMO-26003",4878.50,,Fable Works GmbH,Harborlight Media,,,
-1234567898,19-11-2026,1250.00,EUR,"Received money from Harborlight Media","INV-DEMO-26003-DUP",6128.50,,Harborlight Media,Fable Works GmbH,,,
-1234567899,18-11-2026,-3550.00,EUR,"Converted 4000.00 USD to 3550.00 EUR","FX-TR-81004",4878.50,0.8875,Fable Works GmbH,Fable Works GmbH,,,
-1234567900,18-11-2026,-10.00,EUR,"Wise Charges for: TR-81004","TR-81004",8428.50,,Fable Works GmbH,Wise,,,
-1234567901,18-11-2026,-4000.00,USD,"Sent money to Juniper Cloud Services (converted to EUR)","INV-DEMO-26004",8438.50,,Fable Works GmbH,Juniper Cloud Services,,,
-1234567902,17-11-2026,12000.00,USD,"Received money from Maple Circuit Labs","INV-DEMO-26005",12438.50,,Maple Circuit Labs,Fable Works GmbH,,,
-1234567903,16-11-2026,-22.50,EUR,"Wise Charges for: TR-81005","TR-81005",438.50,,Fable Works GmbH,Wise,,,
-1234567904,16-11-2026,-3000.00,EUR,"Sent payment to vendor","INV-2026-11-01",461.00,,Fable Works GmbH,Vendor XYZ,,,
-1234567905,15-11-2026,2500.00,EUR,"Received money from Client ABC","INV-2026-11-02",3461.00,,Client ABC,Fable Works GmbH,,,
-1234567906,14-11-2026,-8.00,EUR,"Wise Charges for: TR-81006","TR-81006",961.00,,Fable Works GmbH,Wise,,,
-1234567907,14-11-2026,-1500.00,EUR,"Sent money to Contractor DEF","INV-2026-11-03",969.00,,Fable Works GmbH,Contractor DEF,,,
-1234567908,13-11-2026,7500.00,EUR,"Received money from Enterprise Corp","INV-2026-11-04",2469.00,,Enterprise Corp,Fable Works GmbH,,,
-1234567909,12-11-2026,-15.00,EUR,"Wise Charges for: TR-81007","TR-81007",-5031.00,,Fable Works GmbH,Wise,,,
-1234567910,12-11-2026,-5000.00,EUR,"Sent money to Supplier GHI","INV-2026-11-05",-5016.00,,Fable Works GmbH,Supplier GHI,,,
+9876543210,15-03-2026,-24500.00,USD,Sent money to DataFlow Analytics GmbH,INV-2026-04587 / Contract CT-2025-0892,127500.00,0.9234,CloudScale Inc,DataFlow Analytics GmbH,,,245.00
+4455667788,18-03-2026,-15000.00,GBP,Sent money to EuroTech SAS,INV-2026-01567 / Contract CT-2025-09921,89500.00,1.1892,UK Consulting Ltd,EuroTech SAS,,,75.00
+8877665544,18-03-2026,-15000.00,GBP,Converted 15000.00 GBP to 17850.00 EUR,FX-TR-20260318-007744,107350.00,1.1892,UK Consulting Ltd,UK Consulting Ltd,,,
+8866442200,20-03-2026,-8500.00,USD,Received money from GlobalTech Solutions,PNO-INV-2026-04521,115820.00,,Maria Santos,Maria Santos,,,
+8866442200,22-03-2026,-5000.00,USD,Received money from TechStart Inc,UPWK-INV-2026-034521,120820.00,,Elena Rodriguez,Elena Rodriguez,,,
+7755443322,25-03-2026,-12500.00,EUR,Sent money to Nordic Design Oy,ND-INV-2026-00445,98500.00,,Acme Corp,Nordic Design Oy,,,
+1122334455,28-03-2026,-3500.00,USD,Wise Charges for: TR-20260315-004821,TR-20260315-004821,95000.00,,Wise,Wise,,,245.00
+6677889900,30-03-2026,-1500.00,GBP,Wise Charges for: TR-20260318-007744,TR-20260318-007744,96500.00,,Wise,Wise,,,75.00
+5544332211,02-04-2026,-1000.00,USD,Wise Charges for: TR-20260310-001234,PNF-20260310-001,96000.00,,Wise,Wise,,,10.00
+9988776655,05-04-2026,-5000.00,USD,Received money from MapleLeaf Systems,INV-2026-02011,101000.00,,MapleLeaf Systems,Acme Corp,,,
+4433221100,10-04-2026,-22000.00,USD,Sent money to Pacific Rim Manufacturing,INV-2026-02233,79000.00,0.9212,GlobalTrade Inc,Pacific Rim Manufacturing,,,440.00
+3322110099,15-04-2026,-8750.00,USD,Received money from Atlantic Partners,UPWK-INV-2026-04122,108500.00,,Atlantic Partners,Elena Rodriguez,,,
+2211009988,20-04-2026,-18000.00,EUR,Sent money to Alpine Engineering,INV-2026-02888,88200.00,,Summit Corp,Alpine Engineering,,,180.00
+1100998877,25-04-2026,-4200.00,USD,Received money from Pacific Clients,UPWK-INV-2026-04455,112700.00,,Pacific Clients,Maria Santos,,,
+0099887766,30-04-2026,-9500.00,USD,Sent money to Desert Tech Solutions,INV-2026-03012,103200.00,0.9187,Frontier Inc,Desert Tech Solutions,,,190.00

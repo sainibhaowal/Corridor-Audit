@@ -1,0 +1,86 @@
+{
+    "caseId": "CR-2026-008",
+    "title": "FX Spread Analysis - UK Consulting Ltd → EuroTech SAS (GBP→EUR)",
+    "channelLabel": "Wise Business FX Transfer + Invoice",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-03-18T11:00:00.000Z",
+    "invoice": {
+        "invoiceId": "INV-2026-01567",
+        "vendorOrClient": "EuroTech SAS",
+        "vendorIban": "FR7630001007941234567890185",
+        "vendorBic": "BNPAFRPPXXX",
+        "vendorAddress": "15 Rue de la Paix, 75002 Paris, France",
+        "vendorVatId": "FR12345678901",
+        "issueDate": "2026-02-20",
+        "dueDate": "2026-03-20",
+        "expectedAmount": {
+            "amountMinor": 1500000,
+            "currency": "GBP"
+        },
+        "expectedSettlementCurrency": "EUR",
+        "contractedChargeBearer": "SHA",
+        "withholdingTaxRateBps": 0,
+        "taxMinor": 0,
+        "lineItems": [
+            {
+                "description": "Technical Consulting Services - March 2026",
+                "quantity": 1,
+                "unitPriceMinor": 1500000,
+                "lineTotalMinor": 1500000
+            }
+        ],
+        "remittanceHint": "INV-2026-01567 / Contract CT-2025-09921",
+        "priorAccountRef": "ET-2025-09921",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "INV-2026-01567",
+                "field": "invoice_totals",
+                "rawExcerpt": "EuroTech SAS; Invoice INV-2026-01567; 2026-02-28; Total GBP 15,000.00; Due 2026-03-20; SHA charge bearer; IBAN FR7630001007941234567890185; BIC BNPAFRPPXXX; VAT FR12345678901 0%"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "WISE-BUS-20260318-007744",
+        "transactionRef": "WISE-BUS-20260318-007744",
+        "format": "platform_payout",
+        "platformName": "wise",
+        "rawText": "TransferWise ID: 4455667788; Date: 18-03-2026; Amount: -15000.00 GBP; Currency: GBP; Description: Sent money to EuroTech SAS; Payment Reference: INV-2026-01567 / Contract CT-2025-09921; Running Balance: 89500.00; Payer Name: UK Consulting Ltd; Payee Name: EuroTech SAS; Total fees: 75.00 GBP; Exchange Rate: 1.1892 (Mid-market: 1.1958)",
+        "valueDate": "2026-03-18",
+        "instructedAmount": {
+            "amountMinor": 1500000,
+            "currency": "GBP"
+        },
+        "settledAmount": {
+            "amountMinor": 1728500,
+            "currency": "EUR"
+        },
+        "bankAppliedRate": 1.1892,
+        "chargeBearer": "SHA",
+        "platformFee": {
+            "amountMinor": 7500,
+            "currency": "GBP"
+        },
+        "senderCharges": [
+            {
+                "amountMinor": 7500,
+                "currency": "GBP"
+            }
+        ],
+        "receiverCharges": [],
+        "remittanceInfo": "INV-2026-01567 / Contract CT-2025-09921",
+        "senderName": "UK Consulting Ltd",
+        "senderAddress": "5th Floor, 10 Downing Street, London SW1A 2AA, United Kingdom",
+        "beneficiaryName": "EuroTech SAS",
+        "beneficiaryAddress": "15 Rue de la Paix, 75002 Paris, France",
+        "beneficiaryAccountRef": "FR7630001007941234567890185",
+        "sourceRefs": [
+            {
+                "sourceType": "platform_csv",
+                "recordId": "WISE-BUS-20260318-007744",
+                "field": "transfer_export",
+                "rawExcerpt": "TransferWise ID 8877665544; Date 18-03-2026; Amount -15000.00 GBP; Description: Sent money to EuroTech SAS; Payment Reference INV-2026-01567 / Contract CT-2025-09921; Running Balance 89500.00; Payer UK Consulting Ltd; Payee EuroTech SAS; Total fees 75.00 GBP; Exchange Rate 1.1892 (Mid-market: 1.1958); Spread: 0.55% (55 bps)"
+            }
+        ]
+    }
+}

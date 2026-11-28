@@ -1,4 +1,4 @@
-# Real-world format references
+# Real-world Format References
 
 These files are **structurally exact** matches to the actual provider formats. They are used by the parser tests and serve as golden samples for format validation.
 
@@ -90,9 +90,9 @@ Document
 1. **Namespace must match exactly** — importers validate against the XSD for the declared version
 2. **Period decimal** on all `Amt` elements (never comma)
 3. **Currency as attribute** `Ccy="EUR"` on `<Amt>`, not inline
-4. **Direction via `CdtDbtInd`** (CRDT/DBIT), not sign on amount
+3. **Direction via `CdtDbtInd`** (CRDT/DBIT), not sign on amount
 4. **Balance types**: OPBD (opening booked), CLBD (closing booked) — must reconcile: OPBD + Σcredits - Σdebits = CLBD
-5. **Date format**: `YYYY-MM-DD` for `<Dt>`, `YYYY-MM-DDThh:mm:ss.sssZ` for `<DtTm>`
+4. **Date format**: `YYYY-MM-DD` for `<Dt>`, `YYYY-MM-DDThh:mm:ss.sssZ` for `<DtTm>`
 
 ## Usage in parser tests
 

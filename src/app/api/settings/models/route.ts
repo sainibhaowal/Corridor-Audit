@@ -11,7 +11,9 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 export async function POST(request: Request) {
-	const denied = await authorizeCorridorRequest(request, "owner")
+	// In local mode or development, allow model discovery without owner role
+	const isLocal = process.env.CORRIDOR_AUTH_MODE === "local" || process.env.NODE_ENV !== "production"
+	const denied = await authorizeCorridorRequest(request, isLocal ? "analyst" : "owner")
 	if (denied) return denied
 	try {
 		const body = (await request.json()) as {

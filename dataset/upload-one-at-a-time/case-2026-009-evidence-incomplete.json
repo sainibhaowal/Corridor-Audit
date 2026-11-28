@@ -1,0 +1,76 @@
+{
+    "caseId": "CR-2026-009",
+    "title": "Invoice Only - No Payment Evidence - Nordic Design Oy",
+    "channelLabel": "Accounting invoice-only record (no settlement evidence)",
+    "settlementEvidence": "incomplete",
+    "evidenceGap": "The accounting invoice is present, but no bank statement, provider payout record, or SWIFT message was supplied. The wire placeholder is a structural fixture only, not payment evidence.",
+    "createdAt": "2026-03-20T10:00:00.000Z",
+    "invoice": {
+        "invoiceId": "ND-INV-2026-00445",
+        "vendorOrClient": "Nordic Design Oy",
+        "vendorIban": "FI2112345600000785",
+        "vendorBic": "NDEAFIHH",
+        "vendorAddress": "Aleksanterinkatu 15, 00100 Helsinki, Finland",
+        "vendorVatId": "FI23456789",
+        "issueDate": "2026-03-01",
+        "dueDate": "2026-03-31",
+        "expectedAmount": {
+            "amountMinor": 1250000,
+            "currency": "EUR"
+        },
+        "expectedSettlementCurrency": "EUR",
+        "contractedChargeBearer": "SHA",
+        "withholdingTaxRateBps": 0,
+        "taxMinor": 0,
+        "lineItems": [
+            {
+                "description": "Brand Identity Design Package - Q1 2026",
+                "quantity": 1,
+                "unitPriceMinor": 1250000,
+                "lineTotalMinor": 1250000
+            }
+        ],
+        "remittanceHint": "ND-INV-2026-00445",
+        "priorAccountRef": "ND-2026-001",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "ND-INV-2026-00445",
+                "field": "accounting_invoice",
+                "rawExcerpt": "Nordic Design Oy; QuickBooks Invoice ND-INV-2026-00445; 2026-03-01; Total EUR 12,500.00; Due 2026-03-31; Status: Open; No payment application or settlement included; SHA charge bearer; IBAN FI2112345600000785; BIC NDEAFIHH; VAT FI23456789 0%; Line items: Brand Identity Package EUR 12,500.00"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "NO-SETTLEMENT-ND-2026-00445",
+        "transactionRef": "NO-SETTLEMENT-ND-2026-00445",
+        "format": "bank_csv",
+        "platformName": "direct_bank",
+        "rawText": "EVIDENCE GAP MARKER: No matching statement entry or payment record was supplied for invoice ND-INV-2026-00445. This is a structural placeholder only.",
+        "valueDate": "2026-03-31",
+        "instructedAmount": {
+            "amountMinor": 1250000,
+            "currency": "EUR"
+        },
+        "settledAmount": {
+            "amountMinor": 0,
+            "currency": "EUR"
+        },
+        "bankAppliedRate": null,
+        "chargeBearer": "SHA",
+        "platformFee": null,
+        "senderCharges": [],
+        "receiverCharges": [],
+        "remittanceInfo": "ND-INV-2026-00445",
+        "senderName": "Nordic Design Oy",
+        "beneficiaryName": "Nordic Design Oy",
+        "sourceRefs": [
+            {
+                "sourceType": "evidence_gap",
+                "recordId": "NO-SETTLEMENT-ND-2026-00445",
+                "field": "evidence_gap",
+                "rawExcerpt": "No settlement evidence provided. Invoice exists in accounting system but no corresponding bank statement, SWIFT MT103, or provider payout record was uploaded. This case will be flagged as EVIDENCE_INCOMPLETE."
+            }
+        ]
+    }
+}

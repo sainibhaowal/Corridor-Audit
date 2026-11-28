@@ -1,0 +1,115 @@
+{
+    "caseId": "CR-2026-007",
+    "title": "Duplicate Wire Detection - TechCorp GmbH → CloudScale Inc (Two Identical Payments)",
+    "channelLabel": "Bank Statement (2 entries) + Invoice",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-03-14T09:00:00.000Z",
+    "invoice": {
+        "invoiceId": "INV-2026-00987",
+        "vendorOrClient": "CloudScale Inc",
+        "vendorIban": "US12345678901234567890",
+        "vendorBic": "CHASUS33",
+        "vendorAddress": "100 Market Street, Suite 500, San Francisco, CA 94102, USA",
+        "vendorVatId": "US123456789",
+        "issueDate": "2026-02-15",
+        "dueDate": "2026-03-15",
+        "expectedAmount": {
+            "amountMinor": 2500000,
+            "currency": "USD"
+        },
+        "expectedSettlementCurrency": "USD",
+        "contractedChargeBearer": "SHA",
+        "withholdingTaxRateBps": 0,
+        "taxMinor": 0,
+        "lineItems": [
+            {
+                "description": "Cloud Infrastructure Services - Q1 2026",
+                "quantity": 1,
+                "unitPriceMinor": 2500000,
+                "lineTotalMinor": 2500000
+            }
+        ],
+        "remittanceHint": "INV-2026-00987 / PO-2025-07744",
+        "priorAccountRef": "TC-2025-07744",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "INV-2026-00987",
+                "field": "invoice_totals",
+                "rawExcerpt": "CloudScale Inc; Invoice INV-2026-00987; 2026-02-15; Total USD 25,000.00; Due 2026-03-15; SHA charge bearer; IBAN US12345678901234567890; BIC CHASUS33; VAT US123456789 0%"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "BANK-20260312-001",
+        "transactionRef": "BANK-20260312-001",
+        "format": "bank_csv",
+        "platformName": "direct_bank",
+        "rawText": "wire_id,transaction_ref,date,instructed_amount,instructed_currency,settled_amount,settled_currency,charge_bearer,receiver_fee,fee_currency,remittance_info,sender\nBANK-20260312-001,BANK-20260312-001,2026-03-12,25000.00,USD,25000.00,USD,SHA,0.00,USD,INV-2026-00987,TechCorp GmbH",
+        "valueDate": "2026-03-12",
+        "instructedAmount": {
+            "amountMinor": 2500000,
+            "currency": "USD"
+        },
+        "settledAmount": {
+            "amountMinor": 2500000,
+            "currency": "USD"
+        },
+        "bankAppliedRate": 1.0,
+        "chargeBearer": "SHA",
+        "platformFee": null,
+        "senderCharges": [],
+        "receiverCharges": [],
+        "remittanceInfo": "INV-2026-00987 / PO-2025-08899",
+        "senderName": "TechCorp GmbH",
+        "senderAddress": "Theodor-Heuss-Allee 12, 60486 Frankfurt am Main, Germany",
+        "beneficiaryName": "CloudScale Inc",
+        "beneficiaryAddress": "100 Market Street, Suite 500, San Francisco, CA 94102, USA",
+        "beneficiaryAccountRef": "US12345678901234567890",
+        "sourceRefs": [
+            {
+                "sourceType": "bank_csv",
+                "recordId": "BANK-20260312-001",
+                "field": "statement_entry",
+                "rawExcerpt": "Bank Statement Entry; 2026-03-12; Instructed USD 25,000.00; Settled USD 25,000.00; Charge Bearer SHA; Receiver Fee 0.00; Reference INV-2026-00987; Sender TechCorp GmbH"
+            }
+        ]
+    },
+    "candidateWires": [
+        {
+            "wireId": "BANK-20260313-001",
+            "transactionRef": "BANK-20260313-001",
+            "format": "bank_csv",
+            "platformName": "direct_bank",
+            "rawText": "wire_id,transaction_ref,date,instructed_amount,instructed_currency,settled_amount,settled_currency,charge_bearer,receiver_fee,fee_currency,remittance_info,sender\nBANK-20260313-001,BANK-20260313-001,2026-03-13,25000.00,USD,25000.00,USD,SHA,0.00,USD,INV-2026-00987,TechCorp GmbH",
+            "valueDate": "2026-03-13",
+            "instructedAmount": {
+                "amountMinor": 2500000,
+                "currency": "USD"
+            },
+            "settledAmount": {
+                "amountMinor": 2500000,
+                "currency": "USD"
+            },
+            "bankAppliedRate": 1.0,
+            "chargeBearer": "SHA",
+            "platformFee": null,
+            "senderCharges": [],
+            "receiverCharges": [],
+            "remittanceInfo": "INV-2026-00987 / PO-2025-08899",
+            "senderName": "TechCorp GmbH",
+            "senderAddress": "Theodor-Heuss-Allee 12, 60486 Frankfurt am Main, Germany",
+            "beneficiaryName": "CloudScale Inc",
+            "beneficiaryAddress": "100 Market Street, Suite 500, San Francisco, CA 94102, USA",
+            "beneficiaryAccountRef": "US12345678901234567890",
+            "sourceRefs": [
+                {
+                    "sourceType": "bank_csv",
+                    "recordId": "BANK-20260313-001",
+                    "field": "statement_entry",
+                    "rawExcerpt": "Bank Statement Entry; 2026-03-13; Instructed USD 25,000.00; Settled USD 25,000.00; Charge Bearer SHA; Receiver Fee 0.00; Reference INV-2026-00987; Sender TechCorp GmbH (DUPLICATE)"
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,87 @@
+{
+    "caseId": "CR-2026-006",
+    "title": "Payoneer Freelancer Payout - Maria Santos (USD→EUR)",
+    "channelLabel": "Payoneer Transaction Export + Invoice",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-03-10T11:20:00.000Z",
+    "invoice": {
+        "invoiceId": "PNO-INV-2026-04521",
+        "vendorOrClient": "Maria Santos (Freelance Developer)",
+        "vendorIban": "PT50000201231234567890154",
+        "vendorBic": "CGDIPTPL",
+        "vendorAddress": "Rua de Santa Catarina 120, 4000-442 Porto, Portugal",
+        "vendorVatId": "PT509876543",
+        "issueDate": "2026-02-28",
+        "dueDate": "2026-03-15",
+        "expectedAmount": {
+            "amountMinor": 850000,
+            "currency": "USD"
+        },
+        "expectedSettlementCurrency": "EUR",
+        "contractedChargeBearer": "SHA",
+        "withholdingTaxRateBps": 2000,
+        "taxMinor": 17000,
+        "lineItems": [
+            {
+                "description": "React Native Mobile App Development - 60 hours @ $85/hr",
+                "quantity": 60,
+                "unitPriceMinor": 8500,
+                "lineTotalMinor": 510000
+            },
+            {
+                "description": "Backend API Development - Node.js/PostgreSQL",
+                "quantity": 1,
+                "unitPriceMinor": 340000,
+                "lineTotalMinor": 340000
+            }
+        ],
+        "remittanceHint": "PNO-INV-2026-04521 / Contract CNT-2026-03341",
+        "priorAccountRef": "PNO-2026-03341",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "PNO-INV-2026-04521",
+                "field": "invoice_totals",
+                "rawExcerpt": "Maria Santos; Payoneer Invoice PNO-INV-2026-04521; 2026-02-28; Total USD 8,500.00; Due 2026-03-15; SHA charge bearer; 20% Portuguese withholding tax; IBAN PT50000201231234567890154; BIC CGDIPTPL; VAT PT509876543 20%; Line items: React Native Dev 60h @ $85 = $5,100 + Backend API $3,400"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "PNO-TR-20260310-001234",
+        "transactionRef": "PNO-TR-20260310-001234",
+        "format": "platform_payout",
+        "platformName": "payoneer",
+        "rawText": "Date: 2026-03-10; Description: Payment from GlobalTech Solutions; Amount: 8500.00; Currency: USD; Balance: 8500.00; Transaction ID: PNO-TR-20260310-001234; Status: Completed; Partner: Upwork; Reference: PNO-INV-2026-04521\nDate: 2026-03-10; Description: Payoneer Fee; Amount: -10.00; Currency: USD; Balance: 8490.00; Transaction ID: PNF-20260310-001; Status: Completed; Partner: Payoneer; Reference: PNO-TR-20260310-001234\nDate: 2026-03-10; Description: Withholding Tax; Amount: -170.00; Currency: USD; Balance: 8320.00; Transaction ID: PNT-20260310-001; Status: Completed; Partner: Portugal Tax Authority; Reference: PNO-TR-20260310-001234",
+        "valueDate": "2026-03-10",
+        "instructedAmount": {
+            "amountMinor": 850000,
+            "currency": "USD"
+        },
+        "settledAmount": {
+            "amountMinor": 712400,
+            "currency": "EUR"
+        },
+        "bankAppliedRate": 0.8782,
+        "chargeBearer": "SHA",
+        "platformFee": {
+            "amountMinor": 1000,
+            "currency": "USD"
+        },
+        "senderCharges": [],
+        "receiverCharges": [],
+        "remittanceInfo": "PNO-INV-2026-04521 / CNT-2026-03341",
+        "senderName": "GlobalTech Solutions",
+        "senderAddress": "100 Innovation Drive, San Jose, CA 95134, USA",
+        "beneficiaryName": "Maria Santos",
+        "beneficiaryAddress": "Rua de Santa Catarina 120, 4000-442 Porto, Portugal",
+        "beneficiaryAccountRef": "PT50000201231234567890154",
+        "sourceRefs": [
+            {
+                "sourceType": "platform_csv",
+                "recordId": "PNO-TR-20260310-001234",
+                "field": "transaction_history",
+                "rawExcerpt": "Payoneer Transaction History CSV; 2026-03-10; Payment from GlobalTech Solutions; Amount 8500.00 USD; Type Payment; Reference PNO-TR-20260310-001234; Partner Upwork; Payoneer Fee -10.00 USD; Reference PNF-20260310-001; Withholding Tax -170.00 USD; Reference PNT-20260310-001; Gross 8500.00; Net 7124.00 EUR after fee + 20% tax; Exchange Rate 0.8782"
+            }
+        ]
+    }
+}

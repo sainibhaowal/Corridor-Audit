@@ -1,0 +1,81 @@
+{
+    "caseId": "CR-2026-004",
+    "title": "Stripe Payout Reconciliation - Shopify Plus Merchant → Bank Account",
+    "channelLabel": "Stripe Payout Reconciliation Report + Invoice",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-03-12T09:30:00.000Z",
+    "invoice": {
+        "invoiceId": "STRIPE-INV-2026-03-001",
+        "vendorOrClient": "Stripe Payments Europe Ltd",
+        "vendorIban": "IE29AIBK93115212345678",
+        "vendorBic": "AIBKIE2D",
+        "vendorAddress": "1 Grand Canal Street Lower, Dublin 2, D02 H210, Ireland",
+        "vendorVatId": "IE9876543WH",
+        "issueDate": "2026-03-01",
+        "dueDate": "2026-03-07",
+        "expectedAmount": {
+            "amountMinor": 12543000,
+            "currency": "EUR"
+        },
+        "expectedSettlementCurrency": "EUR",
+        "contractedChargeBearer": "SHA",
+        "withholdingTaxRateBps": 0,
+        "taxMinor": 0,
+        "lineItems": [
+            {
+                "description": "Stripe Processing Fees - March 2026 (3.4% + €0.25 per transaction)",
+                "quantity": 1,
+                "unitPriceMinor": 12543000,
+                "lineTotalMinor": 12543000
+            }
+        ],
+        "remittanceHint": "STRIPE-PAYOUT-20260312 / Merchant ID: acct_1AbC2DeF3GhIjK",
+        "priorAccountRef": "STR-MERCH-001",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "STRIPE-INV-2026-03-001",
+                "field": "invoice_totals",
+                "rawExcerpt": "Stripe Payments Europe Ltd; Payout Summary 2026-03-12; Total EUR 125,430.00; Settlement Currency EUR; SHA charge bearer; IBAN IE29AIBK93115212345678; BIC AIBKIE2D; VAT IE9876543WH 0%; Merchant ID acct_1AbC2DeF3GhIjK"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "po_3Kq9LmNpRtYzXw",
+        "transactionRef": "po_3Kq9LmNpRtYzXw",
+        "format": "platform_payout",
+        "platformName": "stripe",
+        "rawText": "Payout ID: po_3Kq9LmNpRtYzXw; Amount: 125430.00 EUR; Arrival Date: 2026-03-12; Created: 2026-03-11T14:30:00Z; Status: paid; Currency: EUR; Type: bank_account; Destination: ba_1JkLmNpQrStUvWx; Automatic Payout ID: po_3Kq9LmNpRtYzXw\nReconciliation detail:\n- txn_3Kq9LmNpRtYzXw_01: charge, EUR 129,450.00 gross, EUR -1,294.50 fee, EUR 128,155.50 net (Payments from Shopify Plus merchants)\n- txn_3Kq9LmNpRtYzXw_02: refund, EUR -2,500.00 gross, EUR 0.00 fee, EUR -2,500.00 net (Customer refunds)\n- txn_3Kq9LmNpRtYzXw_03: dispute, EUR -850.00 gross, EUR -15.00 fee, EUR -865.00 net (Chargeback)\n- txn_3Kq9LmNpRtYzXw_04: fee, EUR 0.00 gross, EUR -125.43 fee, EUR -125.43 net (Stripe processing fee)\n- txn_3Kq9LmNpRtYzXw_05: payout, EUR -125,430.00 gross, EUR 0.00 fee, EUR -125,430.00 net (Payout to bank)\nSum of component nets = EUR 125,430.00 = Payout net = Bank deposit STRIPE TRANSFER",
+        "valueDate": "2026-03-12",
+        "instructedAmount": {
+            "amountMinor": 12543000,
+            "currency": "EUR"
+        },
+        "settledAmount": {
+            "amountMinor": 12543000,
+            "currency": "EUR"
+        },
+        "bankAppliedRate": 1.0,
+        "chargeBearer": "SHA",
+        "platformFee": {
+            "amountMinor": 125430,
+            "currency": "EUR"
+        },
+        "senderCharges": [],
+        "receiverCharges": [],
+        "remittanceInfo": "STRIPE-PAYOUT-20260312 / Merchant ID: acct_1AbC2DeF3GhIjK",
+        "senderName": "Stripe Payments Europe Ltd",
+        "senderAddress": "1 Grand Canal Street Lower, Dublin 2, D02 H210, Ireland",
+        "beneficiaryName": "Merchant Account - FashionForward GmbH",
+        "beneficiaryAddress": "Königsallee 45, 40212 Düsseldorf, Germany",
+        "beneficiaryAccountRef": "DE44370400440532013001",
+        "sourceRefs": [
+            {
+                "sourceType": "platform_csv",
+                "recordId": "po_3Kq9LmNpRtYzXw",
+                "field": "payout_reconciliation",
+                "rawExcerpt": "Stripe Payout Reconciliation Report; Payout po_3Kq9LmNpRtYzXw; 2026-03-12; EUR 125,430.00 net; Components: Charge EUR 129,450.00 gross / EUR 1,294.50 fee / EUR 128,155.50 net (Shopify Plus merchants); Refund EUR -2,500.00 gross / EUR 0.00 fee / EUR -2,500.00 net (Customer refunds); Dispute EUR -850.00 gross / EUR -15.00 fee / EUR -865.00 net (Chargeback); Stripe Fee EUR -125.43; Sum nets = EUR 125,430.00 matches payout = bank deposit STRIPE TRANSFER"
+            }
+        ]
+    }
+}

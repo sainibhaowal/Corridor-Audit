@@ -1,19 +1,34 @@
 Date,Description,Amount,Currency,Balance,Transaction ID,Status,Partner,Reference
-2026-11-24,Payment from Fable Works GmbH,4190.00,EUR,4190.00,PNR-2026-901,Completed,Wise,INV-DEMO-26001
-2026-11-24,Payoneer Fee,-10.00,EUR,4180.00,PNF-2026-901,Completed,Wise,INV-DEMO-26001
-2026-11-23,Payment from Harborlight Media Co,1250.00,EUR,5430.00,PNR-2026-902,Completed,Upwork,INV-DEMO-26003
-2026-11-23,Payoneer Fee,-3.00,EUR,5427.00,PNF-2026-902,Completed,Upwork,INV-DEMO-26003
-2026-11-22,Payment from Bright Path Retail GmbH,3475.00,EUR,8902.00,PNR-2026-903,Completed,Bank Transfer,INV-DEMO-26901
-2026-11-22,Payoneer Fee,-8.00,EUR,8894.00,PNF-2026-903,Completed,Bank Transfer,INV-DEMO-26901
-2026-11-21,Payment from Juniper Cloud Services,3550.00,EUR,12444.00,PNR-2026-904,Completed,Wise,INV-DEMO-26004
-2026-11-21,Payoneer Fee,-10.00,EUR,12434.00,PNF-2026-904,Completed,Wise,INV-DEMO-26004
-2026-11-20,Payment from Stripe Payments Europe,1847.50,EUR,14281.50,PNR-2026-905,Completed,Stripe,INV-DEMO-26901
-2026-11-20,Payoneer Fee,-5.00,EUR,14276.50,PNF-2026-905,Completed,Stripe,INV-DEMO-26901
-2026-11-19,Payment from Stripe Payments Europe,3250.00,USD,17526.50,PNR-2026-906,Completed,Stripe,INV-2026-11-05
-2026-11-19,Payoneer Fee,-8.00,USD,17518.50,PNF-2026-906,Completed,Stripe,INV-2026-11-05
-2026-11-18,Payment from Stripe Payments Europe,1120.75,USD,18639.25,PNR-2026-907,Completed,Stripe,INV-2026-11-01
-2026-11-18,Payoneer Fee,-3.00,USD,18636.25,PNF-2026-907,Completed,Stripe,INV-2026-11-01
-2026-11-17,Payment from Stripe Payments Europe,675.30,GBP,19311.55,PNR-2026-908,Completed,Stripe,INV-2026-11-02-GBP
-2026-11-17,Payoneer Fee,-2.00,GBP,19309.55,PNF-2026-908,Completed,Stripe,INV-2026-11-02-GBP
-2026-11-16,Payment from Stripe Payments Europe,2940.00,EUR,22249.55,PNR-2026-909,Completed,Stripe,INV-DEMO-26003
-2026-11-16,Payoneer Fee,-7.00,EUR,22242.55,PNF-2026-909,Completed,Stripe,INV-DEMO-26003
+10/03/2026,Payment from GlobalTech Solutions,8500.00,USD,8500.00,PNR-2026-0310-001,Completed,Upwork,UPW-TR-20260305-001
+10/03/2026,Payoneer Fee,-10.00,USD,8490.00,PNF-2026-0310-001,Completed,Upwork,UPW-TR-20260305-001
+10/03/2026,Withholding Tax,-170.00,USD,8320.00,PNT-2026-0310-001,Completed,Portugal Tax Authority,UPW-TR-20260305-001
+05/03/2026,Payment from TechStart Inc,5000.00,USD,5000.00,PNR-2026-0305-001,Completed,Upwork,UPW-TR-20260228-001
+05/03/2026,Payoneer Fee,-10.00,USD,4990.00,PNF-2026-0305-001,Completed,Upwork,UPW-TR-20260228-001
+05/03/2026,Withholding Tax,-75.00,USD,4915.00,PNT-2026-0305-001,Completed,Spain Tax Authority,UPW-TR-20260228-001
+03/03/2026,Payment from TechStart Inc,5000.00,USD,5000.00,PNR-2026-0303-001,Completed,Upwork,UPW-TR-20260228-001
+03/03/2026,Payoneer Fee,-10.00,USD,4990.00,PNF-2026-0303-001,Completed,Upwork,UPW-TR-20260228-001
+03/03/2026,Withholding Tax,-75.00,USD,4915.00,PNT-2026-0303-001,Completed,Spain Tax Authority,UPW-TR-20260228-001
+28/02/2026,Payment from GlobalTech Solutions,8500.00,USD,8500.00,PNR-2026-0228-001,Completed,Upwork,UPW-TR-20260227-001
+28/02/2026,Payoneer Fee,-10.00,USD,8490.00,PNF-2026-0228-001,Completed,Upwork,UPW-TR-20260227-001
+28/02/2026,Withholding Tax,-170.00,USD,8320.00,PNT-2026-0228-001,Completed,Portugal Tax Authority,UPW-TR-20260227-001
+27/02/2026,Fixed-price payment from GlobalTech Solutions,8500.00,USD,16820.00,PNR-2026-0227-001,Completed,Upwork,UPW-TR-20260226-001
+27/02/2026,Payoneer Fee,-10.00,USD,16810.00,PNF-2026-0227-001,Completed,Upwork,UPW-TR-20260226-001
+27/02/2026,Withholding Tax,-170.00,USD,16640.00,PNT-2026-0227-001,Completed,Portugal Tax Authority,UPW-TR-20260226-001
+26/02/2026,Fixed-price payment from GlobalTech Solutions,8500.00,USD,8320.00,PNR-2026-0226-001,Completed,Upwork,UPW-TR-20260225-001
+26/02/2026,Payoneer Fee,-10.00,USD,8310.00,PNF-2026-0226-001,Completed,Upwork,UPW-TR-20260225-001
+26/02/2026,Withholding Tax,-170.00,USD,8140.00,PNT-2026-0226-001,Completed,Portugal Tax Authority,UPW-TR-20260225-001
+25/02/2026,Hourly payment from GlobalTech Solutions,8500.00,USD,16640.00,PNR-2026-0225-001,Completed,Upwork,UPW-TR-20260224-001
+25/02/2026,Payoneer Fee,-10.00,USD,16630.00,PNF-2026-0225-001,Completed,Upwork,UPW-TR-20260224-001
+25/02/2026,Withholding Tax,-170.00,USD,16460.00,PNT-2026-0225-001,Completed,Portugal Tax Authority,UPW-TR-20260224-001
+24/02/2026,Fixed-price payment from GlobalTech Solutions,8500.00,USD,16630.00,PNR-2026-0224-001,Completed,Upwork,UPW-TR-20260223-001
+24/02/2026,Payoneer Fee,-10.00,USD,16620.00,PNF-2026-0224-001,Completed,Upwork,UPW-TR-20260223-001
+24/02/2026,Withholding Tax,-170.00,USD,16450.00,PNT-2026-0224-001,Completed,Portugal Tax Authority,UPW-TR-20260223-001
+23/02/2026,Hourly payment from GlobalTech Solutions,8500.00,USD,16620.00,PNR-2026-0223-001,Completed,Upwork,UPW-TR-20260222-001
+23/02/2026,Payoneer Fee,-10.00,USD,16610.00,PNF-2026-0223-001,Completed,Upwork,UPW-TR-20260222-001
+23/02/2026,Withholding Tax,-170.00,USD,16440.00,PNT-2026-0223-001,Completed,Portugal Tax Authority,UPW-TR-20260222-001
+22/02/2026,Hourly payment from GlobalTech Solutions,8500.00,USD,16610.00,PNR-2026-0222-001,Completed,Upwork,UPW-TR-20260221-001
+22/02/2026,Payoneer Fee,-10.00,USD,16600.00,PNF-2026-0222-001,Completed,Upwork,UPW-TR-20260221-001
+22/02/2026,Withholding Tax,-170.00,USD,16430.00,PNT-2026-0222-001,Completed,Portugal Tax Authority,UPW-TR-20260221-001
+21/02/2026,Fixed-price payment from GlobalTech Solutions,8500.00,USD,16600.00,PNR-2026-0221-001,Completed,Upwork,UPW-TR-20260220-001
+21/02/2026,Payoneer Fee,-10.00,USD,16590.00,PNF-2026-0221-001,Completed,Upwork,UPW-TR-20260220-001
+21/02/2026,Withholding Tax,-170.00,USD,16420.00,PNT-2026-0221-001,Completed,Portugal Tax Authority,UPW-TR-20260220-001

@@ -1,0 +1,87 @@
+{
+    "caseId": "CR-2026-003",
+    "title": "Freelance Platform Payout - Upwork → Elena Rodriguez (USD→EUR)",
+    "channelLabel": "Upwork Transaction History + Invoice",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-03-10T16:45:00.000Z",
+    "invoice": {
+        "invoiceId": "UPWK-INV-2026-034521",
+        "vendorOrClient": "Elena Rodriguez (Freelance UX Designer)",
+        "vendorIban": "ES9121000418450200051332",
+        "vendorBic": "CAIXESBBXXX",
+        "vendorAddress": "Calle de Serrano 45, 28001 Madrid, Spain",
+        "vendorVatId": "ESX1234567R",
+        "issueDate": "2026-02-20",
+        "dueDate": "2026-03-05",
+        "expectedAmount": {
+            "amountMinor": 500000,
+            "currency": "USD"
+        },
+        "expectedSettlementCurrency": "EUR",
+        "contractedChargeBearer": "SHA",
+        "withholdingTaxRateBps": 1500,
+        "taxMinor": 7500,
+        "lineItems": [
+            {
+                "description": "Mobile App UI/UX Redesign - 40 hours @ $75/hr",
+                "quantity": 40,
+                "unitPriceMinor": 7500,
+                "lineTotalMinor": 300000
+            },
+            {
+                "description": "Design System Components Library",
+                "quantity": 1,
+                "unitPriceMinor": 200000,
+                "lineTotalMinor": 200000
+            }
+        ],
+        "remittanceHint": "UPWK-INV-2026-034521 / Contract CNT-2026-01892",
+        "priorAccountRef": "UPWK-2026-01892",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "UPWK-INV-2026-034521",
+                "field": "invoice_totals",
+                "rawExcerpt": "Elena Rodriguez; Upwork Invoice UPWK-INV-2026-034521; 2026-02-20; Total USD 5,000.00; Due 2026-03-05; SHA charge bearer; 15% Spanish withholding tax; IBAN ES9121000418450200051332; BIC CAIXESBBXXX; VAT ESX1234567R 15%; Line items: UI/UX Redesign 40h @ $75 = $3,000 + Design System $2,000"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "UPWK-TR-20260305-00987654",
+        "transactionRef": "UPWK-TR-20260305-00987654",
+        "format": "platform_payout",
+        "platformName": "upwork",
+        "rawText": "Date: 05/03/2026; Description: Fixed-price payment from TechStart Inc; Amount: 5000.00; Type: Fixed Price; Reference ID: UPWK-TR-20260305-00987654; Client/Team: TechStart Inc; Contract Title: Mobile App UI/UX Redesign\nDate: 05/03/2026; Description: Service Fee - TechStart Inc; Amount: -500.00; Type: Service Fee; Reference ID: UPWK-FEE-20260305-00987654; Client/Team: TechStart Inc; Contract Title: Mobile App UI/UX Redesign\nDate: 05/03/2026; Description: Spanish Withholding Tax; Amount: -75.00; Type: Tax; Reference ID: UPWK-TAX-20260305-00987654; Client/Team: TechStart Inc; Contract Title: Mobile App UI/UX Redesign",
+        "valueDate": "2026-03-05",
+        "instructedAmount": {
+            "amountMinor": 500000,
+            "currency": "USD"
+        },
+        "settledAmount": {
+            "amountMinor": 423500,
+            "currency": "EUR"
+        },
+        "bankAppliedRate": 0.9142,
+        "chargeBearer": "SHA",
+        "platformFee": {
+            "amountMinor": 50000,
+            "currency": "USD"
+        },
+        "senderCharges": [],
+        "receiverCharges": [],
+        "remittanceInfo": "UPWK-INV-2026-034521 / CNT-2026-01892",
+        "senderName": "TechStart Inc",
+        "senderAddress": "500 Terry Francois Blvd, San Francisco, CA 94158, USA",
+        "beneficiaryName": "Elena Rodriguez",
+        "beneficiaryAddress": "Calle de Serrano 45, 28001 Madrid, Spain",
+        "beneficiaryAccountRef": "ES9121000418450200051332",
+        "sourceRefs": [
+            {
+                "sourceType": "platform_csv",
+                "recordId": "UPWK-TR-20260305-00987654",
+                "field": "transaction_history",
+                "rawExcerpt": "Upwork Transaction History CSV; 05/03/2026; Fixed-price payment from TechStart Inc; Amount 5000.00 USD; Type Fixed Price; Reference UPWK-TR-20260305-00987654; Service Fee -500.00 EUR; Reference UPWK-FEE-20260305-00987654; Spanish Withholding Tax -75.00 EUR; Reference UPWK-TAX-20260305-00987654; Gross 5000.00; Net 4235.00 EUR after 10% fee + 15% tax; Exchange Rate 0.9142"
+            }
+        ]
+    }
+}

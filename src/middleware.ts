@@ -24,10 +24,15 @@ function isPublicPath(path: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
-	if (process.env.CORRIDOR_AUTH_MODE === "local") {
-		const hostname = request.nextUrl.hostname.replace(/^\[|\]$/g, "").toLowerCase()
-		if (["127.0.0.1", "::1", "localhost"].includes(hostname)) return NextResponse.next()
-		return NextResponse.json({ error: "Local authentication mode is available only on loopback." }, { status: 403 })
+	const isLocal = process.env.CORRIDOR_AUTH_MODE === "local"
+	const isLocalhost = ["127.0.0.1", "::1", "localhost"].includes(request.nextUrl.hostname.replace(/^\[|\]$/g, "").toLowerCase())
+
+	if (isLocal) {
+		if (!isLocalhost) {
+			return NextResponse.json({ error: "Local authentication mode is available only on loopback." }, { status: 403 })
+		}
+		// In local mode, allow all requests on localhost
+		return NextResponse.next()
 	}
 	if (process.env.NODE_ENV !== "production" && process.env.CORRIDOR_AUTH_MODE !== "cognito") {
 		return NextResponse.next()
@@ -47,7 +52,8 @@ export async function middleware(request: NextRequest) {
 		const session = await verifyCorridorSession(token)
 		const method = request.method.toUpperCase()
 		const origin = request.headers.get("origin")
-		if (method !== "GET" && method !== "HEAD" && origin && origin !== request.nextUrl.origin) {
+		// In local mode, allow cross-origin requests
+		if (!isLocal && method !== "GET" && method !== "HEAD" && origin && origin !== request.nextUrl.origin) {
 			return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 })
 		}
 		const minimum = requiredRole(path, method)

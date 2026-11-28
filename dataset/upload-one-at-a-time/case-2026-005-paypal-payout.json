@@ -1,0 +1,81 @@
+{
+    "caseId": "CR-2026-005",
+    "title": "PayPal Express Checkout Payout - GlobalShop Ltd → Merchant Account",
+    "channelLabel": "PayPal Activity Download + Invoice",
+    "settlementEvidence": "observed",
+    "createdAt": "2026-03-08T14:20:00.000Z",
+    "invoice": {
+        "invoiceId": "PP-INV-2026-03-08921",
+        "vendorOrClient": "PayPal (Europe) S.à r.l. et Cie, S.C.A.",
+        "vendorIban": "LU090019400644750000",
+        "vendorBic": "PAYPLULL",
+        "vendorAddress": "22-24 Boulevard Royal, L-2449 Luxembourg",
+        "vendorVatId": "LU26375245",
+        "issueDate": "2026-03-01",
+        "dueDate": "2026-03-07",
+        "expectedAmount": {
+            "amountMinor": 4567890,
+            "currency": "EUR"
+        },
+        "expectedSettlementCurrency": "EUR",
+        "contractedChargeBearer": "SHA",
+        "withholdingTaxRateBps": 0,
+        "taxMinor": 0,
+        "lineItems": [
+            {
+                "description": "PayPal Processing Fees - March 2026 (2.9% + €0.35 per transaction)",
+                "quantity": 1,
+                "unitPriceMinor": 4567890,
+                "lineTotalMinor": 4567890
+            }
+        ],
+        "remittanceHint": "PP-PAYOUT-20260305 / Merchant ID: MERCH_1A2B3C4D",
+        "priorAccountRef": "PP-MERCH-001",
+        "sourceRefs": [
+            {
+                "sourceType": "invoice",
+                "recordId": "PP-INV-2026-03-08921",
+                "field": "invoice_totals",
+                "rawExcerpt": "PayPal (Europe) S.à r.l.; Payout Summary 2026-03-05; Total EUR 45,678.90; Settlement Currency EUR; SHA charge bearer; IBAN LU090019400644750000; BIC PAYPLULL; VAT LU26375245 0%; Merchant ID MERCH_1A2B3C4D"
+            }
+        ]
+    },
+    "wire": {
+        "wireId": "PP-TR-20260305-001",
+        "transactionRef": "5EG89019681749326",
+        "format": "platform_payout",
+        "platformName": "paypal",
+        "rawText": "Date: 05/03/2026; Time: 14:15:00; Time Zone: CET; Name: GlobalShop Ltd; Type: Express Checkout Payment; Status: Completed; Currency: EUR; Gross: 45678.90; Fee: -1370.37; Net: 44308.53; From Email Address: payments@globalshop.com; To Email Address: finance@merchant.de; Transaction ID: 5EG89019681749326; Balance: 125430.90; Subject: PP-PAYOUT-20260305",
+        "valueDate": "2026-03-05",
+        "instructedAmount": {
+            "amountMinor": 4567890,
+            "currency": "EUR"
+        },
+        "settledAmount": {
+            "amountMinor": 4430853,
+            "currency": "EUR"
+        },
+        "bankAppliedRate": 1.0,
+        "chargeBearer": "SHA",
+        "platformFee": {
+            "amountMinor": 137037,
+            "currency": "EUR"
+        },
+        "senderCharges": [],
+        "receiverCharges": [],
+        "remittanceInfo": "PP-PAYOUT-20260305 / Merchant ID: MERCH_1A2B3C4D",
+        "senderName": "GlobalShop Ltd",
+        "senderAddress": "100 High Street, London EC1A 1BB, United Kingdom",
+        "beneficiaryName": "FashionForward GmbH",
+        "beneficiaryAddress": "Königsallee 45, 40212 Düsseldorf, Germany",
+        "beneficiaryAccountRef": "PAYPAL-MERCHANT-ID",
+        "sourceRefs": [
+            {
+                "sourceType": "platform_csv",
+                "recordId": "5EG89019681749326",
+                "field": "activity_download",
+                "rawExcerpt": "PayPal Activity Download; 05/03/2026 14:15:00 CET; GlobalShop Ltd; Express Checkout Payment; Completed; EUR; Gross 45,678.90; Fee -1,370.37; Net 44,308.53; Transaction ID 5EG89019681749326; Reference PP-PAYOUT-20260305"
+            }
+        ]
+    }
+}
