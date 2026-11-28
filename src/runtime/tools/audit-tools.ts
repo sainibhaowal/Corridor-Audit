@@ -9,8 +9,9 @@ import {
 } from "../../core/money"
 import { DEFAULT_WORKSPACE_ID, getCorridorDb } from "../../core/db/database"
 import type { AuditStatus, AuditVerdict, SourceRef } from "../../core/types"
-import { type CorridorState, publishCorridorEvent, resolveRuntime } from "../corridor-runtime"
+import { type CorridorState, resolveRuntime } from "../corridor-runtime"
 import { isHumanOverrideAuthorized } from "../interception/human-override"
+import { getAgentExecutionContext } from "../trajectory-context"
 
 const CaseIdSchema = z.object({ caseId: z.string() })
 const FinalizeSchema = z.object({
@@ -289,6 +290,11 @@ export const finalizeSettlementActionTool: Tool = {
 	invoke: async (rawArgs: unknown) => {
 		const args = FinalizeSchema.parse(rawArgs)
 		const state = resolveRuntime().state
+		const requiredRoles = state.expectedRolesByCaseId.get(args.caseId)
+		const completedRoles = state.findingsByRole.get(args.caseId)
+		if (!requiredRoles || requiredRoles.size === 0 || [...requiredRoles].some((role) => !completedRoles?.has(role))) {
+			return { error: `Cannot finalize ${args.caseId}: the selected specialist evidence is incomplete.` }
+		}
 		const calc = computeCaseAuditNumbers(state, args.caseId)
 
 		if (!calc) {
@@ -481,6 +487,8 @@ export const rerunSpecialistAgentTool: Tool = {
 			}
 		}
 		const { attempt, previousFeedbacks } = state.requestSpecialistRerun(args.caseId, args.role, args.feedback)
+		const execution = getAgentExecutionContext()
+		const parentCallId = state.getActiveToolCall("AuditorAgent")
 		state.emitTrajectory({
 			caseId: args.caseId,
 			kind: "phase.changed",
@@ -488,11 +496,13 @@ export const rerunSpecialistAgentTool: Tool = {
 			agentName: "AuditorAgent",
 			text: `AuditorAgent requested targeted re-run of ${args.role}: ${args.feedback}`,
 		})
-		publishCorridorEvent("specialist.rerun", "auditor", {
+		state.publishAsAuditor("specialist.rerun", {
 			caseId: args.caseId,
 			role: args.role,
 			feedback: args.feedback,
 			attempt,
+			runId: execution?.runId,
+			parentCallId,
 		})
 		return {
 			retriggered: true,
@@ -533,29 +543,44 @@ export const delegateSubagentsTool: Tool = {
 		}
 		const state = resolveRuntime().state
 		const hired = state.delegateSubagents(args.caseId, args.roles)
+		state.caseStageById.set(args.caseId, "specialists")
+		const execution = getAgentExecutionContext()
+		const parentCallId = state.getActiveToolCall("AuditorAgent")
+		if (hired.length === 0) {
+			state.failCaseRun(args.caseId, execution?.runId, "barrier", "Lead auditor did not select any specialist roles; the audit cannot continue.", "AuditorAgent")
+			throw new Error("Select at least one required specialist before continuing the audit.")
+		}
 		const done = state.findingsByRole.get(args.caseId)
 		const alreadyDone = hired.length > 0 && hired.every((r) => done?.has(r))
 
 		state.emitTrajectory({
 			caseId: args.caseId,
-			kind: "phase.changed",
+			kind: "subagents.delegated",
 			phase: `PHASE 1 · ${hired.length} PARALLEL SUBAGENT${hired.length === 1 ? "" : "S"} HIRED`,
 			agentName: "AuditorAgent",
+			status: "running",
+			parentCallId,
 			text: `AuditorAgent hired [${hired.join(", ")}]${args.rationale ? ` — ${args.rationale}` : ""}`,
-			payload: {
-				caseInfo: {
-					caseId: args.caseId,
-					expectedRoles: hired,
-				},
-			},
+			payload: { roles: hired, caseInfo: { caseId: args.caseId, expectedRoles: hired } },
 		})
+		const agentNames = { terms: "TermsAgent", fx: "FxBenchmarkAgent", wire: "WireDetectiveAgent", anomaly: "DuplicateAnomalyAgent" } as const
+		const runEvents = state.trajectoryByCaseId.get(args.caseId) ?? []
+		for (const role of hired) {
+			const alreadyReported = runEvents.some((event) => event.runId === execution?.runId && event.role === role && event.kind === "agent.completed")
+			if (done?.has(role) && !alreadyReported) {
+				state.emitTrajectory({ caseId: args.caseId, kind: "agent.completed", agentName: agentNames[role], role, status: "done", text: "Using persisted specialist assessment from an earlier run.", payload: { restored: true } })
+			}
+		}
 
 		if (alreadyDone) {
-			publishCorridorEvent("specialist.ready", "auditor", { caseId: args.caseId })
+			state.publishAsAuditor("specialist.ready", { caseId: args.caseId, runId: execution?.runId })
 		} else {
-			publishCorridorEvent("subagents.delegated", "auditor", {
+			state.publishAsAuditor("subagents.delegated", {
 				caseId: args.caseId,
+				title: state.casesById.get(args.caseId)?.title,
 				roles: hired,
+				runId: execution?.runId,
+				parentCallId,
 			})
 		}
 

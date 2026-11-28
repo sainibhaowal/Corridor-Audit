@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { defineRuntime, RuntimeState, SemanticEvent } from "@mozaik-ai/core"
 import type {
 	AnomalyAssessment,
@@ -12,6 +13,7 @@ import type {
 	WireAssessment,
 	WireOrBankInput,
 } from "../core/types"
+import { getAgentExecutionContext } from "./trajectory-context"
 
 export interface BreakpointDecision {
 	decision: "approve" | "reject" | "stop"
@@ -28,6 +30,7 @@ export class CorridorState extends RuntimeState {
 	// Parallel specialist synchronization (plugs seamlessly into AuditorAgent reactive barrier)
 	public expectedRolesByCaseId = new Map<string, Set<string>>()
 	public findingsByRole = new Map<string, Set<string>>()
+	public failedRolesByCaseId = new Map<string, Map<string, string>>()
 	public rerunHistoryByCaseRole = new Map<string, string[]>()
 
 	// Isolated per-role slots preventing race conditions across concurrent agents
@@ -41,6 +44,7 @@ export class CorridorState extends RuntimeState {
 	public breakpointMode: "risk_only" | "step_tool" = "risk_only"
 	public autoApproveBreakpoints = false
 	public abortedCases = new Set<string>()
+	public caseStageById = new Map<string, "planning" | "specialists" | "verification">()
 	public pendingApprovals = new Map<
 		string,
 		PendingBreakpointDecision & { resolve: (decision: BreakpointDecision) => void }
@@ -53,14 +57,63 @@ export class CorridorState extends RuntimeState {
 	public queueStats = { waiting: 0, active: 0, done: 0, failed: 0 }
 	public subscribers = new Set<(evt: TrajectoryEvent) => void>()
 
-	private caseWaiters = new Map<string, Array<(verdict: AuditVerdict) => void>>()
+	// The joined Mozaik participant id for AuditorAgent. Semantic events must be
+	// published by a participant that actually exists in the runtime.
+	public auditorAgentId: string | null = null
+	private readonly currentRunByCaseId = new Map<string, string>()
+	private readonly currentToolCallByAgent = new Map<string, string>()
+	private caseRunErrors = new Map<string, Error>()
+	private trajectoryPersister?: (event: TrajectoryEvent) => TrajectoryEvent
+
+	private caseWaiters = new Map<string, Array<{ resolve: (verdict: AuditVerdict) => void; reject: (error: Error) => void }>>()
+
+	setTrajectoryPersister(persister: (event: TrajectoryEvent) => TrajectoryEvent): void {
+		this.trajectoryPersister = persister
+	}
+
+	beginCaseRun(caseId: string, runId: string): void {
+		this.currentRunByCaseId.set(caseId, runId)
+		this.caseRunErrors.delete(caseId)
+		this.failedRolesByCaseId.set(caseId, new Map())
+		this.trajectoryByCaseId.set(caseId, [])
+		this.caseStageById.set(caseId, "planning")
+	}
+
+	isCurrentRun(caseId: string, runId?: string): boolean {
+		return !this.caseRunErrors.has(caseId) && (!runId || this.currentRunByCaseId.get(caseId) === runId)
+	}
+
+	setActiveToolCall(agentName: string, callId: string): void {
+		this.currentToolCallByAgent.set(agentName, callId)
+	}
+
+	clearActiveToolCall(agentName: string, callId: string): void {
+		if (this.currentToolCallByAgent.get(agentName) === callId) this.currentToolCallByAgent.delete(agentName)
+	}
+
+	getActiveToolCall(agentName: string): string | undefined {
+		return this.currentToolCallByAgent.get(agentName)
+	}
+
+	/** Publish a semantic event as the joined AuditorAgent participant. */
+	publishAsAuditor(type: string, payload: Record<string, unknown>): void {
+		if (!this.auditorAgentId) {
+			throw new Error("AuditorAgent has not joined the runtime; cannot publish an auditor event.")
+		}
+		publishCorridorEvent(type, this.auditorAgentId, payload)
+	}
 
 	emitTrajectory(partial: Omit<TrajectoryEvent, "id" | "timestamp">): TrajectoryEvent {
-		const evt: TrajectoryEvent = {
+		const context = getAgentExecutionContext()
+		const unsaved: TrajectoryEvent = {
 			...partial,
-			id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+			id: randomUUID(),
 			timestamp: new Date().toISOString(),
+			runId: partial.runId || context?.runId || this.currentRunByCaseId.get(partial.caseId),
+			parentCallId: partial.parentCallId || context?.parentCallId,
+			role: partial.role || context?.role,
 		}
+		const evt = this.trajectoryPersister ? this.trajectoryPersister(unsaved) : unsaved
 		const list = this.trajectoryByCaseId.get(evt.caseId) ?? []
 		list.push(evt)
 		this.trajectoryByCaseId.set(evt.caseId, list)
@@ -83,6 +136,35 @@ export class CorridorState extends RuntimeState {
 			}
 		}
 		return evt
+	}
+
+	failCaseRun(caseId: string, runId: string | undefined, failureSource: TrajectoryEvent["failureSource"], message: string, agentName?: string): void {
+		if (!this.isCurrentRun(caseId, runId) || this.caseRunErrors.has(caseId)) return
+		const error = new Error(message)
+		this.caseRunErrors.set(caseId, error)
+		if (agentName && agentName !== "AuditorAgent") {
+			const failed = this.failedRolesByCaseId.get(caseId) ?? new Map<string, string>()
+			failed.set(agentName, message)
+			this.failedRolesByCaseId.set(caseId, failed)
+		}
+		if (agentName && agentName !== "AuditorAgent") {
+			const role = agentName === "TermsAgent" ? "terms" : agentName === "FxBenchmarkAgent" ? "fx" : agentName === "WireDetectiveAgent" ? "wire" : agentName === "DuplicateAnomalyAgent" ? "anomaly" : undefined
+			if (role) this.findingsByRole.get(caseId)?.delete(role)
+		}
+		this.emitTrajectory({
+			caseId,
+			kind: "agent.failed",
+			status: "failed",
+			failureSource: failureSource || "agent",
+			agentName,
+			text: message,
+			runId,
+		})
+		const waiters = this.caseWaiters.get(caseId)
+		if (waiters) {
+			this.caseWaiters.delete(caseId)
+			for (const waiter of waiters) waiter.reject(error)
+		}
 	}
 
 	markRoleComplete(caseId: string, role: "terms" | "fx" | "wire" | "anomaly"): boolean {
@@ -120,6 +202,7 @@ export class CorridorState extends RuntimeState {
 		this.anomalyByCaseId.delete(settlementCase.caseId)
 		this.auditByCaseId.delete(settlementCase.caseId)
 		this.findingsByRole.set(settlementCase.caseId, new Set())
+		this.failedRolesByCaseId.set(settlementCase.caseId, new Map())
 		this.trajectoryByCaseId.set(settlementCase.caseId, [])
 		this.abortedCases.delete(settlementCase.caseId)
 		this.humanOverrideNotesByCaseId.delete(settlementCase.caseId)
@@ -129,6 +212,7 @@ export class CorridorState extends RuntimeState {
 
 		// Lead LLM (AuditorAgent) dynamically decides which subagents to hire on case.queued.
 		this.expectedRolesByCaseId.set(settlementCase.caseId, new Set<string>())
+		this.caseStageById.set(settlementCase.caseId, "planning")
 
 		if (checkpoints) {
 			const done = this.findingsByRole.get(settlementCase.caseId)!
@@ -193,12 +277,14 @@ export class CorridorState extends RuntimeState {
 		const waiters = this.caseWaiters.get(caseId)
 		if (!waiters) return
 		this.caseWaiters.delete(caseId)
-		for (const w of waiters) w(verdict)
+		for (const waiter of waiters) waiter.resolve(verdict)
 	}
 
 	waitForCaseVerdict(caseId: string, timeoutMs = 120_000, pauseTimeoutWhile: () => boolean = () => false): Promise<AuditVerdict> {
 		const existing = this.auditByCaseId.get(caseId)
 		if (existing) return Promise.resolve(existing)
+		const priorFailure = this.caseRunErrors.get(caseId)
+		if (priorFailure) return Promise.reject(priorFailure)
 
 		return new Promise<AuditVerdict>((resolve, reject) => {
 			let activeWaitMs = 0
@@ -206,11 +292,19 @@ export class CorridorState extends RuntimeState {
 			let settled = false
 			let timer: ReturnType<typeof setInterval> | undefined
 			const waiters = this.caseWaiters.get(caseId) ?? []
-			const waiter = (verdict: AuditVerdict) => {
+			const waiter = {
+				resolve: (verdict: AuditVerdict) => {
 				if (settled) return
 				settled = true
 				if (timer) clearInterval(timer)
 				resolve(verdict)
+				},
+				reject: (error: Error) => {
+					if (settled) return
+					settled = true
+					if (timer) clearInterval(timer)
+					reject(error)
+				},
 			}
 			waiters.push(waiter)
 			this.caseWaiters.set(caseId, waiters)
@@ -223,7 +317,7 @@ export class CorridorState extends RuntimeState {
 					clearInterval(timerId)
 					const currentWaiters = this.caseWaiters.get(caseId)
 					if (currentWaiters) {
-						const index = currentWaiters.indexOf(waiter)
+					const index = currentWaiters.indexOf(waiter)
 						if (index >= 0) currentWaiters.splice(index, 1)
 						if (currentWaiters.length === 0) this.caseWaiters.delete(caseId)
 					}

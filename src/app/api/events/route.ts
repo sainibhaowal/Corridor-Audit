@@ -15,12 +15,16 @@ export async function GET(request: Request) {
 	let cleanup: (() => void) | null = null
 	let streamClosed = false
 	let checkingAuthorization = false
+	const lastEventId = Number(request.headers.get("last-event-id") || new URL(request.url).searchParams.get("after") || "0")
+	const cursor = Number.isSafeInteger(lastEventId) && lastEventId > 0 ? lastEventId : 0
+	let lastSentSequence = cursor
 
 	const stream = new ReadableStream<Uint8Array>({
-		start(controller) {
+		async start(controller) {
 			const writeJson = (obj: unknown) => {
 				try {
-					controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`))
+					const sequence = (obj as { event?: TrajectoryEvent }).event?.sequence
+					controller.enqueue(encoder.encode(`${sequence ? `id: ${sequence}\n` : ""}data: ${JSON.stringify(obj)}\n\n`))
 				} catch {
 					cleanup?.()
 				}
@@ -36,10 +40,28 @@ export async function GET(request: Request) {
 			})
 
 			const listener = (evt: TrajectoryEvent) => {
+				if (evt.sequence && evt.sequence <= lastSentSequence) return
 				writeJson({ event: evt, queueStats: orchestrator.state.queueStats })
+				if (evt.sequence) lastSentSequence = evt.sequence
 			}
 
 			orchestrator.state.subscribers.add(listener)
+			let backlog: TrajectoryEvent[]
+			do {
+				backlog = getCorridorDb().listTrajectoryEventsAfter(DEFAULT_WORKSPACE_ID, lastSentSequence, 5000)
+				for (const event of backlog) {
+					if (!event.sequence || event.sequence <= lastSentSequence) continue
+					writeJson({ event, queueStats: orchestrator.state.queueStats })
+					lastSentSequence = event.sequence
+				}
+			} while (backlog.length === 5000)
+			const replayPoll = setInterval(() => {
+				for (const event of getCorridorDb().listTrajectoryEventsAfter(DEFAULT_WORKSPACE_ID, lastSentSequence, 1000)) {
+					if (!event.sequence || event.sequence <= lastSentSequence) continue
+					writeJson({ event, queueStats: orchestrator.state.queueStats })
+					lastSentSequence = event.sequence
+				}
+			}, 500)
 			const heartbeat = setInterval(() => {
 				if (streamClosed || checkingAuthorization) return
 				checkingAuthorization = true
@@ -67,6 +89,7 @@ export async function GET(request: Request) {
 
 			cleanup = () => {
 				clearInterval(heartbeat)
+				clearInterval(replayPoll)
 				orchestrator.state.subscribers.delete(listener)
 			}
 

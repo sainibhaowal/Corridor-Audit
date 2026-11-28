@@ -94,11 +94,15 @@ html[data-theme="light"] [class~="bg-[#12222c]"] {
 
 html[data-theme="light"] [class~="bg-[#0d2725]"],
 html[data-theme="light"] [class~="bg-[#12342e]"],
-html[data-theme="light"] [class~="bg-[#0d2725]/40"] {
+html[data-theme="light"] [class~="bg-[#0d2725]/40"],
+html[data-theme="light"] [class~="bg-[#0e2620]"],
+html[data-theme="light"] [class~="bg-[#0e2620]/40"],
+html[data-theme="light"] [class~="bg-[#14352d]"] {
 	background-color: #e5f4ef !important;
 }
 
 html[data-theme="light"] [class~="bg-[#2c2111]"],
+html[data-theme="light"] [class~="bg-[#2c2111]/70"],
 html[data-theme="light"] [class~="bg-[#3a2a14]"] {
 	background-color: #fff3d9 !important;
 }
@@ -111,6 +115,10 @@ html[data-theme="light"] [class~="hover:bg-[#101820]"]:hover,
 html[data-theme="light"] [class~="hover:bg-[#17232b]"]:hover,
 html[data-theme="light"] [class~="hover:bg-[#12342e]"]:hover {
 	background-color: #e5ebee !important;
+}
+
+html[data-theme="light"] [class~="hover:bg-[#14352d]"]:hover {
+	background-color: #d3ede4 !important;
 }
 
 html[data-theme="light"] [class~="text-[#e3edef]"],
@@ -146,6 +154,36 @@ html[data-theme="light"] [class~="text-[#f0c77f]"] {
 	color: #805000 !important;
 }
 
+html[data-theme="light"] [class~="text-sky-200"],
+html[data-theme="light"] [class~="text-sky-300"] {
+	color: #0369a1 !important;
+}
+
+html[data-theme="light"] [class~="text-emerald-300"],
+html[data-theme="light"] [class~="text-emerald-400"] {
+	color: #047857 !important;
+}
+
+html[data-theme="light"] [class~="text-rose-200"],
+html[data-theme="light"] [class~="text-rose-300"],
+html[data-theme="light"] [class~="text-red-200"],
+html[data-theme="light"] [class~="text-red-300"] {
+	color: #be123c !important;
+}
+
+html[data-theme="light"] [class~="text-amber-300"],
+html[data-theme="light"] [class~="text-amber-400"] {
+	color: #b45309 !important;
+}
+
+html[data-theme="light"] [class~="border-white/10"] {
+	border-color: #d8e1e5 !important;
+}
+
+html[data-theme="light"] [class~="bg-white/20"] {
+	background-color: #cbd5e1 !important;
+}
+
 html[data-theme="light"] [class~="border-[#1c2a33]"],
 html[data-theme="light"] [class~="border-[#29434c]"] {
 	border-color: #d8e1e5 !important;
@@ -156,8 +194,9 @@ html[data-theme="light"] [class~="border-[#52656c]"] {
 	border-color: #c4d0d5 !important;
 }
 
-html[data-theme="light"] [class~="border-[#225b51]"] {
-	border-color: #a6cfc2 !important;
+html[data-theme="light"] [class~="border-[#225b51]"],
+html[data-theme="light"] [class~="border-[#2c4a43]"] {
+	border-color: #9ed1c1 !important;
 }
 
 html[data-theme="light"] [class~="border-[#674b23]"] {
@@ -343,3 +382,275 @@ html.theme-transition::view-transition-new(root) {
 		box-shadow: -12px 0 36px rgb(15 23 42 / 0.16);
 	}
 }
+
+/* ---------------------------------------------------------------------------
+   Live run console
+   A dedicated token layer keeps the operations surface legible in both themes
+   without inheriting the app's explicit dark hex palette.
+--------------------------------------------------------------------------- */
+:root {
+	--console-bg: #070b10;
+	--console-panel: #0b1219;
+	--console-panel-2: #0f1820;
+	--console-inset: #070d12;
+	--console-line: #1e2c36;
+	--console-line-strong: #2b3f4b;
+	--console-ink: #e6eef1;
+	--console-muted: #8ba0a9;
+	--console-faint: #5f747d;
+	--console-accent: #5eead4;
+	--console-accent-soft: rgb(94 234 212 / 0.12);
+	--console-accent-line: rgb(94 234 212 / 0.32);
+	--console-blue: #7dd3fc;
+	--console-blue-soft: rgb(125 211 252 / 0.12);
+	--console-blue-line: rgb(125 211 252 / 0.3);
+	--console-violet: #c4b5fd;
+	--console-violet-soft: rgb(196 181 253 / 0.12);
+	--console-violet-line: rgb(196 181 253 / 0.3);
+	--console-amber: #fbbf24;
+	--console-amber-soft: rgb(251 191 36 / 0.12);
+	--console-amber-line: rgb(251 191 36 / 0.34);
+	--console-rose: #fb7185;
+	--console-rose-soft: rgb(251 113 133 / 0.12);
+	--console-rose-line: rgb(251 113 133 / 0.34);
+	--console-ok: #34d399;
+	--console-ok-soft: rgb(52 211 153 / 0.12);
+	--console-ok-line: rgb(52 211 153 / 0.32);
+	--console-shadow: 0 24px 60px -32px rgb(0 0 0 / 0.9), 0 2px 8px -2px rgb(0 0 0 / 0.4);
+}
+
+html[data-theme="light"] {
+	--console-bg: #f1f6f8;
+	--console-panel: #ffffff;
+	--console-panel-2: #f8fbfc;
+	--console-inset: #f3f8fa;
+	--console-line: #dce6ea;
+	--console-line-strong: #c2d2d9;
+	--console-ink: #0f2027;
+	--console-muted: #4b636d;
+	--console-faint: #708791;
+	--console-accent: #0d9488;
+	--console-accent-soft: rgb(13 148 136 / 0.1);
+	--console-accent-line: rgb(13 148 136 / 0.28);
+	--console-blue: #0284c7;
+	--console-blue-soft: rgb(2 132 199 / 0.1);
+	--console-blue-line: rgb(2 132 199 / 0.26);
+	--console-violet: #7c3aed;
+	--console-violet-soft: rgb(124 58 237 / 0.1);
+	--console-violet-line: rgb(124 58 237 / 0.26);
+	--console-amber: #d97706;
+	--console-amber-soft: rgb(217 119 6 / 0.11);
+	--console-amber-line: rgb(217 119 6 / 0.28);
+	--console-rose: #e11d48;
+	--console-rose-soft: rgb(225 29 72 / 0.1);
+	--console-rose-line: rgb(225 29 72 / 0.28);
+	--console-ok: #059669;
+	--console-ok-soft: rgb(5 150 105 / 0.1);
+	--console-ok-line: rgb(5 150 105 / 0.26);
+	--console-shadow:
+		0 12px 30px -10px rgb(15 23 42 / 0.11),
+		0 4px 12px -4px rgb(15 23 42 / 0.06),
+		0 1px 2px rgb(15 23 42 / 0.04);
+}
+
+.console-shell {
+	background-color: var(--console-bg);
+	background-image:
+		radial-gradient(1200px 420px at 50% -12%, var(--console-accent-soft), transparent 62%),
+		linear-gradient(rgb(127 160 168 / 0.045) 1px, transparent 1px),
+		linear-gradient(90deg, rgb(127 160 168 / 0.045) 1px, transparent 1px);
+	background-size: auto, 30px 30px, 30px 30px;
+	color: var(--console-ink);
+}
+
+.console-panel {
+	border: 1px solid var(--console-line);
+	background: var(--console-panel);
+	border-radius: 16px;
+	box-shadow: var(--console-shadow), inset 0 1px 0 rgb(255 255 255 / 0.6);
+	transition:
+		transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 180ms ease,
+		background-color 180ms ease;
+	animation: console-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.console-panel:hover {
+	border-color: var(--console-line-strong);
+}
+
+.console-panel-quiet {
+	border: 1px solid var(--console-line);
+	background: var(--console-panel-2);
+	border-radius: 14px;
+	transition:
+		transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 180ms ease;
+}
+
+.console-inset {
+	border: 1px solid var(--console-line);
+	background: var(--console-inset);
+	border-radius: 12px;
+	transition:
+		transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 180ms ease;
+}
+
+.corridor-card {
+	transition:
+		transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 180ms ease;
+}
+
+.console-touch {
+	transition:
+		transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 180ms ease,
+		background-color 180ms ease;
+}
+
+.console-touch:hover {
+	transform: translateY(-1.5px);
+}
+
+.console-touch:active {
+	transform: translateY(0) scale(0.988);
+}
+
+@keyframes console-enter {
+	from {
+		opacity: 0;
+		transform: translateY(6px) scale(0.994);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+.console-label {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--console-faint);
+}
+
+.console-hairline {
+	border-color: var(--console-line);
+}
+
+.console-live-dot {
+	position: relative;
+	display: inline-flex;
+	height: 7px;
+	width: 7px;
+	flex: none;
+	border-radius: 999px;
+	background: var(--console-accent);
+	box-shadow: 0 0 0 3px var(--console-accent-soft);
+}
+
+.console-live-dot::after {
+	position: absolute;
+	inset: -4px;
+	border-radius: inherit;
+	border: 1px solid var(--console-accent);
+	content: "";
+	animation: console-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.console-sweep {
+	position: relative;
+	overflow: hidden;
+}
+
+.console-sweep::after {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, transparent, var(--console-accent-soft), transparent);
+	content: "";
+	transform: translateX(-120%);
+	animation: console-sweep 2.8s ease-in-out infinite;
+	pointer-events: none;
+}
+
+.console-blink {
+	animation: console-blink 1.05s steps(1, end) infinite;
+}
+
+.console-orbit {
+	transform-origin: center;
+	animation: console-orbit 26s linear infinite;
+}
+
+.console-orbit-reverse {
+	transform-origin: center;
+	animation: console-orbit 34s linear infinite reverse;
+}
+
+.console-scanline {
+	background-image: repeating-linear-gradient(
+		0deg,
+		transparent 0,
+		transparent 3px,
+		rgb(127 160 168 / 0.035) 3px,
+		rgb(127 160 168 / 0.035) 4px
+	);
+}
+
+@keyframes console-ping {
+	0% {
+		opacity: 0.7;
+		transform: scale(0.7);
+	}
+	70%,
+	100% {
+		opacity: 0;
+		transform: scale(1.8);
+	}
+}
+
+@keyframes console-sweep {
+	0% {
+		transform: translateX(-120%);
+	}
+	55%,
+	100% {
+		transform: translateX(220%);
+	}
+}
+
+@keyframes console-blink {
+	0%,
+	49% {
+		opacity: 1;
+	}
+	50%,
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes console-orbit {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.console-live-dot::after,
+	.console-sweep::after,
+	.console-blink,
+	.console-orbit,
+	.console-orbit-reverse {
+		animation: none;
+	}
+}
+

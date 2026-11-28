@@ -259,11 +259,14 @@ export interface TrajectoryEvent {
 	kind:
 		| "phase.changed"
 		| "case.queued"
+		| "agent.queued"
 		| "agent.started"
 		| "agent.thinking"
 		| "agent.reasoning"
 		| "agent.stream"
 		| "agent.completed"
+		| "agent.failed"
+		| "subagents.delegated"
 		| "tool.started"
 		| "tool.completed"
 		| "overlap.updated"
@@ -278,6 +281,11 @@ export interface TrajectoryEvent {
 	callId?: string
 	durationMs?: number
 	status?: string
+	failureSource?: "provider" | "tool" | "agent" | "barrier"
+	role?: "terms" | "fx" | "wire" | "anomaly" | "auditor"
+	sequence?: number
+	runId?: string
+	parentCallId?: string
 	text?: string
 	argsJson?: string
 	resultJson?: string

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
-import type { ProviderId } from "@/core/llm/providers"
+import { PROVIDER_DEFAULTS, type ProviderId } from "@/core/llm/providers"
+import { getCorridorDb } from "@/core/db/database"
 import { initCorridorOrchestrator } from "@/runtime/orchestrator"
 import { authorizeCorridorRequest } from "@/core/security/authorization"
 
@@ -20,12 +21,25 @@ export async function POST(request: Request) {
 		}
 		const orchestrator = initCorridorOrchestrator()
 		if (body.provider) {
+			if (!Object.hasOwn(PROVIDER_DEFAULTS, body.provider)) {
+				return NextResponse.json({ error: "Unknown LLM provider." }, { status: 400 })
+			}
+			const saved = getCorridorDb().getLlmProviderSettings(body.provider)
+			const credentialToPersist = body.apiKey?.trim() || saved?.apiKey
 			orchestrator.router.updateConfig({
 				provider: body.provider,
 				modelName: body.modelName,
 				modelDisplayName: body.modelDisplayName,
-				apiKey: body.apiKey,
+				apiKey: credentialToPersist,
 				baseURL: body.baseURL,
+			})
+			const active = orchestrator.router.getConfig()
+			getCorridorDb().saveLlmProviderSettings({
+				provider: active.provider,
+				modelName: active.modelName,
+				modelDisplayName: body.modelDisplayName,
+				baseURL: active.baseURL || PROVIDER_DEFAULTS[active.provider].baseURL || "",
+				apiKey: credentialToPersist,
 			})
 		}
 		if (body.breakpointMode === "risk_only" || body.breakpointMode === "step_tool") {

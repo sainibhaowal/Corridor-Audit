@@ -210,6 +210,18 @@ CREATE TABLE IF NOT EXISTS integrations (
 	UNIQUE(workspace_id, provider)
 );
 
+CREATE TABLE IF NOT EXISTS llm_provider_settings (
+	workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+	provider TEXT NOT NULL,
+	model_name TEXT NOT NULL,
+	model_display_name TEXT,
+	base_url TEXT NOT NULL,
+	api_key_enc TEXT,
+	is_active INTEGER NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL,
+	PRIMARY KEY (workspace_id, provider)
+);
+
 CREATE TABLE IF NOT EXISTS oauth_authorization_states (
 	state TEXT PRIMARY KEY,
 	provider TEXT NOT NULL,
@@ -269,6 +281,23 @@ CREATE TABLE IF NOT EXISTS cases (
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS case_trajectory_events (
+	sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+	event_id TEXT NOT NULL UNIQUE,
+	workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+	case_id TEXT NOT NULL REFERENCES cases(case_id) ON DELETE CASCADE,
+	run_id TEXT NOT NULL,
+	parent_call_id TEXT,
+	kind TEXT NOT NULL,
+	occurred_at TEXT NOT NULL,
+	event_json TEXT NOT NULL,
+	event_json_encrypted INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS idx_case_trajectory_case_sequence
+	ON case_trajectory_events(workspace_id, case_id, sequence);
+CREATE INDEX IF NOT EXISTS idx_case_trajectory_workspace_sequence
+	ON case_trajectory_events(workspace_id, sequence);
 
 CREATE TABLE IF NOT EXISTS audit_verdicts (
 	case_id TEXT PRIMARY KEY REFERENCES cases(case_id) ON DELETE CASCADE,

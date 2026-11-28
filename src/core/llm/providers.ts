@@ -10,6 +10,7 @@ import {
 	SemanticEvent,
 	supportedModels,
 } from "@mozaik-ai/core"
+import { getAgentExecutionContext } from "@/runtime/trajectory-context"
 
 type GenerativeModel = (typeof supportedModels)[number]
 
@@ -130,17 +131,52 @@ class AsyncSemaphore {
 
 	constructor(private readonly maxConcurrent: number) {}
 
-	async run<T>(fn: () => Promise<T>): Promise<T> {
+	async run<T>(fn: () => Promise<T>, onQueued?: () => void, onAcquired?: () => void): Promise<T> {
 		if (this.current >= this.maxConcurrent) {
+			onQueued?.()
 			await new Promise<void>((res) => this.queue.push(res))
+		} else {
+			this.current++
 		}
-		this.current++
 		try {
+			onAcquired?.()
 			return await fn()
 		} finally {
-			this.current--
 			const next = this.queue.shift()
 			if (next) next()
+			else this.current--
+		}
+	}
+}
+
+class AsyncSemanticEventQueue implements AsyncIterable<SemanticEvent> {
+	private readonly values: SemanticEvent[] = []
+	private readonly waiters: Array<() => void> = []
+	private ended = false
+	private failure: unknown
+
+	push(event: SemanticEvent): void {
+		if (this.ended) return
+		this.values.push(event)
+		this.waiters.shift()?.()
+	}
+
+	close(error?: unknown): void {
+		if (this.ended) return
+		this.ended = true
+		this.failure = error
+		for (const wake of this.waiters.splice(0)) wake()
+	}
+
+	[Symbol.asyncIterator](): AsyncIterator<SemanticEvent> {
+		return {
+			next: async () => {
+				while (this.values.length === 0 && !this.ended) await new Promise<void>((resolve) => this.waiters.push(resolve))
+				const value = this.values.shift()
+				if (value) return { value, done: false }
+				if (this.failure !== undefined) throw this.failure
+				return { value: undefined, done: true }
+			},
 		}
 	}
 }
@@ -400,13 +436,17 @@ export class DynamicEndpointRouter implements InferenceRunner {
 	}
 
 	async run(request: InferenceInput): Promise<InferenceOutput> {
+		const execution = getAgentExecutionContext()
 		if (!this.config.apiKey && this.config.provider !== "ollama") {
-			throw new Error(
+			const error = new Error(
 				`Missing API key for ${PROVIDER_DEFAULTS[this.config.provider].label}. Set an API key in .env or open Settings to configure a live LLM provider.`,
 			)
+			execution?.onProviderFailed?.(error)
+			throw error
 		}
 
-		return this.semaphore.run(async () => {
+		try {
+		return await this.semaphore.run(async () => {
 			const effectiveRequest: InferenceInput = {
 				...request,
 				model: this.config.modelName,
@@ -426,14 +466,21 @@ export class DynamicEndpointRouter implements InferenceRunner {
 				}
 			}
 			throw new Error("Exhausted inference retries")
-		})
+		}, execution?.onProviderQueued, execution?.onProviderStarted)
+		} catch (error) {
+			execution?.onProviderFailed?.(error)
+			throw error
+		}
 	}
 
 	async *stream(request: InferenceInput): AsyncGenerator<SemanticEvent> {
+		const execution = getAgentExecutionContext()
 		if (!this.config.apiKey && this.config.provider !== "ollama") {
-			throw new Error(
+			const error = new Error(
 				`Missing API key for ${PROVIDER_DEFAULTS[this.config.provider].label}. Set an API key in .env or open Settings to configure a live LLM provider.`,
 			)
+			execution?.onProviderFailed?.(error)
+			throw error
 		}
 
 		const effectiveRequest: InferenceInput = {
@@ -442,29 +489,41 @@ export class DynamicEndpointRouter implements InferenceRunner {
 			maxOutputTokens: request.maxOutputTokens ?? 4096,
 		}
 
-		// Acquire semaphore slot around the stream lifecycle
-		const resultEvents: SemanticEvent[] = []
-		await this.semaphore.run(async () => {
-			const endpoint = createEndpoint(this.config)
+		const events = new AsyncSemanticEventQueue()
+		let emittedAnyEvent = false
+		const pump = this.semaphore.run(async () => {
 			for (let attempt = 0; attempt < 3; attempt++) {
 				try {
-					for await (const ev of endpoint.stream(effectiveRequest)) {
-						resultEvents.push(ev)
+					const endpoint = createEndpoint(this.config)
+					let attemptEmitted = false
+					for await (const event of endpoint.stream(effectiveRequest)) {
+						attemptEmitted = true
+						emittedAnyEvent = true
+						events.push(event)
 					}
+					if (!attemptEmitted) throw new Error("Provider stream ended without returning any response events.")
+					events.close()
 					return
-				} catch (err) {
-					if (attempt < 2 && isRetryableError(err)) {
-						resultEvents.length = 0
+				} catch (error) {
+					if (attempt < 2 && !emittedAnyEvent && isRetryableError(error)) {
 						await sleep(1200 * 2 ** attempt)
 						continue
 					}
-					throw err
+					throw error
 				}
 			}
+			throw new Error("Exhausted inference retries")
+		}, execution?.onProviderQueued, execution?.onProviderStarted).catch((error: unknown) => {
+			execution?.onProviderFailed?.(error)
+			events.close(error)
 		})
 
-		for (const ev of resultEvents) {
-			yield ev
+		try {
+			for await (const event of events) yield event
+			await pump
+		} catch (error) {
+			execution?.onProviderFailed?.(error)
+			throw error
 		}
 	}
 

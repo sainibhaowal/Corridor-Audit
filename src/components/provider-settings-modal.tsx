@@ -278,7 +278,7 @@ export function ProviderSettingsModal({
 							<div className="flex items-start gap-2.5 rounded-lg border border-[#1c2a33] border-l-4 border-l-emerald-600 bg-[#080d12] p-3 text-xs text-[#c7d3d6]">
 								<ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#62e1c3]" />
 								<div>
-									<strong>In-Memory Security:</strong> LLM API keys entered here remain in server memory for this session and are never written to disk or Git.
+										<strong>Encrypted local storage:</strong> Saved provider keys are encrypted with AES-256-GCM in the local vault. Leave the key blank to keep the saved key.
 								</div>
 							</div>
 
@@ -326,7 +326,7 @@ export function ProviderSettingsModal({
 										type="password"
 										value={apiKey}
 										onChange={(e) => setApiKey(e.target.value)}
-										placeholder="Leave blank to keep existing .env / RAM key"
+										placeholder={current.provider === selected && current.hasKey ? "Saved key is encrypted. Leave blank to keep it." : "Enter provider API key"}
 										className="h-9 w-full rounded-md border border-[#32454d] bg-[#080d12] px-3 font-mono text-xs text-[#e3edef] focus:border-emerald-600 focus:outline-none"
 									/>
 								</div>

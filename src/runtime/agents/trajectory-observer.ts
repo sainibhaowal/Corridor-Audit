@@ -124,17 +124,10 @@ export function createTrajectoryObserver(agents: Parameters<typeof getAgentRoleM
 			apply(ctx: SituationContext): void {
 				const info = roleMap.get(ctx.event.producerId)!
 				const caseId = getActiveCaseForAgent(ctx.event.producerId) ?? "CASE-001"
-				const { answerDelta, reasoningDelta } = extractStreamDelta(ctx.event.payload)
+				const { answerDelta } = extractStreamDelta(ctx.event.payload)
 				const state = resolveRuntime().state
 
-				if (reasoningDelta) {
-					state.emitTrajectory({
-						caseId,
-						kind: "agent.reasoning",
-						agentName: info.name,
-						text: reasoningDelta,
-					})
-				}
+				// Private model reasoning is deliberately excluded from the transcript and database.
 				if (answerDelta) {
 					state.emitTrajectory({
 						caseId,
@@ -160,6 +153,8 @@ export function createTrajectoryObserver(agents: Parameters<typeof getAgentRoleM
 				const payload = ctx.event.payload as { answer?: ModelMessageItem }
 				const answerText = payload.answer?.content?.text ?? ""
 				const state = resolveRuntime().state
+				const runId = state.trajectoryByCaseId.get(caseId)?.at(-1)?.runId
+				if (!state.isCurrentRun(caseId, runId)) return
 
 				state.emitTrajectory({
 					caseId,
@@ -170,20 +165,24 @@ export function createTrajectoryObserver(agents: Parameters<typeof getAgentRoleM
 				})
 
 				if (info.role !== "auditor") {
+					const rolePayload =
+						info.role === "terms"
+							? state.termsByCaseId.get(caseId)
+							: info.role === "fx"
+								? state.fxByCaseId.get(caseId)
+								: info.role === "wire"
+									? state.wireByCaseId.get(caseId)
+									: state.anomalyByCaseId.get(caseId)
 					try {
-						const rolePayload =
-							info.role === "terms"
-								? state.termsByCaseId.get(caseId)
-								: info.role === "fx"
-									? state.fxByCaseId.get(caseId)
-									: info.role === "wire"
-										? state.wireByCaseId.get(caseId)
-										: state.anomalyByCaseId.get(caseId)
 						if (rolePayload !== undefined) {
 							getCorridorDb().saveCaseCheckpoint({ caseId, role: info.role, payload: rolePayload })
 						}
 					} catch {
 						// Best-effort checkpoint persistence; in-memory state continues cleanly.
+					}
+					if (rolePayload === undefined) {
+						state.failCaseRun(caseId, runId, "barrier", `${info.name} finished without recording its required assessment.`, info.name)
+						return
 					}
 					const allDone = state.markRoleComplete(caseId, info.role)
 					const overlaps = buildOverlapSignals(caseId)
@@ -195,7 +194,14 @@ export function createTrajectoryObserver(agents: Parameters<typeof getAgentRoleM
 						})
 					}
 					if (allDone) {
-						publishCorridorEvent("specialist.ready", ctx.participant.getId(), { caseId })
+						publishCorridorEvent("specialist.ready", ctx.participant.getId(), { caseId, runId })
+					}
+				} else if (!state.auditByCaseId.has(caseId)) {
+					const stage = state.caseStageById.get(caseId) ?? "planning"
+					if (stage === "planning") {
+						state.failCaseRun(caseId, runId, "barrier", "Lead auditor completed planning without delegating any specialists.", "AuditorAgent")
+					} else if (stage === "verification") {
+						state.failCaseRun(caseId, runId, "barrier", "Lead auditor completed without recording a final audit verdict.", "AuditorAgent")
 					}
 				}
 			},

@@ -5,7 +5,7 @@ import { extname, resolve } from "node:path"
 import { getCorridorDb } from "../core/db/database"
 import { normalizeInboundPayloadToCases } from "../core/ingest/normalize-upload"
 import { MAX_MALWARE_SCAN_BYTES, MalwareScanLimitError, scanFileBytes } from "../core/security/malware-scan"
-import { ACTIVE_MODEL_SLOT, DynamicEndpointRouter, resolveInitialProviderConfig } from "../core/llm/providers"
+import { ACTIVE_MODEL_SLOT, DynamicEndpointRouter, PROVIDER_DEFAULTS, resolveInitialProviderConfig, type ProviderId } from "../core/llm/providers"
 import type { AuditVerdict, SettlementCase } from "../core/types"
 import { createCorridorAgents } from "./agents/corridor-agents"
 import { createTrajectoryObserver } from "./agents/trajectory-observer"
@@ -134,14 +134,31 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 		return existing
 	}
 
-	const initialConfig = resolveInitialProviderConfig()
+	const db = getCorridorDb()
+	const envConfig = resolveInitialProviderConfig()
+	const stored = db.getActiveLlmProviderSettings()
+	const activeStored = stored && Object.hasOwn(PROVIDER_DEFAULTS, stored.provider)
+		? { ...stored, provider: stored.provider as ProviderId }
+		: null
+	const initialConfig = activeStored
+		? {
+				provider: activeStored.provider,
+				modelName: activeStored.modelName,
+				apiKey: activeStored.apiKey || (envConfig.provider === activeStored.provider ? envConfig.apiKey : undefined),
+				baseURL: activeStored.baseURL,
+				autoDetectedFromEnv: false,
+			}
+		: envConfig
 	const maxConcurrent = Number(process.env.MAX_CONCURRENT_LLM_CALLS || "3") || 3
 	const router = new DynamicEndpointRouter(initialConfig, maxConcurrent)
+	if (activeStored?.modelDisplayName) {
+		router.updateConfig({ ...initialConfig, modelDisplayName: activeStored.modelDisplayName })
+	}
 	const state = new CorridorState()
+	state.setTrajectoryPersister((event) => db.appendCaseTrajectoryEvent(event))
 	state.autoApproveBreakpoints =
 		options?.autoApprove ?? process.env.AUTO_APPROVE_BREAKPOINTS === "true"
 
-	const db = getCorridorDb()
 	const workerId = `local-${randomUUID()}`
 	for (const persistedCase of db.listPersistedCases()) {
 		state.casesById.set(persistedCase.caseId, persistedCase)
@@ -167,6 +184,7 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 	join(agents.wireAgent)
 	join(agents.anomalyAgent)
 	join(agents.auditorAgent)
+	state.auditorAgentId = agents.auditorAgent.getId()
 
 	// Serialize queued cases cleanly so parallel specialists per case run concurrently
 	// without colliding on free-tier LLM rate limits.
@@ -176,6 +194,8 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 	const runSingleCase = async (settlementCase: SettlementCase, claimedBy: string): Promise<AuditVerdict> => {
 		const checkpoints = db.loadCaseCheckpoints(settlementCase.caseId)
 		state.registerCase(settlementCase, checkpoints)
+		const runId = randomUUID()
+		state.beginCaseRun(settlementCase.caseId, runId)
 		state.queueStats.active += 1
 
 		state.emitTrajectory({
@@ -196,7 +216,9 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 		state.emitTrajectory({
 			caseId: settlementCase.caseId,
 			kind: "case.queued",
-			text: `Mozaik queued ${settlementCase.caseId}: launching ${[...(state.expectedRolesByCaseId.get(settlementCase.caseId) ?? [])].length} parallel agents...`,
+			text: `Audit run ${runId.slice(0, 8)} queued for lead planning. Specialist selection has not happened yet.`,
+			status: "queued",
+			runId,
 		})
 
 		const expected = state.expectedRolesByCaseId.get(settlementCase.caseId)
@@ -205,14 +227,20 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 			Boolean(expected && expected.size > 0 && done) && [...(expected ?? [])].every((role) => done?.has(role))
 
 		if (allSpecialistsCheckpointed) {
+			const roles = [...(expected ?? [])] as Array<"terms" | "fx" | "wire" | "anomaly">
+			state.emitTrajectory({ caseId: settlementCase.caseId, kind: "subagents.delegated", agentName: "AuditorAgent", status: "completed", runId, text: "Required specialist evidence restored from saved checkpoints.", payload: { roles, restored: true } })
+			const names = { terms: "TermsAgent", fx: "FxBenchmarkAgent", wire: "WireDetectiveAgent", anomaly: "DuplicateAnomalyAgent" } as const
+			for (const role of roles) state.emitTrajectory({ caseId: settlementCase.caseId, kind: "agent.completed", agentName: names[role], role, status: "done", runId, text: "Using persisted specialist assessment from an earlier run.", payload: { restored: true } })
 			publishCorridorEvent("specialist.ready", observer.getId(), {
 				caseId: settlementCase.caseId,
+				runId,
 			})
 		} else {
 			publishCorridorEvent("case.queued", observer.getId(), {
 				caseId: settlementCase.caseId,
 				title: settlementCase.title,
 				model: ACTIVE_MODEL_SLOT,
+				runId,
 			})
 		}
 

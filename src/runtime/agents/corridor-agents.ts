@@ -18,6 +18,7 @@ import { termsTools } from "../tools/terms-tools"
 import { wireTools } from "../tools/wire-tools"
 import { SettlementGateInterceptionHandler } from "../interception/settlement-gate"
 import { AGENT_PROMPTS } from "./agent-prompts"
+import { withAgentExecutionContext } from "../trajectory-context"
 
 export type RoleKey = "terms" | "fx" | "wire" | "anomaly"
 
@@ -63,29 +64,36 @@ function createSpecialistAgent(params: {
 		processor: {
 			apply(ctx: SituationContext): void {
 				const agent = ctx.participant as Agent
-				const { caseId, title } = ctx.event.payload as { caseId: string; title?: string }
+				const { caseId, title, runId, parentCallId } = ctx.event.payload as { caseId: string; title?: string; runId?: string; parentCallId?: string }
 				const state = resolveRuntime().state
+				if (!state.isCurrentRun(caseId, runId)) return
 				activeCaseByAgentId.set(agent.getId(), caseId)
 
 				state.emitTrajectory({
 					caseId,
-					kind: "agent.started",
+					kind: "agent.queued",
 					agentName: params.name,
 					phase: "PHASE 1 · SPECIALISTS IN PARALLEL",
-					status: "running",
+					status: "queued",
+					runId,
+					parentCallId,
 				})
 
 				const freshContext = ModelContext.create().addContextItem(
 					DeveloperMessageItem.create(agent.getDeveloperMessage()),
 				)
 				const prompt = `Audit settlement case ${caseId}${title ? ` (${title})` : ""}. Execute your mandatory tool workflow now.`
-				runLoop(agent.getId(), prompt, {
+				withAgentExecutionContext({ caseId, runId: runId || "unassigned", agentName: params.name, role: params.role, stage: "specialist", parentCallId,
+					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: params.name, status: "queued", runId, parentCallId }),
+					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: params.name, status: "running", runId, parentCallId }),
+					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), params.name),
+				}, () => runLoop(agent.getId(), prompt, {
 					model: ACTIVE_MODEL_SLOT,
 					maxOutputTokens: 4096,
 					streaming: true,
 					context: freshContext,
 					tools: agent.getTools(),
-				})
+				}))
 			},
 		},
 	}
@@ -101,21 +109,24 @@ function createSpecialistAgent(params: {
 		processor: {
 			apply(ctx: SituationContext): void {
 				const agent = ctx.participant as Agent
-				const { caseId, feedback, attempt } = ctx.event.payload as {
+				const { caseId, feedback, attempt, runId, parentCallId } = ctx.event.payload as {
 					caseId: string
 					feedback?: string
 					attempt?: number
+					runId?: string
+					parentCallId?: string
 				}
 				const state = resolveRuntime().state
+				if (!state.isCurrentRun(caseId, runId)) return
 				activeCaseByAgentId.set(agent.getId(), caseId)
 				const rawSnippet = state.casesById.get(caseId)?.wire.rawText?.slice(0, 1200)
 
 				state.emitTrajectory({
 					caseId,
-					kind: "agent.started",
+					kind: "agent.queued",
 					agentName: params.name,
 					phase: `TARGETED RE-RUN · ATTEMPT ${attempt ?? 1}`,
-					status: "running",
+					status: "queued",
 				})
 
 				const freshContext = ModelContext.create().addContextItem(
@@ -129,13 +140,17 @@ function createSpecialistAgent(params: {
 				]
 					.filter(Boolean)
 					.join("\n\n")
-				runLoop(agent.getId(), prompt, {
+				withAgentExecutionContext({ caseId, runId: runId || "unassigned", agentName: params.name, role: params.role, stage: "specialist", parentCallId,
+					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: params.name, status: "queued", runId, parentCallId }),
+					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: params.name, status: "running", runId, parentCallId }),
+					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), params.name),
+				}, () => runLoop(agent.getId(), prompt, {
 					model: ACTIVE_MODEL_SLOT,
 					maxOutputTokens: 4096,
 					streaming: true,
 					context: freshContext,
 					tools: agent.getTools(),
-				})
+				}))
 			},
 		},
 	}
@@ -191,8 +206,9 @@ export function createCorridorAgents() {
 		processor: {
 			apply(ctx: SituationContext): void {
 				const agent = ctx.participant as Agent
-				const { caseId } = ctx.event.payload as { caseId: string }
+				const { caseId, runId } = ctx.event.payload as { caseId: string; runId?: string }
 				const state = resolveRuntime().state
+				if (!state.isCurrentRun(caseId, runId)) return
 				const c = state.casesById.get(caseId)
 				activeCaseByAgentId.set(agent.getId(), caseId)
 
@@ -204,10 +220,11 @@ export function createCorridorAgents() {
 				})
 				state.emitTrajectory({
 					caseId,
-					kind: "agent.started",
+					kind: "agent.queued",
 					agentName: "AuditorAgent",
 					phase: "PHASE 0 · LEAD AGENT PLANNING",
-					status: "running",
+					status: "queued",
+					runId,
 				})
 
 				const summary = c
@@ -230,13 +247,17 @@ export function createCorridorAgents() {
 					DeveloperMessageItem.create(agent.getDeveloperMessage()),
 				)
 				const prompt = `New settlement case ${caseId} arrived:\n${summary}\n\nInspect the case and call delegate_subagents(caseId="${caseId}", roles=[...], rationale="...") to hire only the specialist subagents needed (from "terms", "fx", "wire", "anomaly"), then STOP your turn and wait.`
-				runLoop(agent.getId(), prompt, {
+				withAgentExecutionContext({ caseId, runId: runId || "unassigned", agentName: "AuditorAgent", role: "auditor", stage: "planning",
+					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: "AuditorAgent", role: "auditor", status: "queued", runId }),
+					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: "AuditorAgent", role: "auditor", status: "running", runId }),
+					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), "AuditorAgent"),
+				}, () => runLoop(agent.getId(), prompt, {
 					model: ACTIVE_MODEL_SLOT,
 					maxOutputTokens: 2048,
 					streaming: true,
 					context: freshContext,
 					tools: agent.getTools(),
-				})
+				}))
 			},
 		},
 	}
@@ -245,8 +266,9 @@ export function createCorridorAgents() {
 		specification: new (class extends SituationSpecification {
 			isSatisfiedBy(ctx: SituationContext): boolean {
 				if (ctx.event.type !== "specialist.ready") return false
-				const { caseId } = ctx.event.payload as { caseId: string }
+				const { caseId, runId } = ctx.event.payload as { caseId: string; runId?: string }
 				const state = resolveRuntime().state
+				if (!state.isCurrentRun(caseId, runId)) return false
 				if (state.auditByCaseId.has(caseId)) return false
 				const expected = state.expectedRolesByCaseId.get(caseId)
 				const done = state.findingsByRole.get(caseId)
@@ -260,8 +282,10 @@ export function createCorridorAgents() {
 		processor: {
 			apply(ctx: SituationContext): void {
 				const agent = ctx.participant as Agent
-				const { caseId } = ctx.event.payload as { caseId: string }
+				const { caseId, runId } = ctx.event.payload as { caseId: string; runId?: string }
 				const state = resolveRuntime().state
+				if (!state.isCurrentRun(caseId, runId)) return
+				state.caseStageById.set(caseId, "verification")
 				activeCaseByAgentId.set(agent.getId(), caseId)
 
 				state.emitTrajectory({
@@ -272,10 +296,11 @@ export function createCorridorAgents() {
 				})
 				state.emitTrajectory({
 					caseId,
-					kind: "agent.started",
+					kind: "agent.queued",
 					agentName: "AuditorAgent",
 					phase: "PHASE 2 · CROSS-CHECK & CENT PROOF",
-					status: "running",
+					status: "queued",
+					runId,
 				})
 
 				const termsSummary = state.termsByCaseId.get(caseId)?.clauseSummary ?? "ready"
@@ -291,7 +316,11 @@ Run verify_settlement_balance, verify_citations_integrity, simulate_corridor_rep
 				const freshContext = ModelContext.create().addContextItem(
 					DeveloperMessageItem.create(agent.getDeveloperMessage()),
 				)
-				runLoop(
+				withAgentExecutionContext({ caseId, runId: runId || "unassigned", agentName: "AuditorAgent", role: "auditor", stage: "verification",
+					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: "AuditorAgent", role: "auditor", status: "queued", runId }),
+					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: "AuditorAgent", role: "auditor", status: "running", runId }),
+					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), "AuditorAgent"),
+				}, () => runLoop(
 					agent.getId(),
 					prompt,
 					{
@@ -302,7 +331,7 @@ Run verify_settlement_balance, verify_citations_integrity, simulate_corridor_rep
 						tools: agent.getTools(),
 					},
 					gateHandler,
-				)
+				))
 			},
 		},
 	}

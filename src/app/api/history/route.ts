@@ -22,7 +22,7 @@ export async function GET(request: Request) {
 		wire: orchestrator.state.wireByCaseId.get(c.caseId) ?? null,
 		anomaly: orchestrator.state.anomalyByCaseId.get(c.caseId) ?? null,
 		verdict: orchestrator.state.auditByCaseId.get(c.caseId) ?? null,
-		trajectory: orchestrator.state.trajectoryByCaseId.get(c.caseId) ?? [],
+		trajectory: getCorridorDb().listCaseTrajectoryEvents(c.caseId, DEFAULT_WORKSPACE_ID),
 	}))
 
 	return NextResponse.json({

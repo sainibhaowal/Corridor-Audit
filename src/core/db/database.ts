@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { DatabaseSync } from "node:sqlite"
 import { decryptJson, decryptSecret, encryptJson, encryptSecret, maskSecret } from "../security/vault"
-import type { AuditVerdict, SettlementCase } from "../types"
+import type { AuditVerdict, SettlementCase, TrajectoryEvent } from "../types"
 import type { PendingBreakpointDecision } from "../types"
 import {
 	CORRIDOR_SCHEMA_SQL,
@@ -903,6 +903,74 @@ export class CorridorDatabase {
 		})
 	}
 
+	getLlmProviderSettings(provider: string, workspaceId = DEFAULT_WORKSPACE_ID): {
+		provider: string
+		modelName: string
+		modelDisplayName?: string
+		baseURL: string
+		apiKey?: string
+	} | null {
+		const row = this.db.prepare(`SELECT provider, model_name, model_display_name, base_url, api_key_enc
+			FROM llm_provider_settings WHERE workspace_id = ? AND provider = ?`)
+			.get(workspaceId, provider) as {
+				provider: string
+				model_name: string
+				model_display_name: string | null
+				base_url: string
+				api_key_enc: string | null
+			} | undefined
+		if (!row) return null
+		return {
+			provider: row.provider,
+			modelName: row.model_name,
+			modelDisplayName: row.model_display_name || undefined,
+			baseURL: row.base_url,
+			apiKey: row.api_key_enc ? decryptSecret(row.api_key_enc) : undefined,
+		}
+	}
+
+	getActiveLlmProviderSettings(workspaceId = DEFAULT_WORKSPACE_ID): ReturnType<CorridorDatabase["getLlmProviderSettings"]> {
+		const row = this.db.prepare(`SELECT provider FROM llm_provider_settings
+			WHERE workspace_id = ? AND is_active = 1 LIMIT 1`).get(workspaceId) as { provider: string } | undefined
+		return row ? this.getLlmProviderSettings(row.provider, workspaceId) : null
+	}
+
+	saveLlmProviderSettings(params: {
+		workspaceId?: string
+		provider: string
+		modelName: string
+		modelDisplayName?: string
+		baseURL: string
+		apiKey?: string
+	}): void {
+		const workspaceId = params.workspaceId || DEFAULT_WORKSPACE_ID
+		const existing = this.db.prepare(`SELECT api_key_enc FROM llm_provider_settings
+			WHERE workspace_id = ? AND provider = ?`).get(workspaceId, params.provider) as { api_key_enc: string | null } | undefined
+		const apiKeyEnc = params.apiKey?.trim() ? encryptSecret(params.apiKey.trim()) : existing?.api_key_enc || null
+		const now = new Date().toISOString()
+		this.inTransaction(() => {
+			this.db.prepare("UPDATE llm_provider_settings SET is_active = 0 WHERE workspace_id = ?").run(workspaceId)
+			this.db.prepare(`INSERT INTO llm_provider_settings (
+				workspace_id, provider, model_name, model_display_name, base_url, api_key_enc, is_active, updated_at
+			) VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+			ON CONFLICT(workspace_id, provider) DO UPDATE SET
+				model_name = excluded.model_name,
+				model_display_name = excluded.model_display_name,
+				base_url = excluded.base_url,
+				api_key_enc = excluded.api_key_enc,
+				is_active = 1,
+				updated_at = excluded.updated_at`).run(
+				workspaceId,
+				params.provider,
+				params.modelName,
+				params.modelDisplayName || null,
+				params.baseURL,
+				apiKeyEnc,
+				now,
+			)
+		})
+	}
+
 	private mapIntegrationRow(row: Record<string, unknown>): IntegrationRecord {
 		return {
 			id: String(row.id),
@@ -1354,6 +1422,69 @@ export class CorridorDatabase {
 		if (Number(result.changes) !== 1) {
 			throw new Error(`Verdict case ID ${verdict.caseId} is already owned by another workspace.`)
 		}
+	}
+
+	appendCaseTrajectoryEvent(event: TrajectoryEvent, workspaceId = DEFAULT_WORKSPACE_ID): TrajectoryEvent {
+		const existing = this.db.prepare(`SELECT sequence, event_json, event_json_encrypted FROM case_trajectory_events
+			WHERE event_id = ? AND workspace_id = ?`).get(event.id, workspaceId) as
+			{ sequence: number; event_json: string; event_json_encrypted: number } | undefined
+		if (existing) {
+			const stored = existing.event_json_encrypted ? decryptJson<TrajectoryEvent>(existing.event_json) : JSON.parse(existing.event_json) as TrajectoryEvent
+			return { ...stored, sequence: Number(existing.sequence) }
+		}
+
+		const owner = this.db.prepare("SELECT 1 AS present FROM cases WHERE case_id = ? AND workspace_id = ?")
+			.get(event.caseId, workspaceId) as { present: number } | undefined
+		if (!owner) throw new Error(`Cannot persist trajectory for case ${event.caseId} outside workspace ${workspaceId}.`)
+
+		const storedEvent: TrajectoryEvent = { ...event, runId: event.runId || "unassigned" }
+		const result = this.db.prepare(`INSERT INTO case_trajectory_events (
+			event_id, workspace_id, case_id, run_id, parent_call_id, kind, occurred_at, event_json, event_json_encrypted
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`).run(
+			storedEvent.id,
+			workspaceId,
+			storedEvent.caseId,
+			storedEvent.runId ?? "unassigned",
+			storedEvent.parentCallId ?? null,
+			storedEvent.kind,
+			storedEvent.timestamp,
+			encryptJson(storedEvent),
+		)
+		return { ...storedEvent, sequence: Number(result.lastInsertRowid) }
+	}
+
+	listCaseTrajectoryEvents(caseId: string, workspaceId = DEFAULT_WORKSPACE_ID, afterSequence = 0, limit = 20_000): TrajectoryEvent[] {
+		const boundedLimit = Math.max(1, Math.min(20_000, Math.floor(limit)))
+		const rows = this.db.prepare(`SELECT sequence, event_json, event_json_encrypted FROM case_trajectory_events
+			WHERE workspace_id = ? AND case_id = ? AND sequence > ? ORDER BY sequence ASC LIMIT ?`)
+			.all(workspaceId, caseId, Math.max(0, Math.floor(afterSequence)), boundedLimit) as Array<{
+				sequence: number
+				event_json: string
+				event_json_encrypted: number
+			}>
+		return rows.map((row) => {
+			const event = Number(row.event_json_encrypted) === 1
+				? decryptJson<TrajectoryEvent>(row.event_json)
+				: JSON.parse(row.event_json) as TrajectoryEvent
+			return { ...event, sequence: Number(row.sequence) }
+		})
+	}
+
+	listTrajectoryEventsAfter(workspaceId = DEFAULT_WORKSPACE_ID, afterSequence = 0, limit = 1000): TrajectoryEvent[] {
+		const boundedLimit = Math.max(1, Math.min(5000, Math.floor(limit)))
+		const rows = this.db.prepare(`SELECT sequence, event_json, event_json_encrypted FROM case_trajectory_events
+			WHERE workspace_id = ? AND sequence > ? ORDER BY sequence ASC LIMIT ?`)
+			.all(workspaceId, Math.max(0, Math.floor(afterSequence)), boundedLimit) as Array<{
+				sequence: number
+				event_json: string
+				event_json_encrypted: number
+			}>
+		return rows.map((row) => {
+			const event = Number(row.event_json_encrypted) === 1
+				? decryptJson<TrajectoryEvent>(row.event_json)
+				: JSON.parse(row.event_json) as TrajectoryEvent
+			return { ...event, sequence: Number(row.sequence) }
+		})
 	}
 
 	listPersistedCases(workspaceId = DEFAULT_WORKSPACE_ID): SettlementCase[] {
@@ -2180,6 +2311,109 @@ export class CorridorDatabase {
 		}
 		const nextHash = this.hashLocalPassword(params.newPassword)
 		this.db.prepare("UPDATE local_users SET password_hash = ?, updated_at = ? WHERE id = ?").run(nextHash, new Date().toISOString(), params.userId)
+	}
+
+	getWorkspaceDataSummary(workspaceId = DEFAULT_WORKSPACE_ID): {
+		counts: {
+			cases: number
+			verdicts: number
+			rawIngestions: number
+			deadLetters: number
+			trajectories: number
+		}
+		cases: Array<{
+			caseId: string
+			title: string
+			status: string
+			createdAt: string
+			hasVerdict: boolean
+		}>
+	} {
+		const counts = {
+			cases: (this.db.prepare("SELECT COUNT(*) AS count FROM cases WHERE workspace_id = ?").get(workspaceId) as { count: number }).count,
+			verdicts: (this.db.prepare("SELECT COUNT(*) AS count FROM audit_verdicts WHERE workspace_id = ?").get(workspaceId) as { count: number }).count,
+			rawIngestions: (this.db.prepare("SELECT COUNT(*) AS count FROM raw_ingestions WHERE workspace_id = ?").get(workspaceId) as { count: number }).count,
+			deadLetters: (this.db.prepare("SELECT COUNT(*) AS count FROM cases WHERE workspace_id = ? AND status = 'dead_letter'").get(workspaceId) as { count: number }).count,
+			trajectories: (this.db.prepare("SELECT COUNT(*) AS count FROM case_trajectory_events WHERE workspace_id = ?").get(workspaceId) as { count: number }).count,
+		}
+		const rows = this.db
+			.prepare(
+				`SELECT c.case_id, c.title, c.status, c.created_at,
+					EXISTS(SELECT 1 FROM audit_verdicts v WHERE v.case_id = c.case_id AND v.workspace_id = c.workspace_id) AS has_verdict
+				 FROM cases c
+				 WHERE c.workspace_id = ?
+				 ORDER BY c.created_at DESC`,
+			)
+			.all(workspaceId) as Array<{
+			case_id: string
+			title: string
+			status: string
+			created_at: string
+			has_verdict: number
+		}>
+		return {
+			counts,
+			cases: rows.map((r) => ({
+				caseId: r.case_id,
+				title: r.title,
+				status: r.status,
+				createdAt: r.created_at,
+				hasVerdict: Boolean(r.has_verdict),
+			})),
+		}
+	}
+
+	deleteCasesByIds(caseIds: string[], workspaceId = DEFAULT_WORKSPACE_ID): number {
+		const ids = [...new Set(caseIds.map((id) => id.trim()).filter(Boolean))]
+		if (ids.length === 0) return 0
+		return this.transaction(() => {
+			let deleted = 0
+			for (const caseId of ids) {
+				this.db.prepare("DELETE FROM case_trajectory_events WHERE workspace_id = ? AND case_id = ?").run(workspaceId, caseId)
+				this.db.prepare("DELETE FROM case_checkpoints WHERE workspace_id = ? AND case_id = ?").run(workspaceId, caseId)
+				this.db.prepare("DELETE FROM review_approvals WHERE workspace_id = ? AND case_id = ?").run(workspaceId, caseId)
+				this.db.prepare("DELETE FROM audit_verdicts WHERE workspace_id = ? AND case_id = ?").run(workspaceId, caseId)
+				const res = this.db.prepare("DELETE FROM cases WHERE workspace_id = ? AND case_id = ?").run(workspaceId, caseId)
+				deleted += Number(res.changes || 0)
+			}
+			return deleted
+		})
+	}
+
+	clearNonCompletedCases(workspaceId = DEFAULT_WORKSPACE_ID): number {
+		const rows = this.db
+			.prepare(
+				`SELECT case_id FROM cases
+				 WHERE workspace_id = ?
+				   AND NOT EXISTS (SELECT 1 FROM audit_verdicts v WHERE v.case_id = cases.case_id AND v.workspace_id = cases.workspace_id)`,
+			)
+			.all(workspaceId) as Array<{ case_id: string }>
+		return this.deleteCasesByIds(
+			rows.map((r) => r.case_id),
+			workspaceId,
+		)
+	}
+
+	clearRawIngestions(workspaceId = DEFAULT_WORKSPACE_ID): number {
+		return this.transaction(() => {
+			this.db.prepare("DELETE FROM webhook_receipts WHERE workspace_id = ?").run(workspaceId)
+			const res = this.db.prepare("DELETE FROM raw_ingestions WHERE workspace_id = ?").run(workspaceId)
+			return Number(res.changes || 0)
+		})
+	}
+
+	resetWorkspaceOperationalData(workspaceId = DEFAULT_WORKSPACE_ID): void {
+		this.transaction(() => {
+			this.db.prepare("DELETE FROM case_trajectory_events WHERE workspace_id = ?").run(workspaceId)
+			this.db.prepare("DELETE FROM case_checkpoints WHERE workspace_id = ?").run(workspaceId)
+			this.db.prepare("DELETE FROM review_approvals WHERE workspace_id = ?").run(workspaceId)
+			this.db.prepare("DELETE FROM audit_verdicts WHERE workspace_id = ?").run(workspaceId)
+			this.db.prepare("DELETE FROM cases WHERE workspace_id = ?").run(workspaceId)
+			this.db.prepare("DELETE FROM webhook_receipts WHERE workspace_id = ?").run(workspaceId)
+			this.db.prepare("DELETE FROM raw_ingestions WHERE workspace_id = ?").run(workspaceId)
+			this.db.prepare("DELETE FROM sync_runs WHERE workspace_id = ?").run(workspaceId)
+			this.db.prepare("DELETE FROM case_sequences WHERE workspace_id = ?").run(workspaceId)
+		})
 	}
 
 	close(): void {

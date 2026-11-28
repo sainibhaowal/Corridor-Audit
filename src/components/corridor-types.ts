@@ -1,4 +1,13 @@
-import type { AuditVerdict, PendingBreakpointDecision, TrajectoryEvent } from "@/core/types"
+import type {
+	AnomalyAssessment,
+	AuditVerdict,
+	FxAssessment,
+	Money,
+	PendingBreakpointDecision,
+	TermsAssessment,
+	TrajectoryEvent,
+	WireAssessment,
+} from "@/core/types"
 
 export type ProviderId =
 	| "nvidia"
@@ -56,7 +65,7 @@ export interface ToolRunState {
 
 export interface AgentRunState {
 	name: string
-	status: "idle" | "running" | "done" | "paused"
+	status: "idle" | "queued" | "running" | "done" | "paused" | "failed"
 	startedAt: number
 	finishedAt?: number
 	segments: Array<{ startedAt: number; endedAt?: number }>
@@ -66,6 +75,8 @@ export interface AgentRunState {
 	streamText: string
 	finalText: string
 	tools: Record<string, ToolRunState>
+	error?: string
+	failureSource?: string
 }
 
 export interface OverlapSignal {
@@ -79,14 +90,23 @@ export interface CaseStreamEntry {
 	caseId: string
 	title: string
 	corridor: string
+	channelLabel?: string
 	phase: string
 	startedAt: number
 	expectedRoles: string[]
 	agents: Record<string, AgentRunState>
+	events: TrajectoryEvent[]
 	overlaps: OverlapSignal[]
 	pending: PendingBreakpointDecision | null
 	verdict: AuditVerdict | null
 	technical: unknown
+	/** Live case economics. Populated from the persisted case and refreshed as specialists finish. */
+	invoiced?: Money
+	settled?: Money
+	terms?: TermsAssessment | null
+	fx?: FxAssessment | null
+	wire?: WireAssessment | null
+	anomaly?: AnomalyAssessment | null
 }
 
 export interface LedgerLogItem {

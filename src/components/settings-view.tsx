@@ -4,6 +4,7 @@ import {
 	Building2,
 	CheckCircle2,
 	Cpu,
+	Database,
 	Eye,
 	EyeOff,
 	GitBranch,
@@ -47,7 +48,7 @@ const PROVIDERS: Array<{ id: ProviderId; label: string; subtitle: string }> = [
 	{ id: "ollama", label: "Ollama (Local)", subtitle: "Local self-hosted models" },
 ]
 
-export type SettingsSection = "profile" | "providers" | "gate" | "workspace" | "team"
+export type SettingsSection = "profile" | "providers" | "gate" | "workspace" | "team" | "data"
 const AVATAR_COLORS = ["#10b981", "#38bdf8", "#a78bfa", "#f59e0b", "#f43f5e", "#6366f1"]
 
 interface WorkspaceSettingsState {
@@ -78,6 +79,7 @@ interface SettingsViewProps {
 	initialSection?: SettingsSection
 	localUser?: LocalUserProfile | null
 	onUserUpdated?: (user: LocalUserProfile) => void
+	onDataChanged?: (action: string, deletedIds?: string[]) => void | Promise<void>
 	theme?: "dark" | "light"
 }
 
@@ -89,6 +91,7 @@ export function SettingsView({
 	initialSection = "profile",
 	localUser,
 	onUserUpdated,
+	onDataChanged,
 	theme = "dark",
 }: SettingsViewProps) {
 	const [section, setSection] = useState<SettingsSection>(initialSection)
@@ -152,6 +155,36 @@ export function SettingsView({
 	const [memberRole, setMemberRole] = useState<"controller" | "analyst" | "viewer">("analyst")
 	const [rotatedSecret, setRotatedSecret] = useState<string | null>(null)
 	const [workspaceNotice, setWorkspaceNotice] = useState<string | null>(null)
+
+	const [dataSummary, setDataSummary] = useState<{
+		counts: { cases: number; verdicts: number; rawIngestions: number; deadLetters: number; trajectories: number }
+		cases: Array<{ caseId: string; title: string; status: string; createdAt: string; hasVerdict: boolean }>
+	} | null>(null)
+	const [selectedCaseIds, setSelectedCaseIds] = useState<string[]>([])
+	const [dataBusy, setDataBusy] = useState(false)
+	const [confirmFullReset, setConfirmFullReset] = useState(false)
+	const [dataNotice, setDataNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null)
+
+	const loadDataSummary = useCallback(async () => {
+		try {
+			const res = await fetch("/api/settings/data", { cache: "no-store" })
+			const json = (await res.json().catch(() => ({}))) as {
+				ok?: boolean
+				counts?: { cases: number; verdicts: number; rawIngestions: number; deadLetters: number; trajectories: number }
+				cases?: Array<{ caseId: string; title: string; status: string; createdAt: string; hasVerdict: boolean }>
+			}
+			if (res.ok && json.counts && json.cases) {
+				setDataSummary({ counts: json.counts, cases: json.cases })
+				setSelectedCaseIds((prev) => prev.filter((id) => json.cases!.some((c) => c.caseId === id)))
+			}
+		} catch {
+			// ignore fetch errors
+		}
+	}, [])
+
+	useEffect(() => {
+		if (section === "data") void loadDataSummary()
+	}, [section, loadDataSummary])
 
 	const loadWorkspace = useCallback(async () => {
 		try {
@@ -393,51 +426,7 @@ export function SettingsView({
 			{/* STABLE TWO-COLUMN SETTINGS WORKSPACE */}
 			<div className="grid min-h-[480px] gap-4 lg:grid-cols-[230px_1fr]">
 				{/* LEFT SETTINGS SIDEBAR - CLEAN SECTIONS ONLY */}
-				<Card className="relative flex flex-col gap-1 p-3 pb-10">
-					<div className="absolute right-2 bottom-2 flex gap-1">
-						<a
-							href="https://github.com/sainibhaowal/Corridor-Audit"
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label="View on GitHub"
-							title="View on GitHub"
-							className="rounded-lg p-1 text-[#71858c] hover:bg-[#101820] hover:text-[#62e1c3] transition-colors"
-						>
-							<svg
-								width="16"
-								height="16"
-								viewBox="0 0 16 16"
-								fill="currentColor"
-								className="h-3 w-3"
-							>
-								<path
-									fillRule="evenodd"
-									d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.04.57 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"
-								/>
-							</svg>
-						</a>
-						<a
-							href="https://github.com/sainibhaowal/Corridor-Audit/issues"
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label="Open issues"
-							title="Open issues"
-							className="rounded-lg p-1 text-[#71858c] hover:bg-[#101820] hover:text-[#62e1c3] transition-colors"
-						>
-							<svg
-								width="16"
-								height="16"
-								viewBox="0 0 16 16"
-								fill="currentColor"
-								className="h-3 w-3"
-							>
-								<path
-									fillRule="evenodd"
-									d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.04.57 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"
-								/>
-							</svg>
-						</a>
-					</div>
+				<Card className="flex flex-col gap-1 p-3">
 					<div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#71858c]">
 						Settings
 					</div>
@@ -448,6 +437,7 @@ export function SettingsView({
 							{ id: "gate", label: "Review Gate & Thresholds", icon: ShieldAlert },
 							{ id: "workspace", label: "Workspace & Tax Profile", icon: Building2 },
 							{ id: "team", label: "Team & Webhook Security", icon: Users },
+							{ id: "data", label: "Data Control & Reset", icon: Database },
 						] as const
 					).map((item) => {
 						const isSelected = section === item.id
@@ -472,10 +462,365 @@ export function SettingsView({
 							</button>
 						)
 					})}
+					<div className="mt-auto flex flex-wrap gap-1.5 border-t border-[#1c2a33] pt-3">
+						<a
+							href="https://github.com/sainibhaowal/Corridor-Audit"
+							target="_blank"
+							rel="noopener noreferrer"
+							className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#1c2a33] bg-[#080d12] px-2.5 py-1.5 text-[11px] font-semibold text-[#c7d3d6] transition-colors hover:border-[#32454d] hover:bg-[#101820] hover:text-[#62e1c3]"
+						>
+							<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" className="h-3.5 w-3.5 shrink-0">
+								<path
+									fillRule="evenodd"
+									d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.04.57 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"
+								/>
+							</svg>
+							<span>GitHub</span>
+						</a>
+						<a
+							href="https://github.com/sainibhaowal/Corridor-Audit/issues"
+							target="_blank"
+							rel="noopener noreferrer"
+							className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#1c2a33] bg-[#080d12] px-2.5 py-1.5 text-[11px] font-semibold text-[#c7d3d6] transition-colors hover:border-[#32454d] hover:bg-[#101820] hover:text-[#62e1c3]"
+						>
+							<ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#62e1c3]" />
+							<span>Open issues</span>
+						</a>
+					</div>
 				</Card>
 
 				{/* RIGHT DETAIL PANE */}
 				<Card className="flex flex-col justify-between p-5">
+					{section === "data" && (
+						<div className="space-y-5">
+							<div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1c2a33] pb-4">
+								<div>
+									<h3 className="text-sm font-bold text-[#e3edef]">Data Control &amp; Database Reset</h3>
+									<p className="mt-0.5 text-xs text-[#81949a]">
+										Inspect stored cases, remove selected or stalled runs, purge Raw Vault payloads, or perform a full workspace reset.
+									</p>
+								</div>
+								<Button variant="outline" size="sm" onClick={() => void loadDataSummary()} disabled={dataBusy}>
+									<RefreshCw className={cn("h-3.5 w-3.5", dataBusy && "animate-spin")} />
+									Refresh
+								</Button>
+							</div>
+
+							{dataNotice && (
+								<div
+									className={cn(
+										"rounded-xl border px-3.5 py-2.5 text-xs font-medium",
+										dataNotice.kind === "ok"
+											? theme === "light"
+												? "border-emerald-300 bg-emerald-50 text-emerald-800"
+												: "border-[#2c4a43] bg-[#0e2620] text-[#62e1c3]"
+											: theme === "light"
+												? "border-rose-300 bg-rose-50 text-rose-800"
+												: "border-red-900/70 bg-red-950/40 text-red-200",
+									)}
+								>
+									{dataNotice.text}
+								</div>
+							)}
+
+							<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+								{[
+									{ label: "Total Cases", value: dataSummary?.counts.cases ?? 0, tone: theme === "light" ? "border-sky-200 bg-sky-50/70 text-sky-700" : "border-sky-900/50 bg-sky-950/25 text-sky-300" },
+									{ label: "Completed Verdicts", value: dataSummary?.counts.verdicts ?? 0, tone: theme === "light" ? "border-emerald-200 bg-emerald-50/70 text-emerald-700" : "border-emerald-900/50 bg-emerald-950/25 text-emerald-300" },
+									{ label: "Raw Vault Files", value: dataSummary?.counts.rawIngestions ?? 0, tone: theme === "light" ? "border-violet-200 bg-violet-50/70 text-violet-700" : "border-violet-900/50 bg-violet-950/25 text-violet-300" },
+									{ label: "Trace Signals", value: dataSummary?.counts.trajectories ?? 0, tone: theme === "light" ? "border-amber-200 bg-amber-50/70 text-amber-700" : "border-amber-900/50 bg-amber-950/25 text-amber-300" },
+								].map((stat) => (
+									<div key={stat.label} className={cn("console-touch rounded-2xl border p-3 shadow-xs", stat.tone)}>
+										<div className="text-[10px] font-bold uppercase tracking-wider opacity-80">{stat.label}</div>
+										<div className="mt-1 font-mono text-xl font-extrabold">{stat.value}</div>
+									</div>
+								))}
+							</div>
+
+							{/* Selective Case Removal */}
+							<div className="rounded-2xl border border-[#1c2a33] bg-[#080d12] p-4 space-y-3">
+								<div className="flex flex-wrap items-center justify-between gap-2">
+									<div>
+										<div className="text-xs font-bold text-[#e3edef]">Selective Case Removal</div>
+										<div className="text-[11px] text-[#81949a]">
+											Choose specific case files to delete from SQLite &amp; active queue.
+										</div>
+									</div>
+									<div className="flex flex-wrap items-center gap-1.5">
+										<Button
+											variant="outline"
+											size="sm"
+											disabled={!dataSummary?.cases.length || dataBusy}
+											onClick={() => setSelectedCaseIds((dataSummary?.cases ?? []).map((c) => c.caseId))}
+										>
+											Select All
+										</Button>
+										{selectedCaseIds.length > 0 && (
+											<Button
+												variant="outline"
+												size="sm"
+												disabled={dataBusy}
+												onClick={() => setSelectedCaseIds([])}
+											>
+												Clear ({selectedCaseIds.length})
+											</Button>
+										)}
+										<Button
+											variant="emerald"
+											size="sm"
+											disabled={selectedCaseIds.length === 0 || dataBusy}
+											onClick={async () => {
+												setDataBusy(true)
+												setDataNotice(null)
+												try {
+													const ids = [...selectedCaseIds]
+													const res = await fetch("/api/settings/data", {
+														method: "POST",
+														headers: { "Content-Type": "application/json" },
+														body: JSON.stringify({ action: "delete_selected_cases", caseIds: ids }),
+													})
+													const json = (await res.json().catch(() => ({}))) as {
+														ok?: boolean
+														error?: string
+														message?: string
+														counts?: { cases: number; verdicts: number; rawIngestions: number; deadLetters: number; trajectories: number }
+														cases?: Array<{ caseId: string; title: string; status: string; createdAt: string; hasVerdict: boolean }>
+													}
+													if (!res.ok || !json.ok) throw new Error(json.error || "Failed to delete selected cases.")
+													if (json.counts && json.cases) setDataSummary({ counts: json.counts, cases: json.cases })
+													setSelectedCaseIds([])
+													setDataNotice({ kind: "ok", text: json.message || "Selected cases removed." })
+													await onDataChanged?.("delete_selected_cases", ids)
+												} catch (err) {
+													setDataNotice({ kind: "err", text: err instanceof Error ? err.message : String(err) })
+												} finally {
+													setDataBusy(false)
+												}
+											}}
+										>
+											<Trash2 className="h-3.5 w-3.5" />
+											Delete Selected ({selectedCaseIds.length})
+										</Button>
+									</div>
+								</div>
+
+								{!dataSummary?.cases.length ? (
+									<div className="rounded-xl border border-dashed border-[#1c2a33] px-3 py-5 text-center text-xs text-[#81949a]">
+										No cases currently stored in SQLite.
+									</div>
+								) : (
+									<div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+										{dataSummary.cases.map((c) => {
+											const checked = selectedCaseIds.includes(c.caseId)
+											return (
+												<label
+													key={c.caseId}
+													className={cn(
+														"console-touch flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2 text-xs transition-colors",
+														checked
+															? theme === "light"
+																? "border-emerald-300 bg-emerald-50"
+																: "border-[#225b51] bg-[#0d2725]/70"
+															: "border-[#1c2a33] bg-[#0d141b] hover:border-[#32454d]",
+													)}
+												>
+													<div className="flex min-w-0 items-center gap-2.5">
+														<input
+															type="checkbox"
+															checked={checked}
+															onChange={() =>
+																setSelectedCaseIds((prev) =>
+																	prev.includes(c.caseId)
+																		? prev.filter((id) => id !== c.caseId)
+																		: [...prev, c.caseId],
+																)
+															}
+															className="h-3.5 w-3.5 accent-emerald-600"
+														/>
+														<div className="min-w-0">
+															<div className="truncate font-mono font-bold text-[#e3edef]">{c.caseId}</div>
+															<div className="truncate text-[11px] text-[#81949a]">{c.title}</div>
+														</div>
+													</div>
+													<Badge variant={c.hasVerdict ? "ok" : c.status === "dead_letter" ? "bad" : "neutral"}>
+														{c.hasVerdict ? "Verdict" : c.status}
+													</Badge>
+												</label>
+											)
+										})}
+									</div>
+								)}
+							</div>
+
+							{/* Quick Cleanup & Full Reset */}
+							<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+								<div className="rounded-2xl border border-[#1c2a33] bg-[#080d12] p-4 space-y-2.5">
+									<div className="text-xs font-bold text-[#e3edef]">Clear Queued &amp; Failed Runs</div>
+									<p className="text-[11px] leading-relaxed text-[#81949a]">
+										Removes all incomplete, queued, and dead-letter cases while preserving completed verdicts.
+									</p>
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={dataBusy}
+										onClick={async () => {
+											setDataBusy(true)
+											setDataNotice(null)
+											try {
+												const nonCompletedIds = (dataSummary?.cases ?? []).filter((c) => !c.hasVerdict).map((c) => c.caseId)
+												const res = await fetch("/api/settings/data", {
+													method: "POST",
+													headers: { "Content-Type": "application/json" },
+													body: JSON.stringify({ action: "clear_queued_failed" }),
+												})
+												const json = (await res.json().catch(() => ({}))) as {
+													ok?: boolean
+													error?: string
+													message?: string
+													counts?: { cases: number; verdicts: number; rawIngestions: number; deadLetters: number; trajectories: number }
+													cases?: Array<{ caseId: string; title: string; status: string; createdAt: string; hasVerdict: boolean }>
+												}
+												if (!res.ok || !json.ok) throw new Error(json.error || "Cleanup failed.")
+												if (json.counts && json.cases) setDataSummary({ counts: json.counts, cases: json.cases })
+												setDataNotice({ kind: "ok", text: json.message || "Cleared queued/failed cases." })
+												await onDataChanged?.("clear_queued_failed", nonCompletedIds)
+											} catch (err) {
+												setDataNotice({ kind: "err", text: err instanceof Error ? err.message : String(err) })
+											} finally {
+												setDataBusy(false)
+											}
+										}}
+									>
+										Clear Queued &amp; Failed
+									</Button>
+								</div>
+
+								<div className="rounded-2xl border border-[#1c2a33] bg-[#080d12] p-4 space-y-2.5">
+									<div className="text-xs font-bold text-[#e3edef]">Purge Raw Data Vault</div>
+									<p className="text-[11px] leading-relaxed text-[#81949a]">
+										Clears stored raw upload payloads and webhook receipts while keeping your case verdicts intact.
+									</p>
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={dataBusy}
+										onClick={async () => {
+											setDataBusy(true)
+											setDataNotice(null)
+											try {
+												const res = await fetch("/api/settings/data", {
+													method: "POST",
+													headers: { "Content-Type": "application/json" },
+													body: JSON.stringify({ action: "clear_raw_vault" }),
+												})
+												const json = (await res.json().catch(() => ({}))) as {
+													ok?: boolean
+													error?: string
+													message?: string
+													counts?: { cases: number; verdicts: number; rawIngestions: number; deadLetters: number; trajectories: number }
+													cases?: Array<{ caseId: string; title: string; status: string; createdAt: string; hasVerdict: boolean }>
+												}
+												if (!res.ok || !json.ok) throw new Error(json.error || "Purge failed.")
+												if (json.counts && json.cases) setDataSummary({ counts: json.counts, cases: json.cases })
+												setDataNotice({ kind: "ok", text: json.message || "Raw vault purged." })
+												await onDataChanged?.("clear_raw_vault")
+											} catch (err) {
+												setDataNotice({ kind: "err", text: err instanceof Error ? err.message : String(err) })
+											} finally {
+												setDataBusy(false)
+											}
+										}}
+									>
+										Purge Raw Vault
+									</Button>
+								</div>
+							</div>
+
+							{/* Full Database Reset */}
+							<div
+								className={cn(
+									"rounded-2xl border p-4 space-y-3",
+									theme === "light"
+										? "border-rose-200 bg-rose-50/70"
+										: "border-rose-900/60 bg-rose-950/20",
+								)}
+							>
+								<div className="flex flex-wrap items-center justify-between gap-3">
+									<div>
+										<div className={cn("text-xs font-bold", theme === "light" ? "text-rose-800" : "text-rose-300")}>
+											Full Database Reset (Clean Slate)
+										</div>
+										<p className={cn("mt-0.5 text-[11px]", theme === "light" ? "text-rose-700/90" : "text-rose-200/80")}>
+											Wipes all cases, verdicts, trace signals, checkpoints, queue jobs, and Raw Vault files. Keeps your login profile &amp; LLM key.
+										</p>
+									</div>
+									{!confirmFullReset ? (
+										<Button
+											variant="outline"
+											size="sm"
+											disabled={dataBusy}
+											onClick={() => setConfirmFullReset(true)}
+											className={
+												theme === "light"
+													? "border-rose-300 bg-white text-rose-700 hover:bg-rose-100"
+													: "border-rose-800 bg-rose-950/40 text-rose-300 hover:bg-rose-900/50"
+											}
+										>
+											<Trash2 className="h-3.5 w-3.5" />
+											Full DB Reset
+										</Button>
+									) : (
+										<div className="flex items-center gap-2">
+											<Button
+												variant="outline"
+												size="sm"
+												disabled={dataBusy}
+												onClick={() => setConfirmFullReset(false)}
+											>
+												Cancel
+											</Button>
+											<Button
+												variant="destructive"
+												size="sm"
+												disabled={dataBusy}
+												onClick={async () => {
+													setDataBusy(true)
+													setDataNotice(null)
+													try {
+														const res = await fetch("/api/settings/data", {
+															method: "POST",
+															headers: { "Content-Type": "application/json" },
+															body: JSON.stringify({ action: "full_reset" }),
+														})
+														const json = (await res.json().catch(() => ({}))) as {
+															ok?: boolean
+															error?: string
+															message?: string
+															counts?: { cases: number; verdicts: number; rawIngestions: number; deadLetters: number; trajectories: number }
+															cases?: Array<{ caseId: string; title: string; status: string; createdAt: string; hasVerdict: boolean }>
+														}
+														if (!res.ok || !json.ok) throw new Error(json.error || "Full reset failed.")
+														if (json.counts && json.cases) setDataSummary({ counts: json.counts, cases: json.cases })
+														setSelectedCaseIds([])
+														setConfirmFullReset(false)
+														setDataNotice({ kind: "ok", text: json.message || "Full database reset complete." })
+														await onDataChanged?.("full_reset")
+													} catch (err) {
+														setDataNotice({ kind: "err", text: err instanceof Error ? err.message : String(err) })
+													} finally {
+														setDataBusy(false)
+													}
+												}}
+											>
+												Confirm Full Wipe
+											</Button>
+										</div>
+									)}
+								</div>
+							</div>
+						</div>
+					)}
+
 					{section === "profile" && (
 						<div className="space-y-5">
 							<div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1c2a33] pb-4">
@@ -735,7 +1080,7 @@ export function SettingsView({
 							<div className="flex items-start gap-2.5 rounded-lg border border-[#1c2a33] border-l-4 border-l-emerald-600 bg-[#080d12] p-3 text-xs text-[#c7d3d6]">
 								<ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#62e1c3]" />
 								<div>
-									<strong>In-Memory Security:</strong> API keys remain in server memory for this session and are never written to disk or Git.
+										<strong>Encrypted local storage:</strong> Saved provider keys are encrypted with AES-256-GCM in the local vault. Leave the key blank to keep the saved key.
 								</div>
 							</div>
 
@@ -762,7 +1107,7 @@ export function SettingsView({
 												type={showApiKey ? "text" : "password"}
 												value={apiKey}
 												onChange={(e) => setApiKey(e.target.value)}
-									placeholder="Paste API key, then click Discover Models to fetch live model list"
+													placeholder={currentProvider.provider === selectedProvider && currentProvider.hasKey ? "Saved key is encrypted. Leave blank to keep it." : "Paste API key, then click Discover Models to fetch live model list"}
 												className="h-9 w-full rounded-lg border border-[#32454d] bg-[#080d12] pr-9 pl-3 font-mono text-xs text-[#e3edef] focus:border-emerald-600 focus:outline-none"
 											/>
 											<button

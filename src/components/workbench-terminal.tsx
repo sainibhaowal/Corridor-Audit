@@ -1,7 +1,7 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
-import { ChevronDown, ChevronUp, CircleHelp, Trash2, X } from "lucide-react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { Activity, ChevronDown, ChevronUp, CircleHelp, Layers, TerminalSquare, Trash2, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export interface RuntimeConsoleEvent {
@@ -23,13 +23,32 @@ interface WorkbenchTerminalProps {
 	onHeightChange: (height: number) => void
 	onClose: () => void
 	onGateChange: (mode: "risk_only" | "step_tool") => void
+	activeTab?: "terminal" | "trace" | "queue"
+	onTabChange?: (tab: "terminal" | "trace" | "queue") => void
+	traceCount?: number
+	traceContent?: ReactNode
+	queueCount?: number
+	queueContent?: ReactNode
 }
 
 function stamp(date = new Date()): string {
 	return date.toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" })
 }
 
-export function WorkbenchTerminal({ open, height, events, onHeightChange, onClose, onGateChange }: WorkbenchTerminalProps) {
+export function WorkbenchTerminal({
+	open,
+	height,
+	events,
+	onHeightChange,
+	onClose,
+	onGateChange,
+	activeTab = "terminal",
+	onTabChange,
+	traceCount = 0,
+	traceContent,
+	queueCount = 0,
+	queueContent,
+}: WorkbenchTerminalProps) {
 	const [lines, setLines] = useState<ConsoleLine[]>([
 		{ id: "welcome", tone: "output", text: "CorridorAudit application console. Type `help` for runtime commands.", time: "--:--:--" },
 	])
@@ -37,6 +56,7 @@ export function WorkbenchTerminal({ open, height, events, onHeightChange, onClos
 	const [history, setHistory] = useState<string[]>([])
 	const [historyIndex, setHistoryIndex] = useState(-1)
 	const [busy, setBusy] = useState(false)
+	const [isDragging, setIsDragging] = useState(false)
 	const inputRef = useRef<HTMLInputElement>(null)
 	const scrollRef = useRef<HTMLDivElement>(null)
 	const seenEvents = useRef(new Set<string>())
@@ -102,43 +122,145 @@ export function WorkbenchTerminal({ open, height, events, onHeightChange, onClos
 			className={cn("relative flex shrink-0 flex-col rounded-xl border border-[#32454d] bg-[#11151b] text-[#c7d3d6] overflow-hidden", !open && "h-9")}
 			style={{
 				...(open ? { height } : {}),
-				transition: "height 320ms cubic-bezier(0.4, 0, 0.2, 1), opacity 180ms ease",
+				transition: isDragging ? "none" : "height 220ms cubic-bezier(0.4, 0, 0.2, 1), opacity 180ms ease",
 			}}
 		>
 			{open && (
 				<div
 					role="separator"
 					aria-orientation="horizontal"
-					aria-label="Resize terminal panel"
-					className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize"
+					aria-label="Resize panel"
+					title="Drag to resize"
+					className="group absolute inset-x-0 top-0 z-20 flex h-2.5 cursor-row-resize touch-none select-none items-center justify-center hover:bg-emerald-500/15"
 					onPointerDown={(event) => {
+						event.preventDefault()
 						const startY = event.clientY
 						const startHeight = height
-						const move = (moveEvent: PointerEvent) => onHeightChange(Math.max(140, Math.min(320, startHeight + startY - moveEvent.clientY)))
-						const up = () => {
+						const maxH = Math.max(360, Math.round(window.innerHeight * 0.78))
+						setIsDragging(true)
+						document.body.style.userSelect = "none"
+						document.body.style.cursor = "row-resize"
+						let rafId = 0
+						let pendingHeight = startHeight
+						const flush = () => {
+							rafId = 0
+							onHeightChange(pendingHeight)
+						}
+						const move = (moveEvent: PointerEvent) => {
+							pendingHeight = Math.max(120, Math.min(maxH, Math.round(startHeight + startY - moveEvent.clientY)))
+							if (!rafId) rafId = window.requestAnimationFrame(flush)
+						}
+						const stop = () => {
+							if (rafId) {
+								window.cancelAnimationFrame(rafId)
+								onHeightChange(pendingHeight)
+							}
+							setIsDragging(false)
+							document.body.style.userSelect = ""
+							document.body.style.cursor = ""
 							window.removeEventListener("pointermove", move)
-							window.removeEventListener("pointerup", up)
+							window.removeEventListener("pointerup", stop)
+							window.removeEventListener("pointercancel", stop)
 						}
 						window.addEventListener("pointermove", move)
-						window.addEventListener("pointerup", up)
+						window.addEventListener("pointerup", stop)
+						window.addEventListener("pointercancel", stop)
 					}}
-				/>
+				>
+					<span className="h-0.5 w-10 rounded-full bg-[#32454d] transition-colors group-hover:bg-emerald-500" />
+				</div>
 			)}
-			<header className="flex h-9 shrink-0 items-center justify-between border-b border-white/10 px-3">
-				<div className="flex h-full items-center gap-4 text-[11px] font-semibold uppercase tracking-wide">
-					<button type="button" className="rounded-lg bg-[#0d2725] px-2.5 py-1 text-[#75e4c7]" onClick={() => inputRef.current?.focus()}>
+			<header className="flex h-9 shrink-0 items-center justify-between border-b border-[#1c2a33] px-3">
+				<div className="flex h-full items-center gap-2 text-[11px] font-semibold uppercase tracking-wide">
+					<button
+						type="button"
+						onClick={() => {
+							if (!open) onClose()
+							onTabChange?.("terminal")
+							setTimeout(() => inputRef.current?.focus(), 0)
+						}}
+						className={cn(
+							"inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
+							activeTab === "terminal"
+								? "bg-[#0d2725] text-[#75e4c7]"
+								: "text-[#81949a] hover:bg-[#101820] hover:text-[#e3edef]",
+						)}
+					>
+						<TerminalSquare className="h-3 w-3" />
 						Terminal
 					</button>
-					<span className="hidden text-[#81949a] sm:inline">Mozaik runtime · local app console</span>
+					<button
+						type="button"
+						onClick={() => {
+							if (!open) onClose()
+							onTabChange?.("trace")
+						}}
+						className={cn(
+							"inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
+							activeTab === "trace"
+								? "bg-[#0d2725] text-[#75e4c7]"
+								: "text-[#81949a] hover:bg-[#101820] hover:text-[#e3edef]",
+						)}
+					>
+						<Activity className="h-3 w-3" />
+						Trace
+						{traceCount > 0 && (
+							<span className="rounded-full bg-[#12222c] px-1.5 py-0 font-mono text-[9px] text-[#62e1c3]">
+								{traceCount}
+							</span>
+						)}
+					</button>
+					<button
+						type="button"
+						onClick={() => {
+							if (!open) onClose()
+							onTabChange?.("queue")
+						}}
+						className={cn(
+							"inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
+							activeTab === "queue"
+								? "bg-[#0d2725] text-[#75e4c7]"
+								: "text-[#81949a] hover:bg-[#101820] hover:text-[#e3edef]",
+						)}
+					>
+						<Layers className="h-3 w-3" />
+						Queue
+						{queueCount > 0 && (
+							<span className="rounded-full bg-[#12222c] px-1.5 py-0 font-mono text-[9px] text-[#62e1c3]">
+								{queueCount}
+							</span>
+						)}
+					</button>
+					<span className="ml-2 hidden text-[#81949a] sm:inline">
+						{activeTab === "trace"
+							? "Run trace · live agent signals"
+							: activeTab === "queue"
+								? "Case queue · ingested & active runs"
+								: "Mozaik runtime · local app console"}
+					</span>
 				</div>
 				<div className="flex items-center gap-1">
-					<button type="button" aria-label="Show terminal commands" data-tooltip="Show command help" onClick={() => void submit("help")} className="rounded-lg p-1.5 text-[#71858c] hover:bg-[#0d141b]/10 hover:text-white"><CircleHelp className="h-3.5 w-3.5" /></button>
-					<button type="button" aria-label="Clear terminal" data-tooltip="Clear terminal" onClick={() => { setLines([]); inputRef.current?.focus() }} className="rounded-lg p-1.5 text-[#71858c] hover:bg-[#0d141b]/10 hover:text-white"><Trash2 className="h-3.5 w-3.5" /></button>
-					<button type="button" aria-label={open ? "Collapse terminal" : "Expand terminal"} data-tooltip={open ? "Collapse terminal" : "Expand terminal"} onClick={onClose} className="rounded-lg p-1.5 text-[#71858c] hover:bg-[#0d141b]/10 hover:text-white transition-transform duration-300">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}</button>
-					{open && <button type="button" aria-label="Hide terminal" data-tooltip="Hide terminal" onClick={onClose} className="rounded-lg p-1.5 text-[#71858c] hover:bg-[#0d141b]/10 hover:text-white"><X className="h-3.5 w-3.5" /></button>}
+					{activeTab === "terminal" && (
+						<>
+							<button type="button" aria-label="Show terminal commands" data-tooltip="Show command help" onClick={() => void submit("help")} className="rounded-lg p-1.5 text-[#71858c] hover:bg-[#0d141b]/10 hover:text-white"><CircleHelp className="h-3.5 w-3.5" /></button>
+							<button type="button" aria-label="Clear terminal" data-tooltip="Clear terminal" onClick={() => { setLines([]); inputRef.current?.focus() }} className="rounded-lg p-1.5 text-[#71858c] hover:bg-[#0d141b]/10 hover:text-white"><Trash2 className="h-3.5 w-3.5" /></button>
+						</>
+					)}
+					<button type="button" aria-label={open ? "Collapse panel" : "Expand panel"} data-tooltip={open ? "Collapse panel" : "Expand panel"} onClick={onClose} className="rounded-lg p-1.5 text-[#71858c] hover:bg-[#0d141b]/10 hover:text-white transition-transform duration-300">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}</button>
+					{open && <button type="button" aria-label="Hide panel" data-tooltip="Hide panel" onClick={onClose} className="rounded-lg p-1.5 text-[#71858c] hover:bg-[#0d141b]/10 hover:text-white"><X className="h-3.5 w-3.5" /></button>}
 				</div>
 			</header>
-			{open && (
+			{open && activeTab === "trace" && (
+				<div className="min-h-0 flex-1 overflow-y-auto">
+					{traceContent}
+				</div>
+			)}
+			{open && activeTab === "queue" && (
+				<div className="min-h-0 flex-1 overflow-y-auto">
+					{queueContent}
+				</div>
+			)}
+			{open && activeTab === "terminal" && (
 				<>
 					<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-5" onClick={() => inputRef.current?.focus()}>
 						{lines.map((line) => (
@@ -148,7 +270,7 @@ export function WorkbenchTerminal({ open, height, events, onHeightChange, onClos
 						))}
 						{busy && <div className="text-amber-300">Processing app command…</div>}
 					</div>
-					<form className="flex h-9 shrink-0 items-center gap-2 border-t border-white/10 px-3 font-mono text-[11px]" onSubmit={(event) => { event.preventDefault(); void submit(command) }}>
+					<form className="flex h-9 shrink-0 items-center gap-2 border-t border-[#1c2a33] px-3 font-mono text-[11px]" onSubmit={(event) => { event.preventDefault(); void submit(command) }}>
 						<span className="select-none text-emerald-400">corridoraudit›</span>
 						<input
 							ref={inputRef}
@@ -158,7 +280,7 @@ export function WorkbenchTerminal({ open, height, events, onHeightChange, onClos
 								if (event.key === "ArrowUp" && history.length) { event.preventDefault(); const i = Math.min(historyIndex + 1, history.length - 1); setHistoryIndex(i); setCommand(history[i]) }
 								if (event.key === "ArrowDown" && historyIndex >= 0) { event.preventDefault(); const i = historyIndex - 1; setHistoryIndex(i); setCommand(i >= 0 ? history[i] : "") }
 							}}
-							placeholder="help · status · cases · inspect &lt;caseId&gt;"
+							placeholder="help · status · cases · inspect <caseId> · run <caseId> · health"
 							aria-label="Enter an application console command"
 							className="min-w-0 flex-1 bg-transparent text-[#bccacd] outline-none placeholder:text-[#a4b4b8]"
 						/>

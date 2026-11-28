@@ -5,24 +5,20 @@ import {
 	ArrowUpRight,
 	BarChart3,
 	Check,
-	ChevronDown,
-	ChevronRight,
 	Database,
 	Download,
 	FileUp,
 	LogOut,
-	PauseCircle,
+	Moon,
 	PanelLeftClose,
 	PanelLeftOpen,
 	PanelRightClose,
 	PanelRightOpen,
 	Play,
-	Moon,
 	Settings,
 	Square,
 	Sun,
 	TerminalSquare,
-	Webhook,
 	X,
 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -31,10 +27,18 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { SelectBox } from "@/components/ui/select-box"
 import { AuthLogout } from "@/components/auth-logout"
-import type { AuditVerdict, PendingBreakpointDecision, TrajectoryEvent } from "@/core/types"
+import type {
+	AnomalyAssessment,
+	AuditVerdict,
+	FxAssessment,
+	PendingBreakpointDecision,
+	SettlementCase,
+	TermsAssessment,
+	TrajectoryEvent,
+	WireAssessment,
+} from "@/core/types"
 import { BUILD_PROVENANCE, formatBuildLabel } from "@/core/build-info"
 import { cn } from "@/lib/utils"
-import { AgentTraceTree } from "./agent-trace-tree"
 import { BrandLogo } from "./brand-logo"
 import { getInitials, type LocalUserProfile } from "./user-profile-modal"
 import { CaseInspectorModal } from "./case-inspector-modal"
@@ -45,7 +49,6 @@ import {
 	fmtClientMoney,
 	formatModelDisplayName,
 	type LedgerLogItem,
-	ORDERED_AGENTS,
 	type OverlapSignal,
 	type ProviderStatus,
 	type QueueStats,
@@ -53,6 +56,7 @@ import {
 	verdictStatusLabel,
 } from "./corridor-types"
 import { InboundSourcesView } from "./inbound-sources-view"
+import { CaseQueuePanel, LiveRunConsole, RunTracePanel } from "./live-run-console"
 import { RawVaultView } from "./raw-vault-view"
 import { type SettingsSection, SettingsView } from "./settings-view"
 import { type RuntimeConsoleEvent, WorkbenchTerminal } from "./workbench-terminal"
@@ -72,8 +76,9 @@ function createEmptyCase(caseId: string): CaseStreamEntry {
 		corridor: "",
 		startedAt: Date.now(),
 		expectedRoles: [],
-		phase: "PHASE 1 · SPECIALISTS IN PARALLEL",
+		phase: "Awaiting lead planning",
 		agents: {},
+		events: [],
 		overlaps: [],
 		pending: null,
 		verdict: null,
@@ -96,21 +101,14 @@ function createEmptyAgent(name: string): AgentRunState {
 	}
 }
 
-const ROLE_BORDER: Record<string, string> = {
-	TermsAgent: "border-t-[#62e1c3]",
-	FxBenchmarkAgent: "border-t-emerald-600",
-	WireDetectiveAgent: "border-t-amber-600",
-	DuplicateAnomalyAgent: "border-t-violet-600",
-	AuditorAgent: "border-t-emerald-700",
+function mergeTrajectoryEvents(existing: TrajectoryEvent[], incoming: TrajectoryEvent[]): TrajectoryEvent[] {
+	const events = new Map(existing.map((event) => [event.id, event]))
+	for (const event of incoming) events.set(event.id, event)
+	return [...events.values()].sort((a, b) => {
+		if (a.sequence !== undefined && b.sequence !== undefined) return a.sequence - b.sequence
+		return Date.parse(a.timestamp) - Date.parse(b.timestamp)
+	})
 }
-
-const AGENT_LANES: Array<{ name: string; label: string; scope: string; role: string; color: string; conditional?: boolean }> = [
-	{ name: "TermsAgent", label: "Terms review", scope: "CONTRACT / INVOICE", role: "terms", color: "#62e1c3" },
-	{ name: "FxBenchmarkAgent", label: "FX benchmark", scope: "RATE / SPREAD", role: "fx", color: "#62e1c3" },
-	{ name: "WireDetectiveAgent", label: "Wire reconciliation", scope: "SWIFT / MT103", role: "wire", color: "#62e1c3" },
-	{ name: "DuplicateAnomalyAgent", label: "Anomaly scan", scope: "DUPLICATE / BENEFICIARY", role: "anomaly", color: "#e8b45e", conditional: true },
-	{ name: "AuditorAgent", label: "Auditor cross-check", scope: "INDEPENDENT CHECK", role: "auditor", color: "#74b9ff" },
-]
 
 export function CorridorWorkspace() {
 	const [theme, setTheme] = useState<ColorTheme>("dark")
@@ -137,14 +135,16 @@ export function CorridorWorkspace() {
 	})
 	const [breakpointMode, setBreakpointMode] = useState<"risk_only" | "step_tool">("risk_only")
 	const [sseConnected, setSseConnected] = useState(true)
-	const [timelineNow, setTimelineNow] = useState(Date.now())
 	const [leftCollapsed, setLeftCollapsed] = useState(false)
 	const [rightCollapsed, setRightCollapsed] = useState(false)
 	const [rightDrawerOpen, setRightDrawerOpen] = useState(false)
 	const [terminalOpen, setTerminalOpen] = useState(true)
+	const [bottomTab, setBottomTab] = useState<"terminal" | "trace" | "queue">("terminal")
 	const [terminalHeight, setTerminalHeight] = useState(164)
 	const [terminalEvents, setTerminalEvents] = useState<RuntimeConsoleEvent[]>([])
 	const [reviewActionError, setReviewActionError] = useState<string | null>(null)
+	const [runPending, setRunPending] = useState(false)
+	const [runError, setRunError] = useState<string | null>(null)
 
 	useEffect(() => {
 		const savedTheme = localStorage.getItem("corridor-theme")
@@ -182,9 +182,6 @@ export function CorridorWorkspace() {
 	}
 
 	const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({})
-	const [openReasoning, setOpenReasoning] = useState<Record<string, boolean>>({})
-	const [showSteerBox, setShowSteerBox] = useState(false)
-	const [steerReason, setSteerReason] = useState("")
 
 	const [modalCaseId, setModalCaseId] = useState<string | null>(null)
 	const [modalTab, setModalTab] = useState<ModalTab>("ledger")
@@ -253,6 +250,7 @@ export function CorridorWorkspace() {
 				})
 			}
 			setView("stream")
+			if (json.caseIds?.[0]) setActiveCaseId(json.caseIds[0])
 			void refreshHistory()
 			if (typeof BroadcastChannel !== "undefined") {
 				const ch = new BroadcastChannel("corridor-audit-sync")
@@ -282,7 +280,13 @@ export function CorridorWorkspace() {
 				cases: Array<{
 					caseId: string
 					title: string
+					channelLabel?: string
 					corridor: string
+					rawCase?: SettlementCase
+					terms?: TermsAssessment | null
+					fx?: FxAssessment | null
+					wire?: WireAssessment | null
+					anomaly?: AnomalyAssessment | null
 					verdict: AuditVerdict | null
 					trajectory: TrajectoryEvent[]
 				}>
@@ -298,17 +302,50 @@ export function CorridorWorkspace() {
 					const agents: Record<string, AgentRunState> = {}
 					let startedAt = existing.startedAt
 					let expectedRoles = existing.expectedRoles
+					let phase = existing.phase
 					for (const evt of item.trajectory || []) {
 						const at = Date.parse(evt.timestamp)
-						if (evt.kind === "case.queued" && Number.isFinite(at)) startedAt = at
+						const eventAt = Number.isFinite(at) ? at : Date.now()
+						if (evt.kind === "case.queued" && Number.isFinite(at)) { startedAt = at; expectedRoles = [] }
 						const caseInfo = evt.payload?.caseInfo as { expectedRoles?: string[] } | undefined
 						if (caseInfo?.expectedRoles) expectedRoles = caseInfo.expectedRoles
-						if (evt.agentName && ["agent.started", "agent.completed", "breakpoint.paused", "breakpoint.resolved"].includes(evt.kind)) {
+						if ((evt.kind === "phase.changed" || evt.kind === "subagents.delegated") && evt.phase) phase = evt.phase
+						if (evt.agentName && ["agent.queued", "agent.started", "agent.completed", "agent.failed", "breakpoint.paused", "breakpoint.resolved"].includes(evt.kind)) {
 							const agent = { ...(agents[evt.agentName] || createEmptyAgent(evt.agentName)) }
-							if (evt.kind === "agent.started") { agent.startedAt = at; agent.status = "running"; agent.segments = [...agent.segments, { startedAt: at }] }
-							if (evt.kind === "agent.completed") { agent.finishedAt = at; agent.status = "done"; agent.segments = agent.segments.map((segment, index) => index === agent.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: at } : segment); agent.elapsed = `${Math.max(0, (at - agent.startedAt) / 1000).toFixed(1)}s`; agent.finalText = evt.text || agent.finalText }
-							if (evt.kind === "breakpoint.paused") { agent.status = "paused"; agent.segments = agent.segments.map((segment, index) => index === agent.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: at } : segment) }
-							if (evt.kind === "breakpoint.resolved") { agent.status = "running"; agent.segments = [...agent.segments, { startedAt: at }] }
+							if (evt.kind === "agent.queued") { agent.status = "queued" }
+							if (evt.kind === "agent.started") {
+								agent.startedAt = eventAt
+								agent.status = "running"
+								agent.finishedAt = undefined
+								agent.error = undefined
+								agent.failureSource = undefined
+								agent.segments = [...agent.segments, { startedAt: eventAt }]
+							}
+							if (evt.kind === "agent.completed") {
+								agent.finishedAt = eventAt
+								agent.status = "done"
+								agent.thinking = false
+								agent.error = undefined
+								agent.segments = agent.segments.map((segment, index) => index === agent.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment)
+								agent.elapsed = `${Math.max(0, (eventAt - agent.startedAt) / 1000).toFixed(1)}s`
+								agent.finalText = evt.text || agent.finalText
+							}
+							if (evt.kind === "agent.failed") {
+								agent.finishedAt = eventAt
+								agent.status = "failed"
+								agent.thinking = false
+								agent.error = evt.text || "The agent stopped before returning a result."
+								agent.failureSource = evt.failureSource
+								agent.segments = agent.segments.map((segment, index) => index === agent.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment)
+							}
+							if (evt.kind === "breakpoint.paused") {
+								agent.status = "paused"
+								agent.segments = agent.segments.map((segment, index) => index === agent.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment)
+							}
+							if (evt.kind === "breakpoint.resolved") {
+								agent.status = "running"
+								agent.segments = [...agent.segments, { startedAt: eventAt }]
+							}
 							agents[evt.agentName] = agent
 						}
 						if (evt.kind === "tool.completed" && evt.agentName && evt.callId) {
@@ -331,11 +368,20 @@ export function CorridorWorkspace() {
 						...existing,
 						title: item.title,
 						corridor: item.corridor,
+						channelLabel: item.channelLabel ?? item.rawCase?.channelLabel,
+						phase,
 						startedAt,
 						expectedRoles,
 						verdict: item.verdict,
 						technical: item,
 						agents,
+						events: mergeTrajectoryEvents(existing.events, item.trajectory || []),
+						invoiced: item.rawCase?.invoice?.expectedAmount ?? existing.invoiced,
+						settled: item.rawCase?.wire?.settledAmount ?? existing.settled,
+						terms: item.terms === undefined ? existing.terms ?? null : item.terms,
+						fx: item.fx === undefined ? existing.fx ?? null : item.fx,
+						wire: item.wire === undefined ? existing.wire ?? null : item.wire,
+						anomaly: item.anomaly === undefined ? existing.anomaly ?? null : item.anomaly,
 					}
 				}
 				const pendingByCase = new Map((data.pendingApprovals || []).map((approval) => [approval.caseId, approval]))
@@ -360,6 +406,25 @@ export function CorridorWorkspace() {
 			// ignore transient network glitches
 		}
 	}, [])
+
+	const handleRunCase = useCallback(
+		async (caseId: string) => {
+			setRunPending(true)
+			setRunError(null)
+			try {
+				const response = await fetch(`/api/cases/${encodeURIComponent(caseId)}/run`, { method: "POST" })
+				const payload = (await response.json().catch(() => null)) as { error?: string } | null
+				if (!response.ok) throw new Error(payload?.error || `Launch failed (HTTP ${response.status}).`)
+				setActiveCaseId(caseId)
+				void refreshHistory()
+			} catch (error) {
+				setRunError(error instanceof Error ? error.message : String(error))
+			} finally {
+				setRunPending(false)
+			}
+		},
+		[refreshHistory],
+	)
 
 	useEffect(() => {
 		try {
@@ -496,7 +561,7 @@ export function CorridorWorkspace() {
 
 				const evt = parsed.event
 				if (!evt) return
-				if (["case.queued", "agent.started", "agent.completed", "tool.started", "tool.completed", "breakpoint.paused", "breakpoint.resolved", "audit.verdict", "error"].includes(evt.kind)) {
+				if (["case.queued", "agent.queued", "agent.started", "agent.completed", "agent.failed", "subagents.delegated", "tool.started", "tool.completed", "breakpoint.paused", "breakpoint.resolved", "audit.verdict", "error"].includes(evt.kind)) {
 					setTerminalEvents((prev) => [...prev, {
 						id: evt.id,
 						timestamp: evt.timestamp,
@@ -508,7 +573,7 @@ export function CorridorWorkspace() {
 					}].slice(-160))
 				}
 				setCaseOrder((prev) => (prev.includes(evt.caseId) ? prev : [...prev, evt.caseId]))
-				setActiveCaseId((prev) => (!prev || evt.kind === "case.queued" ? evt.caseId : prev))
+				setActiveCaseId((prev) => prev ?? evt.caseId)
 
 				if (evt.kind === "ledger.entry" && evt.text) {
 					setLedgerEvents((prev) =>
@@ -530,26 +595,53 @@ export function CorridorWorkspace() {
 					void refreshHistory()
 				}
 
+				if (evt.kind === "agent.completed" || evt.kind === "agent.failed") {
+					void refreshHistory()
+				}
+
 				setCasesMap((prev) => {
 					const cur = prev[evt.caseId] || createEmptyCase(evt.caseId)
-					const updated: CaseStreamEntry = { ...cur, agents: { ...cur.agents } }
+					const updated: CaseStreamEntry = {
+						...cur,
+						agents: { ...cur.agents },
+						events: mergeTrajectoryEvents(cur.events, [evt]),
+					}
 					const parsedAt = Date.parse(evt.timestamp)
 					const eventAt = Number.isFinite(parsedAt) ? parsedAt : Date.now()
 
 					if (evt.kind === "case.queued") {
 						updated.startedAt = eventAt
+						updated.phase = "Lead planning"
 						updated.agents = {}
+						updated.expectedRoles = []
+						updated.verdict = null
+						updated.pending = null
+						updated.terms = null
+						updated.fx = null
+						updated.wire = null
+						updated.anomaly = null
+						updated.overlaps = []
 					} else if (evt.kind === "phase.changed") {
 						if (evt.phase) updated.phase = evt.phase
 						const ci = evt.payload?.caseInfo as { title?: string; corridor?: string; expectedRoles?: string[] } | undefined
 						if (ci?.title) updated.title = ci.title
 						if (ci?.corridor) updated.corridor = ci.corridor
 						if (ci?.expectedRoles) updated.expectedRoles = ci.expectedRoles
+					} else if (evt.kind === "subagents.delegated") {
+						if (evt.phase) updated.phase = evt.phase
+						const ci = evt.payload?.caseInfo as { expectedRoles?: string[] } | undefined
+						if (ci?.expectedRoles) updated.expectedRoles = ci.expectedRoles
+					} else if (evt.kind === "agent.queued" && evt.agentName) {
+						const a = { ...(updated.agents[evt.agentName] || createEmptyAgent(evt.agentName)) }
+						a.status = "queued"
+						updated.agents[evt.agentName] = a
 					} else if (evt.kind === "agent.started" && evt.agentName) {
 						const a = { ...(updated.agents[evt.agentName] || createEmptyAgent(evt.agentName)) }
 						a.status = "running"
 						a.startedAt = eventAt
 						a.finishedAt = undefined
+						a.error = undefined
+						a.failureSource = undefined
 						a.segments = [...a.segments, { startedAt: eventAt }]
 						updated.agents[evt.agentName] = a
 					} else if (evt.kind === "agent.thinking" && evt.agentName) {
@@ -607,6 +699,15 @@ export function CorridorWorkspace() {
 						a.elapsed = `${Math.max(0, (eventAt - a.startedAt) / 1000).toFixed(1)}s`
 						a.finalText = evt.text || a.streamText
 						updated.agents[evt.agentName] = a
+					} else if (evt.kind === "agent.failed" && evt.agentName) {
+						const a = { ...(updated.agents[evt.agentName] || createEmptyAgent(evt.agentName)) }
+						a.thinking = false
+						a.status = "failed"
+						a.finishedAt = eventAt
+						a.error = evt.text || "The agent stopped before returning a result."
+						a.failureSource = evt.failureSource
+						a.segments = a.segments.map((segment, index) => index === a.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment)
+						updated.agents[evt.agentName] = a
 					} else if (evt.kind === "overlap.updated" && evt.payload?.overlaps) {
 						updated.overlaps = evt.payload.overlaps as OverlapSignal[]
 					} else if (evt.kind === "breakpoint.paused" && evt.payload?.pending) {
@@ -615,7 +716,6 @@ export function CorridorWorkspace() {
 						a.status = "paused"
 						a.segments = a.segments.map((segment, index) => index === a.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment)
 						updated.agents.AuditorAgent = a
-						setShowSteerBox(false)
 					} else if (evt.kind === "breakpoint.resolved") {
 						updated.pending = null
 						const a = { ...(updated.agents.AuditorAgent || createEmptyAgent("AuditorAgent")) }
@@ -656,30 +756,22 @@ export function CorridorWorkspace() {
 					const current = prev[caseId]
 					return current ? { ...prev, [caseId]: { ...current, pending: null } } : prev
 				})
+				void refreshHistory()
 			} else {
 				const payload = await response.json().catch(() => null) as { error?: string } | null
 				setReviewActionError(payload?.error || `Review action failed (${response.status}).`)
 			}
 		},
-		[],
+		[refreshHistory],
 	)
 
 	const activeEntry = activeCaseId ? casesMap[activeCaseId] || null : null
 	const modalEntry = modalCaseId ? casesMap[modalCaseId] || null : null
-	const hasRunningAgent = Boolean(activeEntry && Object.values(activeEntry.agents).some((agent) => agent.status === "running"))
-
-	useEffect(() => {
-		if (!hasRunningAgent) return
-		const timer = window.setInterval(() => setTimelineNow(Date.now()), 500)
-		return () => window.clearInterval(timer)
-	}, [hasRunningAgent])
-
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.key === "Escape") {
 				if (modalCaseId) setModalCaseId(null)
 				else if (providerModalOpen) setProviderModalOpen(false)
-				else if (activeEntry?.pending) setShowSteerBox(true)
 			} else if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && activeEntry?.pending) {
 				void resolveBreakpoint(activeEntry.pending.caseId, "approve", undefined, activeEntry.pending.approvalId)
 			}
@@ -687,10 +779,6 @@ export function CorridorWorkspace() {
 		window.addEventListener("keydown", onKeyDown)
 		return () => window.removeEventListener("keydown", onKeyDown)
 	}, [modalCaseId, providerModalOpen, activeEntry, resolveBreakpoint])
-
-	const visibleAgents = activeEntry
-		? ORDERED_AGENTS.map((name) => activeEntry.agents[name]).filter((a): a is AgentRunState => Boolean(a))
-		: []
 
 	const providerBadgeText =
 		provider.mode === "unconfigured"
@@ -1110,389 +1198,40 @@ export function CorridorWorkspace() {
 						<button type="button" aria-label="Open case inspector" onClick={() => { setRightCollapsed(false); setRightDrawerOpen(true) }} className="shrink-0 rounded border border-[#1c2a33] px-2.5 py-1.5 text-xs font-semibold text-[#c7d3d6]">Cases {verdicts.length}</button>
 					</div>
 					{view === "stream" && (
-						<div className="space-y-3">
-							<div className="flex flex-wrap items-center justify-between gap-2">
-								<div className="flex flex-wrap items-center gap-2">
-									<h1 className="text-lg font-extrabold tracking-tight text-[#e3edef]">
-										{activeEntry
-											? `${activeEntry.caseId} · ${activeEntry.title}`
-											: 'Settlement review workbench'}
-									</h1>
-									{activeEntry?.corridor && (
-										<Badge className="font-mono">{activeEntry.corridor}</Badge>
-									)}
-									{activeEntry && (
-										<Badge
-											variant={
-												activeEntry.pending
-													? "warn"
-													: activeEntry.verdict
-														? verdictBadgeVariant(activeEntry.verdict.status)
-														: "neutral"
-											}
-										>
-											{activeEntry.pending
-												? "⏸ Paused at Human Gate"
-												: activeEntry.verdict
-									? verdictStatusLabel(activeEntry.verdict.status)
-													: activeEntry.phase}
-										</Badge>
-									)}
-								</div>
-
-								{activeEntry && (
-									<div className="flex items-center gap-1.5">
-										<Button
-											variant="outline"
-											size="sm"
-											onClick={() => {
-												const next: Record<string, boolean> = {}
-												for (const a of visibleAgents) {
-													for (const cid of Object.keys(a.tools)) next[cid] = true
-												}
-												setExpandedTools((prev) => ({ ...prev, ...next }))
-											}}
-										>
-											Expand All Tools
-										</Button>
-										<Button variant="outline" size="sm" onClick={() => setExpandedTools({})}>
-											Collapse All
-										</Button>
-									</div>
-								)}
-							</div>
-
-							{caseOrder.length > 0 && (
-								<div className="flex flex-wrap gap-1.5">
-									{caseOrder.map((cid) => {
-										const c = casesMap[cid]
-										if (!c) return null
-										return (
-											<button
-												key={cid}
-												type="button"
-												onClick={() => setActiveCaseId(cid)}
-												className={cn(
-													"rounded-md border px-2.5 py-1 font-mono text-[11.5px] font-semibold transition-colors",
-													cid === activeCaseId
-														? "border-[#29434c] bg-[#101820] text-[#e3edef]"
-														: "border-[#1c2a33] bg-[#0d141b] text-[#81949a] hover:text-[#e3edef]",
-												)}
-											>
-												{cid}
-												{c.pending ? " ⏸" : c.verdict ? " ✓" : ""}
-											</button>
-										)
-									})}
-								</div>
-							)}
-
-							{visibleAgents.length > 0 && (
-								<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-									{visibleAgents.map((a) => (
-										<Card
-											key={a.name}
-											className={cn(
-												"border-t-[3px] p-3",
-												ROLE_BORDER[a.name] || "border-t-[#62e1c3]",
-												a.status === "paused" && "border-amber-400 border-t-amber-600 bg-[#2c2111]",
-											)}
-										>
-											<div className="mb-1 flex items-center justify-between gap-2">
-												<span className="truncate text-xs font-bold text-[#e3edef]">
-													{AGENT_LANES.find((lane) => lane.name === a.name)?.label ?? a.name}
-												</span>
-												<Badge
-													variant={
-														a.status === "paused"
-															? "warn"
-															: a.status === "done"
-																? "ok"
-																: "neutral"
-													}
-												>
-													{a.status === "paused"
-														? "NEEDS YOU"
-														: a.status === "done"
-															? "DONE"
-															: "RUNNING"}
-												</Badge>
-											</div>
-											<div className="font-mono text-[11px] text-[#81949a]">
-												{Object.keys(a.tools).length} tool(s) ·{" "}
-												{a.status === "done" ? a.elapsed : "active"}
-											</div>
-										</Card>
-									))}
-								</div>
-							)}
-
-							{activeEntry && <section aria-label="Parallel agent execution timeline" className="rounded-lg border border-[#1c2a33] bg-[#0d141b] p-4">
-								<div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-									<div>
-										<h2 className="font-mono text-xs font-semibold tracking-[0.12em] text-[#e3edef]">AGENT EXECUTION</h2>
-										<p className="mt-1 max-w-xl text-[11px] leading-5 text-[#81949a]">Specialists investigate the same settlement concurrently. The auditor starts after required evidence is ready.</p>
-									</div>
-									<span className="rounded border border-[#1c2a33] px-2 py-1 font-mono text-[10px] text-[#a4b4b8]">
-										{activeEntry ? activeEntry.pending ? "HUMAN REVIEW" : activeEntry.verdict ? "AUDIT COMPLETE" : sseConnected ? "EVENT STREAM LIVE" : "RECONNECTING" : "AWAITING CASE"}
-									</span>
-								</div>
-								{(() => {
-									const base = activeEntry?.startedAt ?? timelineNow
-									const allSegments = activeEntry ? Object.values(activeEntry.agents).flatMap((agent) => agent.segments) : []
-									const hasRunning = Boolean(activeEntry && Object.values(activeEntry.agents).some((agent) => agent.status === "running"))
-									const observedEnd = allSegments.reduce((latest, segment) => Math.max(latest, segment.endedAt ?? segment.startedAt), base)
-									const end = hasRunning ? Math.max(timelineNow, observedEnd) : observedEnd
-									const spanMs = Math.max(8000, Math.ceil((end - base) / 2000) * 2000)
-									const seconds = spanMs / 1000
-									const roles = new Set<string>(activeEntry?.expectedRoles ?? [])
-									const specialists = ["TermsAgent", "FxBenchmarkAgent", "WireDetectiveAgent", "DuplicateAnomalyAgent"].flatMap((name) => activeEntry?.agents[name]?.segments ?? [])
-									const overlap = specialists.some((a, index) => specialists.slice(index + 1).some((b) => Math.max(a.startedAt, b.startedAt) < Math.min(a.endedAt ?? end, b.endedAt ?? end)))
-									const ticks = [0, 0.25, 0.5, 0.75, 1]
-									return <>
-										<div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(220px,1.2fr)] border-y border-[#1c2a33] bg-[#080d12] py-2 font-mono text-[10px] text-[#71858c]">
-											<span className="pl-2">AGENT / SCOPE</span>
-											<div className="flex justify-between px-1">{ticks.map((tick) => <span key={tick}>{(seconds * tick).toFixed(0)}s</span>)}</div>
-										</div>
-										{AGENT_LANES.map((lane) => {
-											const agent = activeEntry?.agents[lane.name]
-											const triggered = !lane.conditional || roles.has(lane.role) || Boolean(agent?.segments.length)
-											const stateLabel = !triggered ? "NOT TRIGGERED" : agent?.status === "paused" ? "PAUSED / REVIEW" : agent?.status === "done" ? `COMPLETE · ${agent.elapsed}` : agent?.status === "running" ? agent.thinking ? "REASONING" : "RUNNING" : lane.name === "AuditorAgent" && activeEntry?.expectedRoles.length ? "WAITING FOR EVIDENCE" : activeEntry ? "QUEUED" : "STANDBY"
-											const toolList = agent ? Object.values(agent.tools) : []
-											const color = lane.name === "AuditorAgent" ? lane.color : lane.conditional ? lane.color : agent?.status === "done" ? "#62e1c3" : lane.color
-											return <div key={lane.name} className="grid min-h-[60px] grid-cols-[minmax(180px,0.8fr)_minmax(220px,1.2fr)] items-center border-b border-[#1c2a33]/80">
-												<div className="min-w-0 px-2 py-1">
-													<div className="flex items-center gap-2">
-														<span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: triggered ? color : "#52656c", boxShadow: agent?.status === "running" ? `0 0 8px ${color}` : undefined }} />
-														<span className="truncate text-xs font-semibold text-[#e3edef]">{lane.label}</span>
-													</div>
-													<div className="mt-1 flex items-center justify-between gap-1">
-														<span className="truncate font-mono text-[9px] tracking-wide text-[#81949a]">{lane.scope}</span>
-														<span className={cn("shrink-0 font-mono text-[9px]", agent?.status === "paused" ? "text-[#f0c77f]" : agent?.status === "done" ? "text-[#75e4c7]" : "text-[#a4b4b8]")}>{stateLabel}</span>
-													</div>
-													{triggered && toolList.length > 0 && <div className="mt-0.5 truncate text-[10px] text-[#81949a]">{toolList.some((tool) => tool.status === "running") ? `Using ${toolList.find((tool) => tool.status === "running")?.toolName}` : `${toolList.length} evidence tools recorded`}</div>}
-												</div>
-												<div className="plot-grid relative mx-1 h-9 overflow-hidden rounded-sm">
-													{triggered && agent?.segments.map((segment, index) => {
-														const left = Math.max(0, Math.min(100, ((segment.startedAt - base) / spanMs) * 100))
-														const finish = segment.endedAt ?? (agent.status === "running" ? timelineNow : segment.startedAt)
-														const width = Math.max(1, Math.min(100 - left, ((finish - segment.startedAt) / spanMs) * 100))
-												return <span key={`${segment.startedAt}-${index}`} aria-label={`${lane.label}, ${((Math.max(0, finish - segment.startedAt)) / 1000).toFixed(1)}s`} data-tooltip={`${lane.label} · ${((Math.max(0, finish - segment.startedAt)) / 1000).toFixed(1)}s`} style={{ left: `${left}%`, width: `${width}%`, backgroundColor: color }} className={cn("absolute top-2.5 h-4 min-w-[3px] rounded-[2px]", lane.name === "AuditorAgent" ? "border border-dashed border-[#74b9ff] bg-[#74b9ff]/20" : "")} />
-													})}
-													{triggered && !agent?.segments.length && <span className="absolute left-1 top-2 text-[10px] text-[#71858c]">{lane.name === "AuditorAgent" && activeEntry ? "Starts after specialist evidence" : "Awaiting execution"}</span>}
-													{!triggered && <span className="absolute left-1 top-2 text-[10px] text-[#71858c]">No anomaly trigger detected for this case</span>}
-												</div>
-											</div>
-										})}
-										<div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#81949a]">
-											<span><strong className="text-[#c7d3d6]">{activeEntry?.expectedRoles.filter((role) => role !== "auditor").length ?? 3} specialist checks</strong> · conditional anomaly scan · independent auditor</span>
-											<span className="font-mono">{specialists.filter((segment) => (segment.endedAt ?? timelineNow) > segment.startedAt).length > 0 ? (overlap ? "PARALLEL OVERLAP OBSERVED" : "ACTUAL EVENT TRACE") : "AWAITING AGENT EVENTS"}</span>
-										</div>
-									</>
-								})()}
-							</section>}
-{activeEntry && activeEntry.overlaps.length > 0 && (
-								<Card className="flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-xs">
-									<span className="text-[11px] font-bold uppercase tracking-wider text-[#81949a]">
-										Cross-Check:
-									</span>
-									{activeEntry.overlaps.map((o, idx) => (
-										<span key={`${o.left}-${idx}`} className="inline-flex items-center gap-1.5">
-											<span className="rounded bg-[#101820] px-2 py-0.5 font-mono text-[11px] text-[#c7d3d6]">
-												{o.left}
-											</span>
-											<Badge variant={o.tone}>
-												{o.relation === "contradicts" ? "⚡ Contradicts" : "✓ In Sync"}
-											</Badge>
-											<span className="rounded bg-[#101820] px-2 py-0.5 font-mono text-[11px] text-[#c7d3d6]">
-												{o.right}
-											</span>
-										</span>
-									))}
-								</Card>
-							)}
-
-							<Card className={cn(
-								"relative overflow-hidden p-4 lg:p-5",
-								theme === "light"
-									? "!shadow-[0_16px_42px_-10px_rgba(15,23,42,0.16),0_4px_12px_-2px_rgba(15,23,42,0.08)]"
-									: "!shadow-[0_18px_48px_-12px_rgba(0,0,0,0.68),0_4px_12px_-2px_rgba(0,0,0,0.4)]",
-							)}>
-								{!activeEntry ? (
-									<>
-										<div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-36 overflow-hidden">
-											<div className={cn(
-												"absolute -bottom-14 left-[8%] h-28 w-60 animate-pulse rounded-full blur-3xl",
-												theme === "light" ? "bg-sky-400/45" : "bg-sky-500/25",
-											)} />
-											<div className={cn(
-												"absolute -bottom-16 left-[38%] h-32 w-64 animate-pulse rounded-full blur-3xl [animation-delay:700ms]",
-												theme === "light" ? "bg-rose-400/35" : "bg-rose-500/20",
-											)} />
-											<div className={cn(
-												"absolute -bottom-14 right-[8%] h-28 w-60 animate-pulse rounded-full blur-3xl [animation-delay:1400ms]",
-												theme === "light" ? "bg-violet-400/45" : "bg-violet-500/25",
-											)} />
-											<div className={cn(
-												"absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r",
-												theme === "light"
-													? "from-sky-500/60 via-fuchsia-500/60 to-emerald-500/60"
-													: "from-sky-400/30 via-fuchsia-400/40 to-emerald-400/30",
-											)} />
-										</div>
-										<div className="relative z-10 mx-auto flex min-h-[270px] max-w-2xl flex-col justify-center py-7">
-											<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-												<div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#75e4c7]">
-													<span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-													{provider?.mode === "live" ? "Operations workspace · LLM Live" : "Operations workspace · ready"}
-												</div>
-												{provider?.mode === "live" ? (
-													<div className={cn(
-														"inline-flex items-center gap-2 rounded-lg border px-3 py-1 font-mono text-[11px]",
-														theme === "light"
-															? "border-emerald-300 bg-emerald-50 text-emerald-800"
-															: "border-[#225b51] bg-[#081312]/90 text-[#62e1c3]"
-													)}>
-														<span className={cn("h-2 w-2 animate-ping rounded-full opacity-75", theme === "light" ? "bg-emerald-600" : "bg-[#62e1c3]")} />
-														<span>&gt; Waiting for Data</span>
-														<span className="inline-flex gap-0.5">
-															<span className="animate-bounce [animation-delay:0ms]">.</span>
-															<span className="animate-bounce [animation-delay:150ms]">.</span>
-															<span className="animate-bounce [animation-delay:300ms]">.</span>
-														</span>
-													</div>
-												) : (
-													<div className={cn(
-														"inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px]",
-														theme === "light"
-															? "border-amber-300 bg-amber-50 text-amber-800"
-															: "border-amber-800/60 bg-amber-950/30 text-amber-300"
-													)}>
-														<span>&gt; Waiting for LLM Key...</span>
-													</div>
-												)}
-											</div>
-											<h2 className="max-w-xl text-2xl font-semibold tracking-tight text-[#e3edef] sm:text-[28px]">Review a settlement with the agent team.</h2>
-											<p className="mt-2 max-w-xl text-sm leading-6 text-[#a4b4b8]">
-												{provider?.mode === "live"
-													? `Listening for uploads, drag-and-drop files, webhooks, emails, and hot-folder drops on ${provider.modelDisplayName || provider.modelName}.`
-													: "Follow each specialist as it checks invoice terms, FX, wire fees, and exceptions. Tool results and the final cent reconciliation appear here as the run progresses."}
-											</p>
-											<div className="mt-5 flex flex-wrap items-center gap-2">
-												<Button variant="emerald" className="h-9 px-3.5" onClick={() => quickFileInputRef.current?.click()}>
-													<FileUp className="h-3.5 w-3.5" />
-													Upload source
-												</Button>
-												{provider?.mode !== "live" && (
-													<Button variant="outline" className="h-9 px-3.5" onClick={() => setView("settings")}>
-														Configure LLM Key
-													</Button>
-												)}
-												{provider?.mode === "live" && (
-													<span className="rounded-lg border border-[#1c2a33] bg-[#080d12]/80 px-3 py-1.5 font-mono text-[11px] text-[#81949a]">
-														Active: <strong className="text-[#e3edef]">{provider.modelDisplayName || provider.modelName}</strong>
-													</span>
-												)}
-											</div>
-											<div className="mt-7 grid grid-cols-1 gap-2 border-t border-[#1c2a33] pt-4 text-[11px] text-[#81949a] sm:grid-cols-3">
-												<div><span className="block font-semibold text-[#c7d3d6]">01 · Investigate</span>Terms, FX, and wire specialists</div>
-												<div><span className="block font-semibold text-[#c7d3d6]">02 · Verify</span>Integer-unit balance checks</div>
-												<div><span className="block font-semibold text-[#c7d3d6]">03 · Review</span>Human gate on risky cases</div>
-											</div>
-										</div>
-									</>
-								) : visibleAgents.length === 0 ? (
-									<div className="flex min-h-[200px] flex-col items-center justify-center gap-2 py-8 text-center">
-										<div className="text-sm font-bold text-[#e3edef]">
-											{activeEntry.caseId} · {activeEntry.title}
-										</div>
-										<p className="max-w-md text-xs text-[#81949a]">
-											Case is registered in the workspace. Agent steps will appear here as specialists execute, or re-parse from Raw Data Vault if a previous run was interrupted before an LLM key was configured.
-										</p>
-									</div>
-								) : (
-									<AgentTraceTree
-										entry={activeEntry}
-										visibleAgents={visibleAgents}
-										timelineNow={timelineNow}
-										agentLabels={Object.fromEntries(AGENT_LANES.map((l) => [l.name, l.label]))}
-									/>
-								)}
-							</Card>
-
-							{/* HUMAN-IN-THE-LOOP MOZAIK BREAKPOINT CARD */}
-							{activeEntry?.pending && (
-								<Card className="border-amber-400 border-l-[5px] border-l-amber-600 p-4">
-									<div className="mb-2 flex items-center justify-between gap-2">
-										<div className="flex items-center gap-2 text-sm font-bold text-[#e3edef]">
-											<PauseCircle className="h-4 w-4 text-amber-600" />
-											Mozaik Breakpoint Paused · Human Approval Required
-										</div>
-										<Badge variant="warn">{activeEntry.pending.riskLabel}</Badge>
-									</div>
-
-									<p className="mb-2.5 text-sm font-semibold text-[#c7d3d6]">
-										&ldquo;{activeEntry.pending.question}&rdquo;
-									</p>
-									{reviewActionError && (
-										<p role="alert" className="mb-3 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-											{reviewActionError}
-										</p>
-									)}
-									<div className="mb-3 rounded-md border border-[#1c2a33] bg-[#080d12] px-3 py-2 font-mono text-[11.5px] text-[#c7d3d6]">
-										{activeEntry.pending.proofLine}
-									</div>
-
-									<div className="flex flex-wrap items-center gap-2">
-										<Button
-											variant="emerald"
-							onClick={() => void resolveBreakpoint(activeEntry.pending!.caseId, "approve", undefined, activeEntry.pending!.approvalId)}
-										>
-											<Check className="h-3.5 w-3.5" />
-											Approve Claim [Ctrl+↵]
-										</Button>
-										<Button variant="outline" onClick={() => setShowSteerBox((s) => !s)}>
-											<X className="h-3.5 w-3.5" />
-											Reject &amp; Steer [Esc]
-										</Button>
-										<Button
-											variant="destructive"
-							onClick={() => void resolveBreakpoint(activeEntry.pending!.caseId, "stop", undefined, activeEntry.pending!.approvalId)}
-										>
-											<Square className="h-3 w-3" />
-											Stop Case
-										</Button>
-									</div>
-
-									{showSteerBox && (
-										<div className="mt-3 flex flex-wrap gap-2">
-											<input
-												type="text"
-												autoFocus
-												value={steerReason}
-												onChange={(e) => setSteerReason(e.target.value)}
-												placeholder="Type instruction for AuditorAgent (e.g. Client agreed to split fee; treat as SHA)"
-												className="h-9 min-w-[240px] flex-1 rounded-md border border-[#32454d] bg-[#0d141b] px-3 text-xs text-[#e3edef] focus:border-emerald-600 focus:outline-none"
-											/>
-											<Button
-												onClick={() =>
-													void resolveBreakpoint(
-														activeEntry.pending!.caseId,
-														"reject",
-														steerReason.trim() || "Treat as approved SHA fee.",
-									activeEntry.pending!.approvalId,
-													)
-												}
-											>
-												Send Override
-											</Button>
-										</div>
-									)}
-								</Card>
-							)}
-						</div>
+						<LiveRunConsole
+							entry={activeEntry}
+							cases={casesMap}
+							caseOrder={caseOrder}
+							activeCaseId={activeCaseId}
+							onSelectCase={setActiveCaseId}
+							sseConnected={sseConnected}
+							expandedTools={expandedTools}
+							onExpandedToolsChange={setExpandedTools}
+							onResolveBreakpoint={resolveBreakpoint}
+							reviewActionError={reviewActionError}
+							onOpenInspector={(caseId: string) => {
+								setModalTab("technical")
+								setModalCaseId(caseId)
+							}}
+							onOpenDispute={(caseId: string) => {
+								setModalTab("letter")
+								setModalCaseId(caseId)
+							}}
+							onUploadRequest={() => quickFileInputRef.current?.click()}
+							onConfigureProvider={() => {
+								setSettingsSection("providers")
+								setView("settings")
+							}}
+							onRunCase={(caseId: string) => void handleRunCase(caseId)}
+							runPending={runPending}
+							runError={runError}
+							providerReady={provider.mode === "live"}
+							providerLabel={`${provider.label} · ${provider.modelName}`}
+							queueStats={queueStats}
+							showTrace={false}
+							showCaseRail={false}
+						/>
 					)}
-
 					{view === "inbound" && (
 						<InboundSourcesView
 							onIngested={() => setView("stream")}
@@ -1530,6 +1269,28 @@ export function CorridorWorkspace() {
 							initialSection={settingsSection}
 							localUser={localUser}
 							onUserUpdated={(updated) => setLocalUser(updated)}
+							onDataChanged={async (action, deletedIds) => {
+								if (action === "full_reset") {
+									setCasesMap({})
+									setCaseOrder([])
+									setActiveCaseId(null)
+									setVerdicts([])
+									setLedgerEvents([])
+									setQueueStats({ waiting: 0, active: 0, done: 0, failed: 0 })
+								} else if (deletedIds && deletedIds.length > 0) {
+									const removed = new Set(deletedIds)
+									setCasesMap((prev) => {
+										const next = { ...prev }
+										for (const id of removed) delete next[id]
+										return next
+									})
+									setCaseOrder((prev) => prev.filter((id) => !removed.has(id)))
+									setActiveCaseId((prev) => (prev && removed.has(prev) ? null : prev))
+									await refreshHistory()
+								} else {
+									await refreshHistory()
+								}
+							}}
 							theme={theme}
 						/>
 					)}
@@ -1541,6 +1302,30 @@ export function CorridorWorkspace() {
 						onHeightChange={setTerminalHeight}
 						onClose={() => setTerminalOpen((value) => !value)}
 						onGateChange={setBreakpointMode}
+						activeTab={bottomTab}
+						onTabChange={setBottomTab}
+						traceCount={activeEntry?.events.length ?? 0}
+						traceContent={
+							<RunTracePanel
+								entry={activeEntry}
+								expandedTools={expandedTools}
+								onExpandedToolsChange={setExpandedTools}
+							/>
+						}
+						queueCount={caseOrder.length}
+						queueContent={
+							<CaseQueuePanel
+								cases={casesMap}
+								caseOrder={caseOrder}
+								activeCaseId={activeCaseId}
+								onSelectCase={(cid) => {
+									setActiveCaseId(cid)
+									setView("stream")
+								}}
+								onUploadRequest={() => quickFileInputRef.current?.click()}
+								queueStats={queueStats}
+							/>
+						}
 					/>
 				</main>
 

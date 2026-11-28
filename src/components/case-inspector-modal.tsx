@@ -122,7 +122,69 @@ export function CaseInspectorModal({
 		}
 	}, [activeTab, caseId, previewFormat])
 
-	if (!entry?.verdict) return null
+	if (!entry) return null
+	if (!entry.verdict) {
+		const errorText = entry.events.find((e) => e.kind === "error")?.text
+		return (
+			<div
+				className="fixed inset-0 z-50 flex items-center justify-center bg-[#121c24]/40 p-4 backdrop-blur-[1px]"
+				onClick={(e) => {
+					if (e.target === e.currentTarget) onClose()
+				}}
+			>
+				<div
+					role="dialog"
+					aria-modal="true"
+					className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[#32454d] bg-[#0d141b] shadow-2xl"
+				>
+					<div className="flex items-center justify-between gap-3 border-b border-[#1c2a33] px-5 py-3.5">
+						<div className="flex flex-wrap items-center gap-2.5">
+							<h2 className="text-base font-extrabold tracking-tight text-[#e3edef]">
+								{entry.caseId} · {entry.title || "Case File"}
+							</h2>
+							<Badge variant={errorText ? "bad" : entry.pending ? "warn" : "neutral"}>
+								{errorText ? "Error" : entry.pending ? "Paused at Breakpoint" : "Awaiting Verdict"}
+							</Badge>
+						</div>
+						<Button variant="outline" size="sm" onClick={onClose}>
+							<X className="h-3.5 w-3.5" />
+							Esc
+						</Button>
+					</div>
+					<div className="space-y-3 overflow-y-auto p-5 text-xs text-[#c7d3d6]">
+						<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+							<Card className="p-3">
+								<div className="text-[10px] font-bold uppercase tracking-wider text-[#81949a]">Channel</div>
+								<div className="mt-1 font-semibold text-[#e3edef]">{entry.channelLabel || "Uploaded Source"}</div>
+							</Card>
+							<Card className="p-3">
+								<div className="text-[10px] font-bold uppercase tracking-wider text-[#81949a]">Corridor</div>
+								<div className="mt-1 font-mono font-semibold text-[#e3edef]">{entry.corridor || "Pending"}</div>
+							</Card>
+							<Card className="p-3">
+								<div className="text-[10px] font-bold uppercase tracking-wider text-[#81949a]">Trace Signals</div>
+								<div className="mt-1 font-mono font-semibold text-[#62e1c3]">{entry.events.length} events</div>
+							</Card>
+						</div>
+						{errorText && (
+							<div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-rose-300">
+								{errorText}
+							</div>
+						)}
+						{entry.pending && (
+							<div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-amber-300">
+								<div className="font-bold">Breakpoint Paused · {entry.pending.riskLabel}</div>
+								<div className="mt-1">{entry.pending.question}</div>
+							</div>
+						)}
+						<Card className="p-4 text-[#81949a]">
+							Full ledger, technical JSON, PDF/CSV/TXT file previews, and draft dispute letters will populate here once the audit verdict completes. Use the <strong className="text-[#e3edef]">Trace</strong> tab at the bottom to inspect live specialist signals in the meantime.
+						</Card>
+					</div>
+				</div>
+			</div>
+		)
+	}
 	const v = entry.verdict
 	const ccy = v.numbers.settledCurrency
 	const tech = entry.technical as { fx?: { rateRecord?: { ecbRateDate?: string } } } | null
