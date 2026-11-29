@@ -8,9 +8,10 @@ import { BUILD_PROVENANCE, formatBuildLabel } from "@/core/build-info"
 interface LoginShellProps {
 	cognitoMode: boolean
 	error?: string
+	next: string
 }
 
-export function LoginShell({ cognitoMode, error }: LoginShellProps) {
+export function LoginShell({ cognitoMode, error, next }: LoginShellProps) {
 	const [theme, setTheme] = useState<"dark" | "light">("dark")
 
 	useEffect(() => {
@@ -237,14 +238,14 @@ export function LoginShell({ cognitoMode, error }: LoginShellProps) {
 							</p>
 							<a
 								className="flex h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-								href="/api/auth/login"
+								href={`/api/auth/login?next=${encodeURIComponent(next)}`}
 							>
 								<span>Continue with organization sign-in</span>
 								<ArrowRight className="h-4 w-4" />
 							</a>
 						</div>
 					) : (
-						<LocalLoginForm theme={theme} />
+						<LocalLoginForm theme={theme} next={next} />
 					)}
 				</div>
 			</section>

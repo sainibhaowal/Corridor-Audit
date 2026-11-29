@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Activity, ChevronDown, ChevronUp, CircleHelp, Layers, TerminalSquare, Trash2, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { MarkdownContent } from "@/components/markdown-content"
 
 export interface RuntimeConsoleEvent {
 	id: string
@@ -14,7 +15,16 @@ export interface RuntimeConsoleEvent {
 	caseId: string
 }
 
-type ConsoleLine = { id: string; tone: "input" | "output" | "runtime" | "error"; text: string; time: string }
+type ConsoleLine = {
+	id: string
+	tone: "input" | "output" | "runtime" | "error"
+	text: string
+	time: string
+	caseId?: string
+	agentName?: string
+	toolName?: string
+	eventKind?: string
+}
 
 interface WorkbenchTerminalProps {
 	open: boolean
@@ -75,7 +85,11 @@ export function WorkbenchTerminal({
 				id: event.id,
 				tone: "runtime" as const,
 				time: stamp(new Date(event.timestamp)),
-				text: [event.caseId, event.agentName, event.toolName, event.text || event.kind.replaceAll(".", " ")].filter(Boolean).join("  ·  "),
+				text: event.text || "",
+				caseId: event.caseId,
+				agentName: event.agentName,
+				toolName: event.toolName,
+				eventKind: event.kind.replaceAll(".", " "),
 			})),
 		].slice(-250))
 	}, [events])
@@ -236,7 +250,7 @@ export function WorkbenchTerminal({
 							? "Run trace · live agent signals"
 							: activeTab === "queue"
 								? "Case queue · ingested & active runs"
-								: "Mozaik runtime · local app console"}
+								: "Terminal · app commands"}
 					</span>
 				</div>
 				<div className="flex items-center gap-1">
@@ -251,7 +265,7 @@ export function WorkbenchTerminal({
 				</div>
 			</header>
 			{open && activeTab === "trace" && (
-				<div className="min-h-0 flex-1 overflow-y-auto">
+				<div className="min-h-0 flex-1 overflow-hidden p-2">
 					{traceContent}
 				</div>
 			)}
@@ -262,12 +276,25 @@ export function WorkbenchTerminal({
 			)}
 			{open && activeTab === "terminal" && (
 				<>
-					<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-5" onClick={() => inputRef.current?.focus()}>
-						{lines.map((line) => (
-							<div key={line.id} className={cn("grid grid-cols-[58px_minmax(0,1fr)] gap-2 whitespace-pre-wrap break-words", line.tone === "input" ? "text-emerald-300" : line.tone === "error" ? "text-rose-300" : line.tone === "runtime" ? "text-sky-200" : "text-[#bccacd]")}>
-								<span className="select-none text-[#a4b4b8]">{line.time}</span><span>{line.text}</span>
-							</div>
-						))}
+				<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-5" onClick={() => inputRef.current?.focus()}>
+					{lines.map((line) => (
+						<div key={line.id} className={cn("grid grid-cols-[58px_minmax(0,1fr)] gap-2", line.tone === "input" ? "text-emerald-300" : line.tone === "error" ? "text-rose-300" : line.tone === "runtime" ? "text-sky-200" : "text-[#bccacd]")}>
+							<span className={cn("select-none pt-0.5", line.tone === "runtime" ? "text-[#6f9fb5]" : "text-[#82949b]")}>{line.time}</span>
+							{line.tone === "runtime" ? (
+								<div className="min-w-0 font-sans text-[12px] leading-5">
+									<div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+										{line.caseId && <span className="font-mono text-[11px] font-semibold text-[#69d7ba]">{line.caseId}</span>}
+										{line.agentName && <span className="font-medium text-[#76bce8]">{line.agentName}</span>}
+										{line.toolName && <span className="font-mono text-[11px] text-[#b99af2]">{line.toolName}</span>}
+										{line.eventKind && <span className="text-[#d1a866]">{line.eventKind}</span>}
+									</div>
+										{line.text && <MarkdownContent markdown={line.text} variant="terminal" className="mt-0.5 min-w-0 text-[12px] leading-5 text-[#c7d3d6]" />}
+								</div>
+							) : (
+								<span className="whitespace-pre-wrap break-words">{line.text}</span>
+							)}
+						</div>
+					))}
 						{busy && <div className="text-amber-300">Processing app command…</div>}
 					</div>
 					<form className="flex h-9 shrink-0 items-center gap-2 border-t border-[#1c2a33] px-3 font-mono text-[11px]" onSubmit={(event) => { event.preventDefault(); void submit(command) }}>

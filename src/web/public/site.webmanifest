@@ -1,0 +1,34 @@
+{
+  "name": "CorridorAudit",
+  "short_name": "CorridorAudit",
+  "description": "Intelligence Is All You Need for Cross-Border Settlement Forensics",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080d12",
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ],
+  "categories": ["finance", "business", "productivity"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Start Audit",
+      "short_name": "Audit",
+      "description": "Start a new settlement audit",
+      "url": "/login?next=%2Fworkspace%2Flive-agent-stream",
+      "icons": [{ "src": "/favicon.svg", "sizes": "192x192" }]
+    }
+  ]
+}

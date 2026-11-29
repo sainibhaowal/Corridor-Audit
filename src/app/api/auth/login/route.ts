@@ -6,7 +6,7 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 export async function GET(request: Request) {
-	if (!authEnabled()) return NextResponse.redirect(new URL("/", request.url))
+	if (!authEnabled()) return NextResponse.redirect(new URL("/workspace/live-agent-stream", request.url))
 	try {
 		const config = cognitoSettings()
 		const state = randomBytes(32).toString("base64url")
@@ -24,8 +24,8 @@ export async function GET(request: Request) {
 		url.searchParams.set("code_challenge_method", "S256")
 		const response = NextResponse.redirect(url)
 		const secure = process.env.NODE_ENV === "production"
-		const next = new URL(request.url).searchParams.get("next") || "/"
-		const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/"
+		const next = new URL(request.url).searchParams.get("next") || "/workspace/live-agent-stream"
+		const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/workspace/live-agent-stream"
 		for (const [name, value] of [["ca_oauth_state", state], ["ca_oauth_nonce", nonce], ["ca_pkce_verifier", verifier], ["ca_login_next", safeNext]]) {
 			response.cookies.set(name, value, { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 600 })
 		}

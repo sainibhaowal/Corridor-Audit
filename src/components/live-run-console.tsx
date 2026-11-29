@@ -20,6 +20,7 @@ import {
 	Play,
 	Radar,
 	RefreshCw,
+	Search,
 	Scale,
 	ShieldCheck,
 	Square,
@@ -30,6 +31,7 @@ import {
 import {
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 	type ComponentType,
 	type Dispatch,
@@ -37,6 +39,7 @@ import {
 	type SetStateAction,
 } from "react"
 import type { PendingBreakpointDecision } from "@/core/types"
+import { MarkdownContent } from "@/components/markdown-content"
 import type { CaseStreamEntry, QueueStats } from "./corridor-types"
 import { verdictStatusLabel } from "./corridor-types"
 import {
@@ -946,10 +949,6 @@ function VerdictPanel({
 	if (!verdict) return null
 	const tone = verdictTone(verdict.status)
 	const numbers = verdict.numbers
-	const summaryItems = verdict.plainEnglishSummary
-		.split(/(?<=[.!?])\s+(?=[A-Z0-9])/)
-		.map((item) => item.trim())
-		.filter(Boolean)
 	return (
 		<section className={`relative overflow-hidden rounded-xl border p-4 md:p-5 ${TONE[tone].panel}`}>
 			<div className="flex flex-wrap items-start justify-between gap-2">
@@ -980,14 +979,7 @@ function VerdictPanel({
 			</div>
 			<div className="mt-4 border-t border-[var(--console-line)] pt-3.5">
 				<div className="console-label mb-2">Audit summary</div>
-				<ul className="space-y-2.5">
-					{summaryItems.map((item, index) => (
-						<li key={`${index}-${item}`} className="flex items-start gap-2.5 text-[12px] leading-[1.65] text-[var(--console-ink)] md:text-[12.5px]">
-							<span aria-hidden="true" className={`mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full ${TONE[tone].dot}`} />
-							<span className="min-w-0">{item}</span>
-						</li>
-					))}
-				</ul>
+				<MarkdownContent markdown={verdict.plainEnglishSummary} className="text-[12px] leading-[1.65] text-[var(--console-ink)] md:text-[12.5px]" />
 			</div>
 			<div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
 				{[
@@ -1118,9 +1110,10 @@ function TimelineRow({
 							{formatClockTime(item.at)}
 						</span>
 					</div>
-					<p className={`mt-0.5 whitespace-pre-wrap break-words text-[10.5px] leading-snug text-[var(--console-muted)] ${long && !messageExpanded ? "line-clamp-3" : ""}`}>
-						{item.text}
-					</p>
+					<MarkdownContent
+						markdown={item.text}
+						className={`mt-0.5 text-[10.5px] leading-snug text-[var(--console-muted)] ${long && !messageExpanded ? "max-h-[4.5em] overflow-hidden" : ""}`}
+					/>
 					{long ? (
 						<button
 							type="button"
@@ -1157,13 +1150,18 @@ function TimelineRow({
 						</div>
 						<p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-[var(--console-muted)]">{item.summary}</p>
 					</div>
-					<ChevronDown className={`mt-0.5 h-3 w-3 shrink-0 text-[var(--console-faint)] transition-transform ${expanded ? "rotate-180" : ""}`} />
+					<ChevronDown className={`mt-0.5 h-3 w-3 shrink-0 text-[var(--console-faint)] transition-transform duration-300 ease-in-out motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
 				</button>
-				{expanded ? (
-					<div className="px-1.5 pb-1.5">
+				<div
+					aria-hidden={!expanded}
+					className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+				>
+					<div className="min-h-0 overflow-hidden">
+						<div className="px-1.5 pb-1.5">
 						<EvidenceDrawer argsJson={item.argsJson} resultJson={item.resultJson} />
+						</div>
 					</div>
-				) : null}
+				</div>
 			</div>
 		</div>
 	)
@@ -1176,6 +1174,8 @@ function StreamPanel({
 	onAgentFilterChange,
 	expandedTools,
 	onExpandedToolsChange,
+	traceCases,
+	onTraceCaseChange,
 }: {
 	entry: CaseStreamEntry
 	timeline: TimelineItem[]
@@ -1183,8 +1183,16 @@ function StreamPanel({
 	onAgentFilterChange: (filter: AgentFilter) => void
 	expandedTools: Record<string, boolean>
 	onExpandedToolsChange: Dispatch<SetStateAction<Record<string, boolean>>>
+	traceCases?: CaseStreamEntry[]
+	onTraceCaseChange?: (caseId: string) => void
 }) {
 	const visible = timeline.filter((item) => item.kind === "phase" || agentFilter === "all" || item.agent === agentFilter)
+	const filterBarRef = useRef<HTMLDivElement>(null)
+	const casePickerRef = useRef<HTMLDivElement>(null)
+	const filterButtonRefs = useRef(new Map<AgentFilter, HTMLButtonElement>())
+	const [filterIndicator, setFilterIndicator] = useState({ left: 0, top: 0, width: 0, height: 0 })
+	const [casePickerOpen, setCasePickerOpen] = useState(false)
+	const [caseSearch, setCaseSearch] = useState("")
 	const toolIds = timeline.flatMap((item) => (item.kind === "tool" ? [item.callId] : []))
 	const allExpanded = toolIds.length > 0 && toolIds.every((id) => expandedTools[id])
 	const counts = useMemo(() => {
@@ -1203,6 +1211,39 @@ function StreamPanel({
 		}
 		return result
 	}, [timeline])
+	useEffect(() => {
+		const bar = filterBarRef.current
+		if (!bar) return
+		const updateIndicator = () => {
+			const button = filterButtonRefs.current.get(agentFilter)
+			if (!button) return
+			setFilterIndicator({ left: button.offsetLeft, top: button.offsetTop, width: button.offsetWidth, height: button.offsetHeight })
+		}
+		updateIndicator()
+		const observer = new ResizeObserver(updateIndicator)
+		observer.observe(bar)
+		for (const button of filterButtonRefs.current.values()) observer.observe(button)
+		return () => observer.disconnect()
+	}, [agentFilter])
+	useEffect(() => {
+		if (!casePickerOpen) return
+		const onPointerDown = (event: PointerEvent) => {
+			if (event.target instanceof Node && !casePickerRef.current?.contains(event.target)) setCasePickerOpen(false)
+		}
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setCasePickerOpen(false)
+		}
+		document.addEventListener("pointerdown", onPointerDown)
+		document.addEventListener("keydown", onKeyDown)
+		return () => {
+			document.removeEventListener("pointerdown", onPointerDown)
+			document.removeEventListener("keydown", onKeyDown)
+		}
+	}, [casePickerOpen])
+	const matchingTraceCases = (traceCases ?? []).filter((item) =>
+		`${item.caseId} ${item.title}`.toLowerCase().includes(caseSearch.trim().toLowerCase()),
+	)
+	const selectedTraceCase = traceCases?.find((item) => item.caseId === entry.caseId)
 
 	const toggleAll = () => {
 		if (allExpanded) {
@@ -1215,45 +1256,121 @@ function StreamPanel({
 	}
 
 	return (
-		<section className="console-panel overflow-hidden rounded-xl">
-			<div className="flex flex-wrap items-center gap-2 border-b border-[var(--console-line)] px-3 py-2">
+		<section className="console-panel flex h-full min-h-0 flex-col overflow-hidden rounded-xl">
+			<div className="relative flex flex-wrap items-center gap-2 border-b border-[var(--console-line)] px-3 py-2">
 				<div className="flex items-center gap-2">
 					<Activity className="h-3.5 w-3.5 text-[var(--console-accent)]" />
 					<span className="console-label">Run trace</span>
 					<span className="font-mono text-[9.5px] text-[var(--console-faint)]">{counts.all} signals</span>
 				</div>
 				<div className="ml-auto flex items-center gap-1.5">
+					{traceCases && traceCases.length > 1 && onTraceCaseChange && (
+						<div ref={casePickerRef} className="relative min-w-0">
+							<button
+								type="button"
+								aria-label={`Choose trace case. Current case: ${entry.caseId}`}
+								aria-haspopup="listbox"
+								aria-expanded={casePickerOpen}
+								onClick={() => setCasePickerOpen((open) => !open)}
+								title={`${selectedTraceCase?.title ?? entry.caseId} · ${entry.caseId}`}
+								className="inline-flex h-8 w-[min(220px,38vw)] items-center gap-2 rounded-lg border border-[var(--console-line)] bg-[var(--console-inset)] px-2.5 text-left text-[10px] font-semibold text-[var(--console-ink)] shadow-sm transition-[border-color,background-color,box-shadow] duration-150 hover:border-[var(--console-line-strong)] hover:bg-[var(--console-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--console-accent-line)]"
+							>
+								<span className="min-w-0 flex-1 truncate">{selectedTraceCase?.title ?? entry.caseId}</span>
+								<ChevronDown className={`h-3.5 w-3.5 shrink-0 text-[var(--console-faint)] transition-transform duration-150 ${casePickerOpen ? "rotate-180" : ""}`} />
+							</button>
+							{casePickerOpen && (
+								<div className="absolute right-0 top-[calc(100%+7px)] z-50 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[var(--console-line-strong)] bg-[var(--console-panel)] shadow-[0_14px_36px_rgba(0,0,0,0.28)] ring-1 ring-black/5">
+									<div className="border-b border-[var(--console-line)] p-2.5">
+										<div className="mb-2 flex items-center justify-between px-0.5">
+											<span className="console-label">Choose trace case</span>
+											<span className="font-mono text-[9px] text-[var(--console-faint)]">{traceCases.length} saved</span>
+										</div>
+										<div className="flex h-8 items-center gap-2 rounded-md border border-[var(--console-line)] bg-[var(--console-inset)] px-2.5 focus-within:border-[var(--console-accent-line)]">
+											<Search className="h-3.5 w-3.5 shrink-0 text-[var(--console-faint)]" />
+											<input
+												autoFocus
+												type="search"
+												value={caseSearch}
+												onChange={(event) => setCaseSearch(event.target.value)}
+												placeholder="Search case ID or title"
+												aria-label="Search trace cases"
+												className="min-w-0 flex-1 bg-transparent text-[10px] text-[var(--console-ink)] outline-none placeholder:text-[var(--console-faint)]"
+											/>
+										</div>
+									</div>
+									<div role="listbox" aria-label="Saved trace cases" className="max-h-[min(52vh,18rem)] overflow-y-auto p-1.5">
+										{matchingTraceCases.length > 0 ? matchingTraceCases.map((item) => {
+											const selected = item.caseId === entry.caseId
+											return (
+												<button
+													key={item.caseId}
+													type="button"
+													role="option"
+													aria-selected={selected}
+													onClick={() => {
+														onTraceCaseChange(item.caseId)
+														setCasePickerOpen(false)
+														setCaseSearch("")
+													}}
+													className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--console-accent-line)] ${selected ? "bg-[var(--console-accent-soft)]" : "hover:bg-[var(--console-inset)]"}`}
+												>
+													<span className={`h-1.5 w-1.5 shrink-0 rounded-full ${selected ? "bg-[var(--console-accent)]" : "bg-[var(--console-line-strong)]"}`} />
+													<span className="min-w-0 flex-1">
+														<span className={`block truncate text-[10px] font-semibold ${selected ? "text-[var(--console-accent)]" : "text-[var(--console-ink)]"}`}>{item.title || item.caseId}</span>
+														<span className="mt-0.5 block truncate font-mono text-[9px] text-[var(--console-faint)]">{item.caseId}</span>
+													</span>
+													{item.caseId === traceCases[0]?.caseId && <span className="shrink-0 rounded-md border border-[var(--console-line)] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-[var(--console-faint)]">Latest</span>}
+													{selected && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--console-accent)]" />}
+												</button>
+											)
+										}) : (
+											<div className="px-3 py-5 text-center text-[10px] text-[var(--console-faint)]">No cases match that search.</div>
+										)}
+									</div>
+								</div>
+							)}
+						</div>
+					)}
 					<ConsoleButton variant="ghost" onClick={toggleAll} title={allExpanded ? "Collapse every tool payload" : "Expand every tool payload"}>
 						{allExpanded ? "Collapse payloads" : "Expand payloads"}
 					</ConsoleButton>
 				</div>
 			</div>
 
-			<div className="flex flex-wrap gap-1 border-b border-[var(--console-line)] px-2.5 py-1.5">
-				{(["all", ...AGENT_ORDER] as AgentFilter[]).map((filter) => {
-					const active = agentFilter === filter
-					const label = filter === "all" ? "All" : AGENT_META[filter].short
-					const count = counts[filter]
-					return (
-						<button
-							key={filter}
-							type="button"
-							onClick={() => onAgentFilterChange(filter)}
-							aria-pressed={active}
-							className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] transition-colors ${
-								active
-									? "border-[var(--console-accent-line)] bg-[var(--console-accent-soft)] text-[var(--console-accent)]"
-									: "border-[var(--console-line)] text-[var(--console-faint)] hover:text-[var(--console-muted)]"
-							}`}
-						>
-							{label}
-							<span className="font-mono text-[8.5px] opacity-70">{count}</span>
-						</button>
-					)
-				})}
+			<div className="border-b border-[var(--console-line)] px-2.5 py-1.5">
+				<div ref={filterBarRef} role="group" aria-label="Filter run trace by agent" className="relative flex flex-wrap gap-1 rounded-lg border border-[var(--console-line)] bg-[var(--console-inset)] p-1">
+					<div
+						aria-hidden="true"
+						className="pointer-events-none absolute left-0 top-0 z-0 rounded-md border border-[var(--console-accent-line)] bg-[var(--console-accent-soft)] shadow-[0_1px_4px_var(--console-accent-line)] transition-[transform,width,height] duration-300 ease-out"
+						style={{ width: filterIndicator.width, height: filterIndicator.height, transform: `translate(${filterIndicator.left}px, ${filterIndicator.top}px)`, opacity: filterIndicator.width ? 1 : 0 }}
+					/>
+					{(["all", ...AGENT_ORDER] as AgentFilter[]).map((filter) => {
+						const active = agentFilter === filter
+						const label = filter === "all" ? "All" : AGENT_META[filter].short
+						const count = counts[filter]
+						return (
+							<button
+								key={filter}
+								ref={(node) => {
+									if (node) filterButtonRefs.current.set(filter, node)
+									else filterButtonRefs.current.delete(filter)
+								}}
+								type="button"
+								onClick={() => onAgentFilterChange(filter)}
+								aria-pressed={active}
+								className={`relative z-10 inline-flex items-center gap-1 rounded-md border border-transparent px-2 py-1 text-[9px] font-bold uppercase tracking-[0.06em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--console-accent-line)] ${
+									active ? "text-[var(--console-accent)]" : "text-[var(--console-faint)] hover:text-[var(--console-muted)]"
+								}`}
+							>
+								{label}
+								<span className="font-mono text-[8.5px] opacity-75">{count}</span>
+							</button>
+						)
+					})}
+				</div>
 			</div>
 
-			<div className="max-h-[520px] overflow-y-auto px-2 py-1.5">
+			<div className="min-h-0 flex-1 overflow-y-auto px-2 py-1.5">
 				{visible.length === 0 ? (
 					<div className="console-inset flex items-center gap-2 rounded-lg px-3 py-4 text-[10.5px] text-[var(--console-faint)]">
 						<Clock className="h-3.5 w-3.5" />
@@ -1575,10 +1692,14 @@ export function CaseQueuePanel({
 
 export function RunTracePanel({
 	entry,
+	traceCases,
+	onTraceCaseChange,
 	expandedTools,
 	onExpandedToolsChange,
 }: {
 	entry: CaseStreamEntry | null
+	traceCases: CaseStreamEntry[]
+	onTraceCaseChange: (caseId: string) => void
 	expandedTools: Record<string, boolean>
 	onExpandedToolsChange: Dispatch<SetStateAction<Record<string, boolean>>>
 }) {
@@ -1599,7 +1720,7 @@ export function RunTracePanel({
 	}
 
 	return (
-		<div className="console-shell p-2">
+		<div className="console-shell h-full min-h-0 p-2">
 			<StreamPanel
 				entry={entry}
 				timeline={timeline}
@@ -1607,6 +1728,8 @@ export function RunTracePanel({
 				onAgentFilterChange={setAgentFilter}
 				expandedTools={expandedTools}
 				onExpandedToolsChange={onExpandedToolsChange}
+				traceCases={traceCases}
+				onTraceCaseChange={onTraceCaseChange}
 			/>
 		</div>
 	)

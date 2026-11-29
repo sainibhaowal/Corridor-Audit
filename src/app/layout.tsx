@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 		<html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
 			<head>
 				<Script id="corridor-theme-init" strategy="beforeInteractive">
-					{`try { document.documentElement.dataset.theme = localStorage.getItem("corridor-theme") === "light" ? "light" : "dark" } catch { document.documentElement.dataset.theme = "dark" }`}
+					{`try { const theme = localStorage.getItem("landing-theme") || localStorage.getItem("corridor-theme") || "dark"; document.documentElement.dataset.theme = theme; document.documentElement.classList.toggle("dark", theme === "dark") } catch { document.documentElement.dataset.theme = "dark"; document.documentElement.classList.add("dark") }`}
 				</Script>
 			</head>
 			<body className="font-sans bg-[#080d12] text-[#e3edef]">

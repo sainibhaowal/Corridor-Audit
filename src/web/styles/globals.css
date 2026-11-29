@@ -1,0 +1,188 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    @apply font-sans antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    @apply bg-emerald-500/30 text-emerald-900 dark:text-emerald-100;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-300 dark:bg-slate-600 rounded-full border-2 border-transparent bg-clip-padding;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-400 dark:bg-slate-500;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-950;
+  }
+}
+
+@layer components {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-in {
+    animation: animate-in 0.6s ease-out forwards;
+  }
+
+  @keyframes animate-in {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-emerald-600 via-emerald-500 to-violet-600 bg-clip-text text-transparent;
+  }
+
+  .glass {
+    @apply bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50;
+  }
+}
+
+@layer utilities {
+  .animation-delay-100 { animation-delay: 100ms; }
+  .animation-delay-200 { animation-delay: 200ms; }
+  .animation-delay-300 { animation-delay: 300ms; }
+  .animation-delay-400 { animation-delay: 400ms; }
+  .animation-delay-500 { animation-delay: 500ms; }
+}
+
+/* ---------------------------------------------------------------------------
+   Landing page surface language
+   Mirrors the app token layer so the standalone `src/web` entry renders the
+   same command-deck palette.
+--------------------------------------------------------------------------- */
+.landing-root {
+  --lp-bg: #04080d;
+  --lp-elev: #071018;
+  --lp-panel: rgba(9, 18, 26, 0.74);
+  --lp-solid: #09121a;
+  --lp-inset: #060d13;
+  --lp-ink: #e9f2f4;
+  --lp-soft: #c5d5d9;
+  --lp-muted: #8ba1aa;
+  --lp-faint: #607881;
+  --lp-line: rgba(143, 176, 186, 0.14);
+  --lp-line-strong: rgba(143, 176, 186, 0.28);
+  --lp-hover: rgba(255, 255, 255, 0.035);
+  --lp-hover-line: rgba(255, 255, 255, 0.1);
+  --lp-glow: rgba(94, 234, 212, 0.16);
+  --lp-accent: #5eead4;
+  --lp-accent-soft: rgba(94, 234, 212, 0.09);
+  --lp-accent-line: rgba(94, 234, 212, 0.28);
+  --lp-cyan: #67e8f9;
+  --lp-cyan-soft: rgba(103, 232, 249, 0.09);
+  --lp-cyan-line: rgba(103, 232, 249, 0.26);
+  --lp-violet: #c4b5fd;
+  --lp-violet-soft: rgba(196, 181, 253, 0.09);
+  --lp-violet-line: rgba(196, 181, 253, 0.26);
+  --lp-amber: #fcd34d;
+  --lp-amber-soft: rgba(252, 211, 77, 0.09);
+  --lp-amber-line: rgba(252, 211, 77, 0.26);
+  --lp-rose: #fb7185;
+  --lp-rose-soft: rgba(251, 113, 133, 0.09);
+  --lp-rose-line: rgba(251, 113, 133, 0.26);
+  --lp-grid: rgba(143, 176, 186, 0.055);
+  --lp-shadow: 0 32px 90px -34px rgba(0, 0, 0, 0.9);
+  color-scheme: dark;
+  background-color: var(--lp-bg);
+  color: var(--lp-ink);
+}
+
+html[data-theme="light"] .landing-root {
+  --lp-bg: #f2f7f8;
+  --lp-elev: #ffffff;
+  --lp-panel: rgba(255, 255, 255, 0.84);
+  --lp-solid: #ffffff;
+  --lp-inset: #edf4f6;
+  --lp-ink: #071820;
+  --lp-soft: #213b44;
+  --lp-muted: #516b74;
+  --lp-faint: #788d94;
+  --lp-line: rgba(9, 40, 50, 0.12);
+  --lp-line-strong: rgba(9, 40, 50, 0.24);
+  --lp-hover: rgba(9, 40, 50, 0.035);
+  --lp-hover-line: rgba(9, 40, 50, 0.12);
+  --lp-glow: rgba(15, 118, 110, 0.12);
+  --lp-accent: #0f766e;
+  --lp-accent-soft: rgba(15, 118, 110, 0.07);
+  --lp-accent-line: rgba(15, 118, 110, 0.22);
+  --lp-cyan: #0e7490;
+  --lp-cyan-soft: rgba(14, 116, 144, 0.07);
+  --lp-cyan-line: rgba(14, 116, 144, 0.22);
+  --lp-violet: #6d28d9;
+  --lp-violet-soft: rgba(109, 40, 217, 0.06);
+  --lp-violet-line: rgba(109, 40, 217, 0.2);
+  --lp-amber: #a16207;
+  --lp-amber-soft: rgba(161, 98, 7, 0.07);
+  --lp-amber-line: rgba(161, 98, 7, 0.22);
+  --lp-rose: #be123c;
+  --lp-rose-soft: rgba(190, 18, 60, 0.06);
+  --lp-rose-line: rgba(190, 18, 60, 0.2);
+  --lp-grid: rgba(9, 40, 50, 0.06);
+  --lp-shadow: 0 24px 60px -30px rgba(9, 40, 50, 0.25);
+  color-scheme: light;
+}
+
+.landing-root :focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 3px;
+}
+
+.landing-root ::selection {
+  background: var(--lp-accent-soft);
+  color: var(--lp-ink);
+}
+
+.landing-root .lp-shimmer-text {
+  background-image: linear-gradient(
+    100deg,
+    var(--lp-ink) 20%,
+    var(--lp-accent) 38%,
+    var(--lp-cyan) 48%,
+    var(--lp-ink) 66%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

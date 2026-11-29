@@ -88,7 +88,7 @@ export async function GET(request: Request) {
 			issuedAt: new Date(session.issuedAt * 1000).toISOString(),
 			expiresAt: new Date(session.expiresAt * 1000).toISOString(),
 		})
-		const response = NextResponse.redirect(new URL(next?.startsWith("/") && !next.startsWith("//") ? next : "/", request.url))
+		const response = NextResponse.redirect(new URL(next?.startsWith("/") && !next.startsWith("//") ? next : "/workspace/live-agent-stream", request.url))
 		response.cookies.set("ca_session", sessionToken, {
 			httpOnly: true,
 			secure: process.env.NODE_ENV === "production",

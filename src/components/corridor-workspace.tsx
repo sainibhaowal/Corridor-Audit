@@ -22,9 +22,11 @@ import {
 	X,
 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { usePathname, useRouter } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { MarkdownContent } from "@/components/markdown-content"
 import { SelectBox } from "@/components/ui/select-box"
 import { AuthLogout } from "@/components/auth-logout"
 import type {
@@ -60,8 +62,12 @@ import { CaseQueuePanel, LiveRunConsole, RunTracePanel } from "./live-run-consol
 import { RawVaultView } from "./raw-vault-view"
 import { type SettingsSection, SettingsView } from "./settings-view"
 import { type RuntimeConsoleEvent, WorkbenchTerminal } from "./workbench-terminal"
+import {
+	type WorkspaceView,
+	workspaceLocationFromPath,
+	workspacePath,
+} from "./workspace-routes"
 
-type WorkspaceView = "stream" | "inbound" | "vault" | "summary" | "settings"
 type RightTab = "cases" | "artifacts" | "ledger"
 type ModalTab = "ledger" | "technical" | "letter" | "preview" | "trace"
 type ColorTheme = "dark" | "light"
@@ -110,14 +116,23 @@ function mergeTrajectoryEvents(existing: TrajectoryEvent[], incoming: Trajectory
 	})
 }
 
-export function CorridorWorkspace() {
+export function CorridorWorkspace({
+	initialView = "stream",
+	initialSettingsSection = "providers",
+}: {
+	initialView?: WorkspaceView
+	initialSettingsSection?: SettingsSection
+}) {
+	const router = useRouter()
+	const pathname = usePathname()
 	const [theme, setTheme] = useState<ColorTheme>("dark")
 	const themeToggleRef = useRef<HTMLButtonElement>(null)
-	const [view, setView] = useState<WorkspaceView>("stream")
+	const [view, setView] = useState<WorkspaceView>(initialView)
 	const [rightTab, setRightTab] = useState<RightTab>("cases")
 	const [casesMap, setCasesMap] = useState<Record<string, CaseStreamEntry>>({})
 	const [caseOrder, setCaseOrder] = useState<string[]>([])
 	const [activeCaseId, setActiveCaseId] = useState<string | null>(null)
+	const [selectedTraceCaseId, setSelectedTraceCaseId] = useState<string | null>(null)
 	const [verdicts, setVerdicts] = useState<AuditVerdict[]>([])
 	const [ledgerEvents, setLedgerEvents] = useState<LedgerLogItem[]>([])
 	const [queueStats, setQueueStats] = useState<QueueStats>({
@@ -140,7 +155,7 @@ export function CorridorWorkspace() {
 	const [rightDrawerOpen, setRightDrawerOpen] = useState(false)
 	const [terminalOpen, setTerminalOpen] = useState(true)
 	const [bottomTab, setBottomTab] = useState<"terminal" | "trace" | "queue">("terminal")
-	const [terminalHeight, setTerminalHeight] = useState(164)
+	const [terminalHeight, setTerminalHeight] = useState(420)
 	const [terminalEvents, setTerminalEvents] = useState<RuntimeConsoleEvent[]>([])
 	const [reviewActionError, setReviewActionError] = useState<string | null>(null)
 	const [runPending, setRunPending] = useState(false)
@@ -187,7 +202,22 @@ export function CorridorWorkspace() {
 	const [modalTab, setModalTab] = useState<ModalTab>("ledger")
 	const [providerModalOpen, setProviderModalOpen] = useState(false)
 	const [localUser, setLocalUser] = useState<LocalUserProfile | null>(null)
-	const [settingsSection, setSettingsSection] = useState<SettingsSection>("providers")
+	const [settingsSection, setSettingsSection] = useState<SettingsSection>(initialSettingsSection)
+
+	const navigateToView = useCallback((nextView: WorkspaceView, nextSettingsSection?: SettingsSection) => {
+		const section = nextView === "settings" ? nextSettingsSection ?? settingsSection : undefined
+		setView(nextView)
+		if (section) setSettingsSection(section)
+		const destination = workspacePath({ view: nextView, settingsSection: section })
+		if (pathname !== destination) router.push(destination, { scroll: false })
+	}, [pathname, router, settingsSection])
+
+	useEffect(() => {
+		const location = workspaceLocationFromPath(pathname)
+		if (!location) return
+		setView(location.view)
+		if (location.settingsSection) setSettingsSection(location.settingsSection)
+	}, [pathname])
 
 	useEffect(() => {
 		fetch("/api/profile", { cache: "no-store" })
@@ -249,7 +279,7 @@ export function CorridorWorkspace() {
 					kind: "ok",
 				})
 			}
-			setView("stream")
+			navigateToView("stream")
 			if (json.caseIds?.[0]) setActiveCaseId(json.caseIds[0])
 			void refreshHistory()
 			if (typeof BroadcastChannel !== "undefined") {
@@ -266,7 +296,7 @@ export function CorridorWorkspace() {
 			setTopToast({ title: "Upload failed", subtitle: msg, kind: "error" })
 			setTimeout(() => setTopToast(null), 6000)
 		}
-	}, [])
+	}, [navigateToView])
 
 	const refreshHistory = useCallback(async () => {
 		try {
@@ -442,7 +472,14 @@ export function CorridorWorkspace() {
 				if (typeof saved.rightCollapsed === "boolean") setRightCollapsed(saved.rightCollapsed)
 			}
 			if (typeof saved.terminalOpen === "boolean") setTerminalOpen(saved.terminalOpen)
-			if (typeof saved.terminalHeight === "number") setTerminalHeight(Math.max(140, Math.min(180, saved.terminalHeight)))
+			const defaultHeight = Math.round(window.innerHeight * 0.46)
+			const maxHeight = Math.max(360, Math.round(window.innerHeight * 0.78))
+			if (typeof saved.terminalHeight === "number" && saved.terminalHeight >= 240) {
+				setTerminalHeight(Math.max(260, Math.min(maxHeight, saved.terminalHeight)))
+			} else {
+				// Older layouts saved a 164px default, which made the expanded trace too short.
+				setTerminalHeight(Math.min(maxHeight, Math.max(300, defaultHeight)))
+			}
 		} catch {
 			// Use the default workspace layout when browser storage is unavailable.
 		}
@@ -766,6 +803,13 @@ export function CorridorWorkspace() {
 	)
 
 	const activeEntry = activeCaseId ? casesMap[activeCaseId] || null : null
+	const traceCases = [...caseOrder]
+		.reverse()
+		.map((caseId) => casesMap[caseId])
+		.filter((entry): entry is CaseStreamEntry => Boolean(entry))
+	const latestTraceCaseId = traceCases[0]?.caseId ?? activeCaseId
+	const traceEntry = (selectedTraceCaseId && casesMap[selectedTraceCaseId] ? casesMap[selectedTraceCaseId] : null)
+		?? (latestTraceCaseId ? casesMap[latestTraceCaseId] ?? null : null)
 	const modalEntry = modalCaseId ? casesMap[modalCaseId] || null : null
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
@@ -838,8 +882,8 @@ export function CorridorWorkspace() {
 						{topToast.kind === "ok" && (
 							<button
 								type="button"
-								onClick={() => {
-									setView("stream")
+					onClick={() => {
+					navigateToView("stream")
 									setTopToast(null)
 								}}
 								className="rounded-md border border-[#2c4a43] bg-[#14352d] px-2.5 py-1 text-[11px] font-semibold text-[#62e1c3] hover:bg-[#1a443a]"
@@ -922,7 +966,7 @@ export function CorridorWorkspace() {
 					) : (
 						<button
 							type="button"
-							onClick={() => setView("settings")}
+							onClick={() => navigateToView("settings")}
 							data-tooltip={`${provider.label} (${provider.modelName})`}
 							className={cn(
 								"inline-flex h-8 w-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 truncate rounded-lg border px-0 text-[11.5px] font-semibold whitespace-nowrap transition-colors sm:w-auto sm:px-2.5 xl:max-w-[230px] xl:justify-start",
@@ -975,7 +1019,7 @@ export function CorridorWorkspace() {
 								<button
 									key={item.id}
 									type="button"
-									onClick={() => setView(item.id)}
+								onClick={() => navigateToView(item.id)}
 									className={cn(
 										"flex w-full items-center rounded-xl border py-2 text-left text-[12px] transition-colors",
 										leftCollapsed ? "justify-center border-transparent px-0" : "gap-2.5 px-2.5",
@@ -1100,8 +1144,7 @@ export function CorridorWorkspace() {
 							variant={view === "settings" ? "emerald" : "outline"}
 							className={cn("mt-3 w-full", view !== "settings" && "bg-[#080d12]")}
 							onClick={() => {
-								setSettingsSection("providers")
-								setView("settings")
+								navigateToView("settings", "providers")
 							}}
 						>
 							<Settings className="h-3.5 w-3.5" />
@@ -1112,8 +1155,7 @@ export function CorridorWorkspace() {
 								<button
 									type="button"
 									onClick={() => {
-										setSettingsSection("profile")
-										setView("settings")
+										navigateToView("settings", "profile")
 									}}
 									title="Open User Profile in Settings"
 									className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-[#1c2a33] bg-[#080d12] px-2.5 py-2 text-left transition-colors hover:border-[#32454d] hover:bg-[#101820]"
@@ -1149,14 +1191,13 @@ export function CorridorWorkspace() {
 						</>}
 						{leftCollapsed && (
 							<div className="flex flex-col items-center gap-1.5">
-								<button type="button" onClick={() => { setSettingsSection("providers"); setView("settings") }} data-tooltip={`System settings: ${provider.label}`} aria-label="Open system settings" className="rounded-md p-2 text-[#81949a] hover:bg-[#101820] hover:text-[#e3edef]"><Settings className="h-4 w-4" /></button>
+								<button type="button" onClick={() => navigateToView("settings", "providers")} data-tooltip={`System settings: ${provider.label}`} aria-label="Open system settings" className="rounded-md p-2 text-[#81949a] hover:bg-[#101820] hover:text-[#e3edef]"><Settings className="h-4 w-4" /></button>
 								{localUser && (
 									<>
 										<button
 											type="button"
 											onClick={() => {
-												setSettingsSection("profile")
-												setView("settings")
+											navigateToView("settings", "profile")
 											}}
 											data-tooltip={`${localUser.name} (${localUser.email})`}
 											aria-label="Open user profile in settings"
@@ -1193,7 +1234,7 @@ export function CorridorWorkspace() {
 								{ id: "vault" as const, label: "Vault" },
 								{ id: "summary" as const, label: "Summary" },
 								{ id: "settings" as const, label: "Settings" },
-							].map((item) => <button key={item.id} type="button" onClick={() => setView(item.id)} className={cn("shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold", view === item.id ? "bg-[#121c24] text-white" : "text-[#81949a] hover:bg-[#101820]")}>{item.label}</button>)}
+							].map((item) => <button key={item.id} type="button" onClick={() => navigateToView(item.id)} className={cn("shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold", view === item.id ? "bg-[#121c24] text-white" : "text-[#81949a] hover:bg-[#101820]")}>{item.label}</button>)}
 						</nav>
 						<button type="button" aria-label="Open case inspector" onClick={() => { setRightCollapsed(false); setRightDrawerOpen(true) }} className="shrink-0 rounded border border-[#1c2a33] px-2.5 py-1.5 text-xs font-semibold text-[#c7d3d6]">Cases {verdicts.length}</button>
 					</div>
@@ -1219,8 +1260,7 @@ export function CorridorWorkspace() {
 							}}
 							onUploadRequest={() => quickFileInputRef.current?.click()}
 							onConfigureProvider={() => {
-								setSettingsSection("providers")
-								setView("settings")
+								navigateToView("settings", "providers")
 							}}
 							onRunCase={(caseId: string) => void handleRunCase(caseId)}
 							runPending={runPending}
@@ -1234,7 +1274,7 @@ export function CorridorWorkspace() {
 					)}
 					{view === "inbound" && (
 						<InboundSourcesView
-							onIngested={() => setView("stream")}
+							onIngested={() => navigateToView("stream")}
 						/>
 					)}
 
@@ -1242,7 +1282,7 @@ export function CorridorWorkspace() {
 						<RawVaultView
 							onOpenCase={(cid) => {
 								setActiveCaseId(cid)
-								setView("stream")
+								navigateToView("stream")
 							}}
 						/>
 					)}
@@ -1267,6 +1307,7 @@ export function CorridorWorkspace() {
 							onBreakpointModeChange={setBreakpointMode}
 							onProviderSaved={(next) => setProvider(next)}
 							initialSection={settingsSection}
+							onSectionChange={(section) => navigateToView("settings", section)}
 							localUser={localUser}
 							onUserUpdated={(updated) => setLocalUser(updated)}
 							onDataChanged={async (action, deletedIds) => {
@@ -1274,6 +1315,7 @@ export function CorridorWorkspace() {
 									setCasesMap({})
 									setCaseOrder([])
 									setActiveCaseId(null)
+									setSelectedTraceCaseId(null)
 									setVerdicts([])
 									setLedgerEvents([])
 									setQueueStats({ waiting: 0, active: 0, done: 0, failed: 0 })
@@ -1286,6 +1328,7 @@ export function CorridorWorkspace() {
 									})
 									setCaseOrder((prev) => prev.filter((id) => !removed.has(id)))
 									setActiveCaseId((prev) => (prev && removed.has(prev) ? null : prev))
+									setSelectedTraceCaseId((prev) => (prev && removed.has(prev) ? null : prev))
 									await refreshHistory()
 								} else {
 									await refreshHistory()
@@ -1304,10 +1347,12 @@ export function CorridorWorkspace() {
 						onGateChange={setBreakpointMode}
 						activeTab={bottomTab}
 						onTabChange={setBottomTab}
-						traceCount={activeEntry?.events.length ?? 0}
+						traceCount={traceEntry?.events.length ?? 0}
 						traceContent={
 							<RunTracePanel
-								entry={activeEntry}
+								entry={traceEntry}
+								traceCases={traceCases}
+								onTraceCaseChange={setSelectedTraceCaseId}
 								expandedTools={expandedTools}
 								onExpandedToolsChange={setExpandedTools}
 							/>
@@ -1320,7 +1365,7 @@ export function CorridorWorkspace() {
 								activeCaseId={activeCaseId}
 								onSelectCase={(cid) => {
 									setActiveCaseId(cid)
-									setView("stream")
+									navigateToView("stream")
 								}}
 								onUploadRequest={() => quickFileInputRef.current?.click()}
 								queueStats={queueStats}
@@ -1391,7 +1436,7 @@ export function CorridorWorkspace() {
 											key={v.caseId}
 											onClick={() => {
 								setActiveCaseId(v.caseId)
-								setView("stream")
+								navigateToView("stream")
 								setRightDrawerOpen(false)
 											}}
 											className={cn(
@@ -1512,7 +1557,7 @@ export function CorridorWorkspace() {
 											<div className="font-mono text-[10.5px] text-[#71858c]">
 												{l.timestamp.slice(11, 19)} · {l.caseId}
 											</div>
-											<div className="text-[#c7d3d6]">{l.summary}</div>
+											<MarkdownContent markdown={l.summary} className="text-[#c7d3d6]" />
 										</div>
 									))}
 								</div>

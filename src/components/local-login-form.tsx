@@ -6,9 +6,10 @@ import { Eye, EyeOff, Lock, Mail, Sparkles, User } from "lucide-react"
 
 interface LocalLoginFormProps {
 	theme?: "dark" | "light"
+	next: string
 }
 
-export function LocalLoginForm({ theme = "dark" }: LocalLoginFormProps) {
+export function LocalLoginForm({ theme = "dark", next }: LocalLoginFormProps) {
 	const router = useRouter()
 	const [mode, setMode] = useState<"login" | "register">("login")
 	const [name, setName] = useState("Test Admin")
@@ -55,7 +56,7 @@ export function LocalLoginForm({ theme = "dark" }: LocalLoginFormProps) {
 			if (!res.ok || !json.ok) {
 				throw new Error(json.error || `Sign in failed (HTTP ${res.status})`)
 			}
-			router.push("/")
+			router.push(next)
 			router.refresh()
 		} catch (err) {
 			setErrorMsg(err instanceof Error ? err.message : String(err))

@@ -1,16 +1,51 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Download, Eye, FileSpreadsheet, FileText, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { MarkdownContent } from "@/components/markdown-content"
 import type { AccountingPaymentApplication, SettlementCase } from "@/core/types"
 import { type CaseStreamEntry, fmtClientMoney } from "./corridor-types"
 import { TraceWaterfall } from "./trace-waterfall"
 
 type PreviewFormat = "pdf" | "csv" | "txt" | "json"
+
+const JSON_TOKEN = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\]]|[:,]/g
+
+function HighlightedJson({ value }: { value: string }) {
+	const pieces: ReactNode[] = []
+	let previousEnd = 0
+	let bracketDepth = 0
+	let match: RegExpExecArray | null
+	let index = 0
+
+	while ((match = JSON_TOKEN.exec(value)) !== null) {
+		if (match.index > previousEnd) pieces.push(value.slice(previousEnd, match.index))
+		const token = match[0]
+		let tokenClass = "json-punctuation"
+		if (token.startsWith('"')) {
+			tokenClass = /^\s*:/.test(value.slice(JSON_TOKEN.lastIndex)) ? "json-key" : "json-string"
+		} else if (/^-?\d/.test(token)) {
+			tokenClass = "json-number"
+		} else if (token === "true" || token === "false") {
+			tokenClass = "json-boolean"
+		} else if (token === "null") {
+			tokenClass = "json-null"
+		} else if (/^[{}\[\]]$/.test(token)) {
+			if (token === "}" || token === "]") bracketDepth = Math.max(0, bracketDepth - 1)
+			tokenClass = `json-bracket-${bracketDepth % 6}`
+			if (token === "{" || token === "[") bracketDepth++
+		}
+		pieces.push(<span className={tokenClass} key={`json-${index++}`}>{token}</span>)
+		previousEnd = JSON_TOKEN.lastIndex
+	}
+	if (previousEnd < value.length) pieces.push(value.slice(previousEnd))
+	JSON_TOKEN.lastIndex = 0
+	return <>{pieces}</>
+}
 
 function parseCsvRows(csvText: string): string[][] {
 	const rows: string[][] = []
@@ -49,12 +84,52 @@ function parseCsvRows(csvText: string): string[][] {
 	return rows
 }
 
+function formatCsvHeader(header: string): string {
+	const words: Record<string, string> = { id: "ID", fx: "FX", ecb: "ECB", iban: "IBAN", bic: "BIC", bps: "BPS", eq: "Equivalent" }
+	return header.split("_").map((word) => words[word.toLowerCase()] ?? `${word.charAt(0).toUpperCase()}${word.slice(1)}`).join(" ")
+}
+
+function formatCsvCell(header: string, value: string): string {
+	if (!value) return "—"
+	const numericValue = Number(value)
+	if (!Number.isFinite(numericValue) || !/^-?\d+(?:\.\d+)?$/.test(value)) return value
+	if (header.endsWith("_bps")) return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(numericValue)} bps`
+	if (/(amount|equivalent|_eq$|settled|spread_loss|fees|fee|tax|variance|leak)/.test(header)) {
+		return new Intl.NumberFormat("en-US", {
+			minimumFractionDigits: value.includes(".") ? 2 : 0,
+			maximumFractionDigits: 2,
+		}).format(numericValue)
+	}
+	return value
+}
+
+function spreadsheetColumnName(index: number): string {
+	let number = index + 1
+	let label = ""
+	while (number > 0) {
+		number -= 1
+		label = String.fromCharCode(65 + (number % 26)) + label
+		number = Math.floor(number / 26)
+	}
+	return label
+}
+
 interface CaseInspectorModalProps {
 	entry: CaseStreamEntry | null
 	activeTab: "ledger" | "technical" | "letter" | "preview" | "trace"
 	onTabChange: (tab: "ledger" | "technical" | "letter" | "preview" | "trace") => void
 	onClose: () => void
 }
+
+type InspectorTab = CaseInspectorModalProps["activeTab"]
+
+const INSPECTOR_TABS: { id: InspectorTab; label: string }[] = [
+	{ id: "ledger", label: "Summary & Cent Ledger" },
+	{ id: "trace", label: "Trace Waterfall (Gantt)" },
+	{ id: "preview", label: "In-Built File Preview (.pdf / .csv / .txt / .json)" },
+	{ id: "technical", label: "All Technical Fields (JSON)" },
+	{ id: "letter", label: "Review Request Draft (.txt)" },
+]
 
 export function CaseInspectorModal({
 	entry,
@@ -66,7 +141,32 @@ export function CaseInspectorModal({
 	const [previewText, setPreviewText] = useState<string>("")
 	const [previewLoading, setPreviewLoading] = useState<boolean>(false)
 	const [previewError, setPreviewError] = useState<string | null>(null)
+	const tabTrackRef = useRef<HTMLDivElement>(null)
+	const tabButtonRefs = useRef(new Map<InspectorTab, HTMLButtonElement>())
+	const [tabIndicator, setTabIndicator] = useState({ left: 0, top: 0, width: 0, height: 0 })
 	const caseId = entry?.verdict?.caseId
+
+	useLayoutEffect(() => {
+		const track = tabTrackRef.current
+		if (!track) return
+		const updateIndicator = () => {
+			const button = tabButtonRefs.current.get(activeTab)
+			if (!button) return
+			const trackBounds = track.getBoundingClientRect()
+			const buttonBounds = button.getBoundingClientRect()
+			setTabIndicator({
+				left: buttonBounds.left - trackBounds.left - track.clientLeft,
+				top: buttonBounds.top - trackBounds.top - track.clientTop,
+				width: buttonBounds.width,
+				height: buttonBounds.height,
+			})
+		}
+		updateIndicator()
+		const observer = new ResizeObserver(updateIndicator)
+		observer.observe(track)
+		for (const button of tabButtonRefs.current.values()) observer.observe(button)
+		return () => observer.disconnect()
+	}, [activeTab])
 
 	useEffect(() => {
 		if (activeTab !== "preview" || !caseId || previewFormat === "pdf") return
@@ -196,7 +296,7 @@ export function CaseInspectorModal({
 
 	return (
 		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-[#121c24]/40 p-4 backdrop-blur-[1px]"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-[#121c24]/40 p-2 backdrop-blur-[1px]"
 			onClick={(e) => {
 				if (e.target === e.currentTarget) onClose()
 			}}
@@ -204,9 +304,9 @@ export function CaseInspectorModal({
 			<div
 				role="dialog"
 				aria-modal="true"
-				className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#32454d] bg-[#0d141b] shadow-2xl"
+				className="flex h-[calc(100vh-1rem)] max-h-[calc(100vh-1rem)] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#32454d] bg-[#0d141b] shadow-2xl"
 			>
-				<div className="flex items-center justify-between gap-3 border-b border-[#1c2a33] px-5 py-3.5">
+				<div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#1c2a33] px-5 py-3.5">
 					<div className="flex flex-wrap items-center gap-2.5">
 						<h2 className="text-base font-extrabold tracking-tight text-[#e3edef]">
 							{v.caseId} · Audit Artifact &amp; Full Technical Inspector
@@ -221,38 +321,43 @@ export function CaseInspectorModal({
 					</Button>
 				</div>
 
-				<div className="flex flex-wrap gap-1.5 border-b border-[#1c2a33] bg-[#080d12] px-5 pt-2.5">
-					{[
-						{ id: "ledger" as const, label: "Summary & Cent Ledger" },
-						{ id: "trace" as const, label: "Trace Waterfall (Gantt)" },
-						{ id: "preview" as const, label: "In-Built File Preview (.pdf / .csv / .txt / .json)" },
-						{ id: "technical" as const, label: "All Technical Fields (JSON)" },
-						{ id: "letter" as const, label: "Review Request Draft (.txt)" },
-					].map((tab) => (
-						<button
-							key={tab.id}
-							type="button"
-							onClick={() => onTabChange(tab.id)}
-							className={cn(
-								"rounded-t-md border border-b-0 px-3.5 py-2 text-xs font-semibold transition-colors",
-								activeTab === tab.id
-									? "border-[#1c2a33] bg-[#0d141b] text-[#e3edef]"
-									: "border-transparent text-[#81949a] hover:text-[#e3edef]",
-							)}
-						>
-							{tab.label}
-						</button>
-					))}
+				<div className="shrink-0 overflow-x-auto border-b border-[var(--console-line)] bg-[var(--console-panel)] px-5 py-2">
+					<div ref={tabTrackRef} role="tablist" aria-label="Audit inspector sections" className="relative flex w-max min-w-full gap-1 rounded-lg border border-[var(--console-line)] bg-[var(--console-inset)] p-1">
+						<div
+							aria-hidden="true"
+							className="pointer-events-none absolute left-0 top-0 z-0 rounded-md border border-[var(--console-accent-line)] bg-[var(--console-accent-soft)] shadow-[0_1px_4px_var(--console-accent-line)] transition-[transform,width,height] duration-300 ease-out"
+							style={{ width: tabIndicator.width, height: tabIndicator.height, transform: `translate(${tabIndicator.left}px, ${tabIndicator.top}px)`, opacity: tabIndicator.width ? 1 : 0 }}
+						/>
+						{INSPECTOR_TABS.map((tab) => (
+							<button
+								key={tab.id}
+								ref={(node) => {
+									if (node) tabButtonRefs.current.set(tab.id, node)
+									else tabButtonRefs.current.delete(tab.id)
+								}}
+								type="button"
+								role="tab"
+								aria-selected={activeTab === tab.id}
+								onClick={() => onTabChange(tab.id)}
+								className={cn(
+									"relative z-10 shrink-0 whitespace-nowrap rounded-md border border-transparent px-3.5 py-2 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--console-accent-line)]",
+									activeTab === tab.id ? "text-[var(--console-accent)]" : "text-[var(--console-faint)] hover:text-[var(--console-muted)]",
+								)}
+							>
+								{tab.label}
+							</button>
+						))}
+					</div>
 				</div>
 
-				<div className="overflow-y-auto p-5">
+				<div className="min-h-0 flex-1 overflow-hidden overscroll-contain p-4 sm:p-5">
 					{activeTab === "ledger" && (
-						<div className="space-y-4">
+						<div className="h-full space-y-4 overflow-y-auto pr-1">
 							<div className="rounded-lg border border-[#1c2a33] border-l-4 border-l-emerald-600 bg-[#080d12] p-3.5">
 								<div className="mb-1 text-[11px] font-bold tracking-wider text-[#75e4c7] uppercase">
 									Plain-English Verdict
 								</div>
-								<p className="text-sm text-[#c7d3d6]">{v.plainEnglishSummary}</p>
+								<MarkdownContent markdown={v.plainEnglishSummary} className="text-sm text-[#c7d3d6]" />
 							</div>
 							{accountingPayments.length > 0 && (
 								<Card className="space-y-2.5 p-4">
@@ -403,10 +508,11 @@ export function CaseInspectorModal({
 										</Badge>
 									</div>
 
-									<div className="flex flex-wrap gap-2">
+									<div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
 										<Button
 											variant="outline"
 											size="sm"
+										className="h-8 w-full gap-1.5 px-2 text-[11px] sm:px-2.5 sm:text-[11.5px]"
 											onClick={() => onTabChange("preview")}
 										>
 											<Eye className="h-3.5 w-3.5" />
@@ -415,7 +521,7 @@ export function CaseInspectorModal({
 										<a
 											href={`/api/report/${encodeURIComponent(v.caseId)}?format=pdf`}
 											download
-											className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#2c4a43] bg-[#0e2620] px-3 text-xs font-semibold text-[#62e1c3] hover:bg-[#14352d]"
+											className="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#2c4a43] bg-[#0e2620] px-2 text-[11px] font-semibold text-[#62e1c3] hover:bg-[#14352d] sm:px-2.5 sm:text-[11.5px]"
 										>
 											<Download className="h-3.5 w-3.5" />
 											Report (.pdf)
@@ -423,7 +529,7 @@ export function CaseInspectorModal({
 										<a
 											href={`/api/report/${encodeURIComponent(v.caseId)}?format=csv`}
 											download
-											className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#32454d] bg-[#0d141b] px-3 text-xs font-semibold text-[#c7d3d6] hover:bg-[#080d12]"
+											className="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#32454d] bg-[#0d141b] px-2 text-[11px] font-semibold text-[#c7d3d6] hover:bg-[#080d12] sm:px-2.5 sm:text-[11.5px]"
 										>
 											<FileSpreadsheet className="h-3.5 w-3.5" />
 											Sheet (.csv)
@@ -431,7 +537,7 @@ export function CaseInspectorModal({
 										<a
 											href={`/api/report/${encodeURIComponent(v.caseId)}?format=txt`}
 											download
-											className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#121c24] px-3 text-xs font-semibold text-white hover:bg-[#17232b]"
+											className="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#121c24] px-2 text-[11px] font-semibold text-white hover:bg-[#17232b] sm:px-2.5 sm:text-[11.5px]"
 										>
 											<Download className="h-3.5 w-3.5" />
 											Draft (.txt)
@@ -439,7 +545,7 @@ export function CaseInspectorModal({
 										<a
 											href={`/api/report/${encodeURIComponent(v.caseId)}?format=json`}
 											download
-											className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#32454d] bg-[#0d141b] px-3 text-xs font-semibold text-[#c7d3d6] hover:bg-[#080d12]"
+											className="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#32454d] bg-[#0d141b] px-2 text-[11px] font-semibold text-[#c7d3d6] hover:bg-[#080d12] sm:px-2.5 sm:text-[11.5px]"
 										>
 											<FileText className="h-3.5 w-3.5" />
 											Full (.json)
@@ -455,7 +561,7 @@ export function CaseInspectorModal({
 					)}
 
 					{activeTab === "preview" && (
-						<div className="space-y-3">
+						<div className="flex h-full min-h-0 flex-col gap-3">
 							<div className="flex flex-wrap items-center justify-between gap-2">
 								<div className="flex flex-wrap gap-1.5">
 									{(
@@ -492,19 +598,19 @@ export function CaseInspectorModal({
 							</div>
 
 							{previewFormat === "pdf" ? (
-								<div className="overflow-hidden rounded-lg border border-[#1c2a33] bg-[#080d12]">
+								<div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-[#1c2a33] bg-[#080d12]">
 									<iframe
 										title={`${v.caseId} PDF Preview`}
 										src={`/api/report/${encodeURIComponent(v.caseId)}?format=pdf&preview=1`}
-										className="h-[62vh] w-full bg-white"
+										className="h-full min-h-[320px] w-full bg-white"
 									/>
 								</div>
 							) : previewLoading ? (
-								<div className="rounded-lg border border-[#1c2a33] bg-[#080d12] p-6 text-xs text-[#81949a]">
+								<div className="flex min-h-0 flex-1 items-center justify-center rounded-lg border border-[#1c2a33] bg-[#080d12] p-6 text-xs text-[#81949a]">
 									Loading .{previewFormat} preview...
 								</div>
 							) : previewError ? (
-								<div className="rounded-lg border border-red-900/60 bg-red-950/30 p-4 text-xs text-red-300">
+								<div className="flex min-h-0 flex-1 items-center justify-center rounded-lg border border-red-900/60 bg-red-950/30 p-4 text-xs text-red-300">
 									{previewError}
 								</div>
 							) : previewFormat === "csv" ? (
@@ -512,55 +618,74 @@ export function CaseInspectorModal({
 									const rows = parseCsvRows(previewText)
 									const headers = rows[0] ?? []
 									const bodyRows = rows.slice(1)
+									const blankRowCount = Math.max(0, 18 - bodyRows.length)
 									return (
-										<div className="space-y-2">
-											<div className="max-h-[42vh] overflow-auto rounded-lg border border-[#1c2a33] bg-[#080d12]">
-												<table className="w-full border-collapse text-[11px]">
-													<thead>
-														<tr className="border-b border-[#1c2a33] bg-[#0d141b] text-left font-bold text-[#62e1c3]">
-															{headers.map((h, i) => (
-																<th key={i} className="whitespace-nowrap px-3 py-2 font-mono">
-																	{h}
-																</th>
-															))}
-														</tr>
-													</thead>
-													<tbody className="divide-y divide-[#1c2a33]">
-														{bodyRows.map((row, rIdx) => (
-															<tr key={rIdx} className="text-[#c7d3d6]">
-																{row.map((cell, cIdx) => (
-																	<td key={cIdx} className="whitespace-nowrap px-3 py-2 font-mono">
-																		{cell}
-																	</td>
-																))}
-															</tr>
-														))}
-													</tbody>
-												</table>
-											</div>
-											<pre className="max-h-[18vh] overflow-auto whitespace-pre rounded-lg border border-[#1c2a33] bg-[#080d12] p-3 font-mono text-[11px] text-[#81949a]">
-												{previewText}
-											</pre>
-										</div>
+						<div className="min-h-0 flex-1 overflow-auto rounded-lg border border-[var(--console-line-strong)] bg-[var(--console-panel)]">
+							<table className="h-max w-max min-w-full min-w-[1800px] border-separate border-spacing-0 align-top text-[11px]">
+								<thead className="sticky top-0 z-10">
+									<tr className="bg-[var(--console-inset)] text-center font-mono text-[9px] font-medium text-[var(--console-faint)]">
+										<th aria-label="Row number" className="sticky left-0 z-20 w-12 min-w-12 border-b border-r border-[var(--console-line)] bg-[var(--console-inset)] px-2 py-1.5">#</th>
+										{headers.map((header, i) => (
+											<th key={i} scope="col" className="min-w-[132px] border-b border-r border-[var(--console-line)] px-3 py-1.5 font-medium last:border-r-0">
+												{spreadsheetColumnName(i)}
+											</th>
+										))}
+									</tr>
+									<tr className="bg-[var(--console-panel-2)] text-left font-bold text-[var(--console-accent)]">
+										<th scope="col" className="sticky left-0 z-20 w-12 min-w-12 border-b border-r border-[var(--console-line-strong)] bg-[var(--console-panel-2)] px-2 py-2.5 text-center text-[10px]">#</th>
+										{headers.map((header, i) => {
+											const numericColumn = /(amount|equivalent|_eq$|settled|spread_loss|fees|fee|tax|variance|leak|_bps$)/.test(header)
+											return (
+												<th key={i} scope="col" className={cn("min-w-[132px] whitespace-nowrap border-b border-r border-[var(--console-line-strong)] px-3 py-2.5 font-semibold last:border-r-0", numericColumn && "text-right")}>
+													{formatCsvHeader(header)}
+												</th>
+											)
+										})}
+									</tr>
+								</thead>
+								<tbody>
+									{[...bodyRows, ...Array.from({ length: blankRowCount }, () => [])].map((row, rIdx) => (
+										<tr key={rIdx} className={cn("h-9 text-[var(--console-ink)]", rIdx % 2 === 1 ? "bg-[var(--console-panel-2)]" : "bg-[var(--console-panel)]")}>
+											<th scope="row" className="sticky left-0 z-[1] w-12 min-w-12 border-b border-r border-[var(--console-line)] bg-[var(--console-inset)] px-2 text-center font-mono text-[10px] font-normal tabular-nums text-[var(--console-faint)]">{rIdx + 1}</th>
+											{headers.map((header, cIdx) => {
+												const cell = row[cIdx] ?? ""
+												const numericColumn = /(amount|equivalent|_eq$|settled|spread_loss|fees|fee|tax|variance|leak|_bps$)/.test(header)
+												const summaryColumn = header === "summary"
+												return (
+													<td key={cIdx} title={cell || undefined} className={cn(
+														"h-9 border-b border-r border-[var(--console-line)] px-3 font-mono text-[11px] last:border-r-0",
+														numericColumn && "whitespace-nowrap text-right tabular-nums",
+														!numericColumn && !summaryColumn && "whitespace-nowrap",
+														summaryColumn && "max-w-[420px] whitespace-normal font-sans leading-5",
+													)}>
+														{cell ? formatCsvCell(header, cell) : <span aria-hidden="true">&nbsp;</span>}
+													</td>
+												)
+											})}
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
 									)
 								})()
 							) : (
-								<pre className="max-h-[62vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#1c2a33] bg-[#080d12] p-4 font-mono text-xs text-[#c7d3d6]">
-									{previewText}
+								<pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#1c2a33] bg-[#080d12] p-4 font-mono text-xs text-[#c7d3d6]">
+									{previewFormat === "json" ? <HighlightedJson value={previewText} /> : previewText}
 								</pre>
 							)}
 						</div>
 					)}
 
 					{activeTab === "technical" && (
-						<pre className="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#1c2a33] bg-[#080d12] p-4 font-mono text-[11.5px] text-[#c7d3d6]">
-							{JSON.stringify(entry.technical || v, null, 2)}
+						<pre className="h-full min-h-0 w-full overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#1c2a33] bg-[#080d12] p-4 font-mono text-[11.5px] text-[#c7d3d6]">
+							<HighlightedJson value={JSON.stringify(entry.technical || v, null, 2)} />
 						</pre>
 					)}
 
 					{activeTab === "letter" && (
-						<div className="space-y-3">
-							<pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#1c2a33] bg-[#080d12] p-4 font-mono text-xs text-[#c7d3d6]">
+						<div className="flex h-full min-h-0 flex-col gap-3">
+							<pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#1c2a33] bg-[#080d12] p-4 font-mono text-xs text-[#c7d3d6]">
 								{v.disputeNotice ||
 									"No potential OUR fee discrepancy was calculated from the supplied values. This is not an independent bank confirmation or audit certificate."}
 							</pre>

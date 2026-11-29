@@ -15,6 +15,7 @@ function requiredRole(path: string, method: string): Role {
 
 function isPublicPath(path: string): boolean {
 	return (
+		path === "/" ||
 		path === "/login" ||
 		path.startsWith("/api/auth/") ||
 		path === "/api/health" ||

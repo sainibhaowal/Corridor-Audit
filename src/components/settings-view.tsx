@@ -77,6 +77,7 @@ interface SettingsViewProps {
 	onBreakpointModeChange: (mode: "risk_only" | "step_tool") => void
 	onProviderSaved: (next: ProviderStatus) => void
 	initialSection?: SettingsSection
+	onSectionChange?: (section: SettingsSection) => void
 	localUser?: LocalUserProfile | null
 	onUserUpdated?: (user: LocalUserProfile) => void
 	onDataChanged?: (action: string, deletedIds?: string[]) => void | Promise<void>
@@ -89,6 +90,7 @@ export function SettingsView({
 	onBreakpointModeChange,
 	onProviderSaved,
 	initialSection = "profile",
+	onSectionChange,
 	localUser,
 	onUserUpdated,
 	onDataChanged,
@@ -447,6 +449,7 @@ export function SettingsView({
 								type="button"
 								onClick={() => {
 									setSection(item.id)
+									onSectionChange?.(item.id)
 									setWorkspaceNotice(null)
 									setProfileMsg(null)
 								}}
