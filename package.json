@@ -1,6 +1,6 @@
 {
 	"name": "corridor-audit",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "Cross-border settlement, FX spread & hidden-fee forensics powered by concurrent Mozaik agents",
 	"type": "module",
 	"private": false,
@@ -22,10 +22,10 @@
 		"node": ">=22.5.0"
 	},
 	"scripts": {
-		"dev": "next dev -H 127.0.0.1 -p 3000",
-		"dev:web": "next dev -H 127.0.0.1 -p 3001 --dir src/web",
+		"dev": "next dev -H 127.0.0.1 -p 1254",
+		"dev:web": "next dev src/web -H 127.0.0.1 -p 3001",
 		"build": "next build && npm run build:cli",
-		"build:web": "next build --dir src/web",
+		"build:web": "next build src/web",
 		"build:cli": "node --import tsx esbuild-build.mjs",
 		"start": "node scripts/start.mjs",
 		"cli": "node dist/cli.js",

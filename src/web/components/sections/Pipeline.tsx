@@ -1,10 +1,13 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { BadgeCheck, Cpu, Database, FileText, ShieldCheck, Zap } from 'lucide-react';
 import { Section } from '@/web/components/visuals/Section';
 import { SectionHeading } from '@/web/components/visuals/SectionHeading';
 import { Panel, PanelLabel, StatusDot, Tag } from '@/web/components/visuals/Panel';
 import { Reveal, Stagger, StaggerItem } from '@/web/components/motion/Reveal';
+import { ViewportIcon } from '@/web/components/visuals/ViewportIcon';
+import { useScrollVisibility } from '@/web/lib/useScrollVisibility';
 
 const stages = [
   {
@@ -76,6 +79,9 @@ const dotTones = {
 };
 
 export function Pipeline() {
+  const { ref: timelineRef, isVisible: timelineVisible, isReady: timelineReady } =
+    useScrollVisibility<HTMLDivElement>();
+
   return (
     <Section id="pipeline" labelledBy="pipeline-title">
       <SectionHeading
@@ -105,7 +111,7 @@ export function Pipeline() {
                 <div className="relative">
                   <div className="mb-4 flex items-center gap-3">
                     <span className="relative z-10 flex h-14 w-14 items-center justify-center rounded-xl border border-lp-line bg-lp-solid text-lp-accent">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
+                      <ViewportIcon><Icon className="h-5 w-5" /></ViewportIcon>
                     </span>
                     <span className="font-mono text-[10px] tracking-[0.16em] text-lp-faint">
                       {stage.number}
@@ -150,8 +156,13 @@ export function Pipeline() {
             </div>
           </div>
 
-          <div className="mt-6 space-y-3">
-            {timeline.map((row) => (
+          <div
+            ref={timelineRef}
+            className="lp-hover-graphic lp-timeline-graphic mt-6 space-y-3"
+            data-scroll-visible={timelineVisible}
+            data-scroll-ready={timelineReady}
+          >
+            {timeline.map((row, index) => (
               <div key={row.agent} className="grid grid-cols-[64px_1fr_48px] items-center gap-3 sm:grid-cols-[80px_1fr_56px]">
                 <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-lp-faint">
                   {row.agent}
@@ -159,11 +170,18 @@ export function Pipeline() {
                 <div className="relative h-7 overflow-hidden rounded-md border border-lp-line bg-lp-inset">
                   <div className="absolute inset-0 bg-lp-grid bg-[size:32px_32px] opacity-40" aria-hidden="true" />
                   <div
-                    className={`absolute inset-y-1 rounded border ${barTones[row.tone]}`}
-                    style={{ left: `${row.start}%`, width: `${row.width}%` }}
+                    data-tone={row.tone}
+                    className={`pipeline-timeline-bar absolute inset-y-1 rounded border ${barTones[row.tone]}`}
+                    style={{
+                      left: `${row.start}%`,
+                      width: `${timelineReady && !timelineVisible ? 0 : row.width}%`,
+                      '--lp-bar-target': `${row.width}%`,
+                      '--lp-bar-delay': `${index * 85}ms`,
+                    } as CSSProperties}
                   >
                     <span
-                      className={`absolute left-2 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full ${dotTones[row.tone]}`}
+                      data-tone={row.tone}
+                      className={`pipeline-timeline-marker absolute left-2 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full ${dotTones[row.tone]}`}
                       aria-hidden="true"
                     />
                   </div>

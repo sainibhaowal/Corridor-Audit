@@ -121,7 +121,7 @@ Supported providers:
 | **OpenRouter** | `LLM_PROVIDER=openrouter` + `OPENROUTER_API_KEY=...` | Yes (`:free`) |
 | **OpenAI** | `OPENAI_API_KEY=...` *(auto-detected)* | Paid |
 | **Anthropic** | `ANTHROPIC_API_KEY=...` *(auto-detected)* | Paid |
-| **Ollama (Local)** | `LLM_PROVIDER=ollama` + `OLLAMA_MODEL=llama3.2` | Free Local |
+| **Ollama (Local)** | `LLM_PROVIDER=ollama` + `OLLAMA_MODEL=llama4:scout` | Free Local |
 
 **Provider format coverage:**
 
@@ -146,9 +146,9 @@ For development, run:
 npm run dev
 ```
 
-Open <http://127.0.0.1:3000>. The development server binds to loopback, and local mode lets you use the app without signing in. Keep the terminal open while using the app; press **Ctrl+C** there to stop it.
+Open <http://127.0.0.1:1254>. The development server binds to loopback, and local mode lets you use the app without signing in. Keep the terminal open while using the app; press **Ctrl+C** there to stop it.
 
-For a production build on your local machine, run `npm start`. The start script builds the app if no current production build exists, then serves it at <http://127.0.0.1:3000>. Use `npm start -- --no-open` to prevent it from opening a browser automatically.
+For a production build on your local machine, run `npm start`. The start script builds the app if no current production build exists, then serves it at <http://127.0.0.1:1254>. Use `npm start -- --no-open` to prevent it from opening a browser automatically.
 
 ### 3. Upload the included demo data
 
@@ -168,11 +168,11 @@ All demo data is synthetic and invented for demonstration. See [`dataset/README.
 npm run dev
 
 # 2. In another terminal, upload a case via API
-curl -X POST http://127.0.0.1:3000/api/audit/upload \
+curl -X POST http://127.0.0.1:1254/api/audit/upload \
   -H "Content-Type: application/json" \
   -d @dataset/upload-one-at-a-time/case-2026-001-wise-sha-fee.json
 
-# 3. Open http://127.0.0.1:3000 → Live Agent Stream
+# 3. Open http://127.0.0.1:1254 → Live Agent Stream
 #    Watch TermsAgent, FxBenchmarkAgent, WireDetectiveAgent, DuplicateAnomalyAgent run in parallel
 #    Then AuditorAgent cross-checks and produces verdict
 ```

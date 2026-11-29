@@ -9,9 +9,9 @@ Follow these steps to run a complete end-to-end demonstration of **CorridorAudit
 git clone https://github.com/sainibhaowal/Corridor-Audit.git
 cd Corridor-Audit
 npm ci
-npm run dev            # opens at http://127.0.0.1:3000
+npm run dev            # opens at http://127.0.0.1:1254
 ```
-Open `http://127.0.0.1:3000` and open **System Settings** (bottom-left) to paste any supported LLM key (NVIDIA NIM, Google Gemini, Groq, OpenRouter, OpenAI, Anthropic, or local Ollama) and verify model discovery. Once live, `Configure LLM Key` hides automatically and the workspace displays **`> Waiting for Data . . .`**.
+Open `http://127.0.0.1:1254` and open **System Settings** (bottom-left) to paste any supported LLM key (NVIDIA NIM, Google Gemini, Groq, OpenRouter, OpenAI, Anthropic, or local Ollama) and verify model discovery. Once live, `Configure LLM Key` hides automatically and the workspace displays **`> Waiting for Data . . .`**.
 
 **No npm account needed** — runs entirely from local clone.
 
@@ -25,7 +25,7 @@ Open `http://127.0.0.1:3000` and open **System Settings** (bottom-left) to paste
 
 **Or upload via API (for CI/CD):**
 ```bash
-curl -X POST http://127.0.0.1:3000/api/audit/upload \
+curl -X POST http://127.0.0.1:1254/api/audit/upload \
   -H "Content-Type: application/json" \
   -d @dataset/upload-one-at-a-time/case-2026-001-wise-sha-fee.json
 ```

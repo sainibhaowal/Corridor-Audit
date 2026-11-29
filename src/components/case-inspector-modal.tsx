@@ -304,7 +304,7 @@ export function CaseInspectorModal({
 			<div
 				role="dialog"
 				aria-modal="true"
-				className="flex h-[calc(100vh-1rem)] max-h-[calc(100vh-1rem)] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#32454d] bg-[#0d141b] shadow-2xl"
+				className="flex h-[calc(100vh-1rem)] max-h-[calc(100vh-1rem)] min-h-0 w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-[#32454d] bg-[#0d141b] shadow-2xl"
 			>
 				<div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#1c2a33] px-5 py-3.5">
 					<div className="flex flex-wrap items-center gap-2.5">

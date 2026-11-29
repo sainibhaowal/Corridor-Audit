@@ -20,7 +20,7 @@ export function Cta() {
   return (
     <section id="cta" className="relative overflow-hidden border-t border-lp-line py-24 sm:py-28 lg:py-32">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-1/2 h-[520px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-lp-glow blur-[140px]" />
+        <div className="absolute left-1/2 top-1/2 h-[520px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-lp-glow blur-[72px] sm:blur-[100px] lg:blur-[140px]" />
         <div className="absolute inset-0 bg-lp-grid bg-[size:56px_56px] opacity-40" />
       </div>
 
@@ -53,7 +53,7 @@ export function Cta() {
 
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                   <Link
-                    href="/login?next=%2Fworkspace%2Flive-agent-stream"
+                    href="/workspace/live-agent-stream"
                     className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-lp-accent px-5 text-[14px] font-semibold text-lp-bg shadow-lp-glow transition-all duration-200 hover:-translate-y-0.5 hover:bg-lp-ink"
                   >
                     Open mission control
@@ -92,7 +92,7 @@ export function Cta() {
                   <PanelLabel>Quickstart</PanelLabel>
                   <span className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-lp-accent">
                     <StatusDot pulse />
-                    v0.3.0
+                    v0.4.0
                   </span>
                 </div>
 

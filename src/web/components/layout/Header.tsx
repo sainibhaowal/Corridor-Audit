@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
+import { ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react';
 import { cn } from '@/web/lib/utils';
+import { applyThemeWithWave } from '@/lib/theme-wave';
+import { persistThemePreference } from '@/lib/theme-preference';
 import { StatusDot } from '@/web/components/visuals/Panel';
 
 const navItems = [
@@ -18,26 +21,27 @@ const navItems = [
 
 type Theme = 'dark' | 'light';
 
-type ViewTransitionDocument = Document & {
-  startViewTransition?: (callback: () => void) => { finished: Promise<void> };
-};
-
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>('dark');
   const themeButtonRef = useRef<HTMLButtonElement>(null);
+  const scrolledRef = useRef(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => {
+      const nextScrolled = window.scrollY > 12;
+      if (scrolledRef.current === nextScrolled) return;
+      scrolledRef.current = nextScrolled;
+      setScrolled(nextScrolled);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => {
-    const saved = localStorage.getItem('landing-theme') || localStorage.getItem('corridor-theme');
-    const initial: Theme = saved === 'light' ? 'light' : 'dark';
+  useLayoutEffect(() => {
+    const initial: Theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
     setTheme(initial);
     document.documentElement.dataset.theme = initial;
     document.documentElement.classList.toggle('dark', initial === 'dark');
@@ -63,25 +67,11 @@ export function Header() {
     const apply = () => {
       root.dataset.theme = next;
       root.classList.toggle('dark', next === 'dark');
-      localStorage.setItem('landing-theme', next);
-      localStorage.setItem('corridor-theme', next);
+      persistThemePreference(next);
       setTheme(next);
     };
 
-    const transitionDocument = document as ViewTransitionDocument;
-    if (
-      transitionDocument.startViewTransition &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      root.classList.add('theme-transition');
-      const transition = transitionDocument.startViewTransition(apply);
-      void transition.finished.then(
-        () => root.classList.remove('theme-transition'),
-        () => root.classList.remove('theme-transition')
-      );
-    } else {
-      apply();
-    }
+    applyThemeWithWave(root, apply);
   };
 
   return (
@@ -97,7 +87,7 @@ export function Header() {
             <span className="mx-2 text-lp-line-strong">/</span> 11 parsers ready
           </span>
           <span className="flex items-center gap-2">
-            <span className="text-lp-accent">v0.3.0</span>
+            <span className="text-lp-accent">v0.4.0</span>
             <span className="text-lp-line-strong">/</span>
             <span>UTC</span>
           </span>
@@ -118,12 +108,10 @@ export function Header() {
         >
           <Link
             href="/"
-            className="flex flex-none items-center gap-2.5"
+            className="lp-brand-link flex flex-none items-center gap-2.5"
             aria-label="CorridorAudit home"
           >
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-lp-accent-line bg-lp-accent-soft">
-              <ShieldCheck className="h-5 w-5 text-lp-accent" aria-hidden="true" />
-            </span>
+            <Image src="/logo.svg" alt="" width={36} height={36} unoptimized className="h-9 w-9 shrink-0" priority />
             <span className="flex flex-col leading-none">
               <span className="text-[15px] font-semibold tracking-[-0.02em] text-lp-ink">
                 Corridor<span className="text-lp-accent">Audit</span>
@@ -152,7 +140,7 @@ export function Header() {
 
           <div className="flex items-center gap-2">
             <span className="mr-1 hidden rounded-full border border-lp-line px-2.5 py-1 font-mono text-[9px] tracking-[0.12em] text-lp-faint xl:block">
-              v0.3.0
+              v0.4.0
             </span>
             <button
               ref={themeButtonRef}
@@ -175,7 +163,7 @@ export function Header() {
               Sign in
             </Link>
             <Link
-              href="/login?next=%2Fworkspace%2Flive-agent-stream"
+              href="/workspace/live-agent-stream"
               className="group hidden items-center gap-1.5 rounded-lg border border-lp-accent-line bg-lp-accent-soft px-3.5 py-2 text-[13px] font-semibold text-lp-accent transition-colors hover:border-lp-accent hover:bg-lp-accent hover:text-lp-bg sm:inline-flex"
             >
               Open console
@@ -237,7 +225,7 @@ export function Header() {
                 Sign in
               </Link>
               <Link
-                href="/login?next=%2Fworkspace%2Flive-agent-stream"
+                href="/workspace/live-agent-stream"
                 onClick={() => setMobileOpen(false)}
                 className="flex h-11 items-center justify-center gap-2 rounded-xl bg-lp-accent text-[14px] font-semibold text-lp-bg"
               >

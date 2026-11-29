@@ -18,6 +18,7 @@ import { SectionHeading } from '@/web/components/visuals/SectionHeading';
 import { Panel, PanelLabel, StatusDot, Tag } from '@/web/components/visuals/Panel';
 import { AgentOrbit } from '@/web/components/visuals/AgentOrbit';
 import { Reveal } from '@/web/components/motion/Reveal';
+import { ViewportIcon } from '@/web/components/visuals/ViewportIcon';
 import { cn } from '@/web/lib/utils';
 
 const agents = [
@@ -225,7 +226,7 @@ export function Agents() {
                   Narrates. Never decides.
                 </h3>
               </div>
-              <Zap className="h-5 w-5 text-lp-violet" aria-hidden="true" />
+              <ViewportIcon><Zap className="h-5 w-5 text-lp-violet" /></ViewportIcon>
             </div>
             <p className="mt-3 max-w-2xl text-[13px] leading-6 text-lp-muted">
               The model receives sealed agent outputs and turns them into human-readable traces,
@@ -268,7 +269,7 @@ export function Agents() {
           <Panel className="flex h-full flex-col p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <PanelLabel>Runtime</PanelLabel>
-              <Cpu className="h-5 w-5 text-lp-cyan" aria-hidden="true" />
+              <ViewportIcon><Cpu className="h-5 w-5 text-lp-cyan" /></ViewportIcon>
             </div>
             <h3 className="mt-3 text-xl font-semibold tracking-[-0.02em] text-lp-ink">
               Mozaik 6.0

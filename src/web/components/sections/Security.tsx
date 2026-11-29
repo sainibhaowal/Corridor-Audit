@@ -75,7 +75,7 @@ export function Security() {
             const Icon = control.icon;
             return (
               <StaggerItem key={control.title}>
-                <div className="group h-full rounded-xl border border-lp-line bg-lp-panel p-4 backdrop-blur-md transition-colors hover:border-lp-line-strong">
+                <div className="lp-interactive-card group h-full rounded-xl border border-lp-line bg-lp-panel p-4 backdrop-blur-md transition-colors hover:border-lp-line-strong">
                   <div className="flex items-start gap-3">
                     <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-lp-line bg-lp-inset">
                       <Icon className={`h-4 w-4 ${control.tone}`} aria-hidden="true" />

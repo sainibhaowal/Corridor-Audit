@@ -10,7 +10,7 @@ git clone https://github.com/sainibhaowal/Corridor-Audit.git
 cd Corridor-Audit
 npm ci
 npm run dev
-# Open http://127.0.0.1:3000 → drag dataset/upload-one-at-a-time/case-2026-*.json
+# Open http://127.0.0.1:1254 → drag dataset/upload-one-at-a-time/case-2026-*.json
 ```
 
 ## Upload individual cases (recommended)

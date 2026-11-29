@@ -6,6 +6,22 @@ CorridorAudit release history. Versions follow the policy in [docs/VERSIONING.md
 
 Future changes will be recorded here.
 
+## [0.4.0] - 2026-11-29
+
+Experience release focused on smoother navigation, theme handling, workspace recovery feedback, and landing page motion.
+
+### Added
+
+- **Theme persistence and transition:** Apply the saved theme before the page renders and provide a wave transition when switching themes.
+- **Workspace recovery feedback:** Add a logo-led recovery indicator and route transitions for app navigation.
+- **Public demo sign-in mode:** Allow shared demo sign-in while disabling account creation.
+
+### Changed
+
+- **Landing page motion:** Improve scroll reveal behavior and animate graph lines and fills without scaling the charts.
+- **Workspace layout:** Refine responsive layout, navigation, terminal interactions, and loading feedback.
+- **Runtime defaults:** Use port 1254 for the app and document the updated local URLs.
+
 ## [0.3.0] - 2026-11-28
 
 Major feature release: 4+1 agent fleet, mission-control LiveRunConsole, NPM package with CLI binary, complete dataset rebuild, and comprehensive documentation.

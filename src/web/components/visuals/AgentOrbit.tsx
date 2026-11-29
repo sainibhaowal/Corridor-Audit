@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { cn } from '@/web/lib/utils';
 import { PanelLabel, StatusDot, toneSoftVars, toneVars, type Tone } from '@/web/components/visuals/Panel';
+import { ViewportIcon } from '@/web/components/visuals/ViewportIcon';
 
 export type OrbitAgent = {
   code: string;
@@ -36,7 +37,7 @@ export function AgentOrbit({
           click a node
         </span>
       </div>
-      <div className="relative mx-auto aspect-square w-full max-w-[470px]">
+      <div className="lp-hover-graphic relative mx-auto aspect-square w-full max-w-[470px]">
       <div className="absolute inset-[5%] rounded-full border border-lp-line" aria-hidden="true" />
       <div
         className="absolute inset-[20%] rounded-full border border-dashed border-lp-line-strong"
@@ -98,7 +99,7 @@ export function AgentOrbit({
                   : undefined
               }
             >
-              {agent.icon}
+              <ViewportIcon>{agent.icon}</ViewportIcon>
             </span>
             <span
               className={cn(
@@ -136,10 +137,12 @@ export function AgentOrbit({
         }
       >
         <StatusDot tone="rose" pulse className="absolute right-4 top-4" />
-        <ShieldCheck
-          className={cn('h-6 w-6', active === 4 ? 'text-lp-rose' : 'text-lp-soft')}
-          aria-hidden="true"
-        />
+        <ViewportIcon>
+          <ShieldCheck
+            className={cn('h-6 w-6', active === 4 ? 'text-lp-rose' : 'text-lp-soft')}
+            aria-hidden="true"
+          />
+        </ViewportIcon>
         <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-lp-faint">
           Lead
         </span>

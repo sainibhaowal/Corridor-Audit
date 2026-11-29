@@ -64,14 +64,16 @@ function runCommand(bin, args) {
 
 async function main() {
 	const host = (process.env.HOST || "127.0.0.1").trim()
-	const port = (process.env.PORT || "3000").trim()
+	const port = (process.env.PORT || "1254").trim()
 	const noOpen = process.argv.includes("--no-open") || process.env.NO_OPEN === "1"
 	const normalizedHost = host.replace(/^\[|\]$/g, "").toLowerCase()
 	const loopbackHosts = ["127.0.0.1", "::1", "localhost"]
-	if (loopbackHosts.includes(normalizedHost)) {
-		// This app's local judge/development run is intentionally sign-in-free.
-		// Override stale Cognito settings so both the build and server use local mode.
-		process.env.CORRIDOR_AUTH_MODE = "local"
+	const isLoopbackHost = loopbackHosts.includes(normalizedHost)
+	if (!process.env.CORRIDOR_AUTH_MODE) {
+		process.env.CORRIDOR_AUTH_MODE = isLoopbackHost ? "local" : "cognito"
+	}
+	if (isLoopbackHost && process.env.CORRIDOR_AUTH_MODE === "local") {
+		// Local loopback runs can use sign-in-free mode with a generated local vault key.
 		if (!process.env.CORRIDOR_CLAMD_HOST && !process.env.CORRIDOR_ALLOW_UNSCANNED_LOCAL) {
 			process.env.CORRIDOR_ALLOW_UNSCANNED_LOCAL = "1"
 		}
@@ -85,10 +87,8 @@ async function main() {
 			}
 			process.env.CORRIDOR_VAULT_KEY = vaultHex
 		}
-	} else if (!process.env.CORRIDOR_AUTH_MODE) {
-		process.env.CORRIDOR_AUTH_MODE = "cognito"
 	}
-	if (process.env.CORRIDOR_AUTH_MODE === "local" && !loopbackHosts.includes(normalizedHost)) {
+	if (process.env.CORRIDOR_AUTH_MODE === "local" && !isLoopbackHost) {
 		throw new Error("Local sign-in-free mode requires HOST to be 127.0.0.1, ::1, or localhost.")
 	}
 	const nextCli = resolve(process.cwd(), "node_modules/next/dist/bin/next")

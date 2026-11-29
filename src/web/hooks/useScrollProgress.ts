@@ -1,31 +1,53 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
-export function useScrollProgress() {
+export function useScrollProgress(trackActivity = true) {
   const [progress, setProgress] = useState(0);
   const [isScrolling, setIsScrolling] = useState(false);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const isScrollingRef = useRef(false);
+  const displayedPercentageRef = useRef(0);
 
   const updateProgress = useCallback(() => {
     if (typeof window === 'undefined') return;
     const scrollTop = window.scrollY;
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const newProgress = docHeight > 0 ? scrollTop / docHeight : 0;
-    setProgress(newProgress);
-  }, []);
+    const newProgress = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+    progressBarRef.current?.style.setProperty('transform', `scaleX(${newProgress})`);
+
+    if (trackActivity) {
+      const nextPercentage = Math.round(newProgress * 100);
+      if (displayedPercentageRef.current !== nextPercentage) {
+        displayedPercentageRef.current = nextPercentage;
+        setProgress(newProgress);
+      }
+    }
+  }, [trackActivity]);
 
   useEffect(() => {
     let scrollTimeout: ReturnType<typeof setTimeout>;
-    let animationFrame: number;
+    let animationFrame = 0;
 
     const handleScroll = () => {
-      setIsScrolling(true);
+      if (trackActivity && !isScrollingRef.current) {
+        isScrollingRef.current = true;
+        setIsScrolling(true);
+      }
       clearTimeout(scrollTimeout);
-      animationFrame = requestAnimationFrame(updateProgress);
+      if (!animationFrame) {
+        animationFrame = requestAnimationFrame(() => {
+          animationFrame = 0;
+          updateProgress();
+        });
+      }
 
-      scrollTimeout = setTimeout(() => {
-        setIsScrolling(false);
-      }, 150);
+      if (trackActivity) {
+        scrollTimeout = setTimeout(() => {
+          isScrollingRef.current = false;
+          setIsScrolling(false);
+        }, 150);
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -33,12 +55,12 @@ export function useScrollProgress() {
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      cancelAnimationFrame(animationFrame);
+      if (animationFrame) cancelAnimationFrame(animationFrame);
       clearTimeout(scrollTimeout);
     };
-  }, [updateProgress]);
+  }, [trackActivity, updateProgress]);
 
-  return { progress, isScrolling };
+  return { progress, isScrolling, progressBarRef };
 }
 
 export function useIntersectionObserver(

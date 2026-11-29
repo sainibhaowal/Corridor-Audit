@@ -20,6 +20,7 @@ export function LocalLoginForm({ theme = "dark", next }: LocalLoginFormProps) {
 	const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
 	const isLight = theme === "light"
+	const isPublicDemo = process.env.NEXT_PUBLIC_CORRIDOR_AUTH_MODE === "demo"
 
 	const fillTestAdmin = () => {
 		setMode("login")
@@ -85,7 +86,7 @@ export function LocalLoginForm({ theme = "dark", next }: LocalLoginFormProps) {
 						{ id: "login", label: "Sign In" },
 						{ id: "register", label: "Create Account" },
 					] as const
-				).map((tab) => (
+				).filter((tab) => !isPublicDemo || tab.id === "login").map((tab) => (
 					<button
 						key={tab.id}
 						type="button"

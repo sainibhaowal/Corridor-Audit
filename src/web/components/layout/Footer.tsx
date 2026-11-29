@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowUpRight, Database, ExternalLink, ShieldCheck, Terminal } from 'lucide-react';
 import { StatusDot } from '@/web/components/visuals/Panel';
 
@@ -30,7 +31,7 @@ const columns = [
     title: 'Control',
     links: [
       { label: 'Workspace settings', href: '#settings' },
-      { label: 'Open console', href: '/login?next=%2Fworkspace%2Flive-agent-stream' },
+      { label: 'Open console', href: '/workspace/live-agent-stream' },
       { label: 'Sign in', href: '/login' },
       { label: 'Security', href: '#security' },
     ],
@@ -44,9 +45,7 @@ export function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.15fr_1.85fr]">
           <div>
             <Link href="/" className="flex items-center gap-2.5" aria-label="CorridorAudit home">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-lp-accent-line bg-lp-accent-soft">
-                <ShieldCheck className="h-5 w-5 text-lp-accent" aria-hidden="true" />
-              </span>
+              <Image src="/logo.svg" alt="" width={36} height={36} unoptimized className="h-9 w-9 shrink-0" />
               <span className="text-[15px] font-semibold tracking-[-0.02em] text-lp-ink">
                 Corridor<span className="text-lp-accent">Audit</span>
               </span>
@@ -61,7 +60,7 @@ export function Footer() {
                 All systems nominal
               </span>
               <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-lp-faint">
-                v0.3.0 / Mozaik 6.0
+                v0.4.0 / Mozaik 6.0
               </span>
             </div>
             <div className="mt-6 flex items-center gap-2">

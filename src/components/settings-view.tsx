@@ -274,7 +274,7 @@ export function SettingsView({
 				ok: false,
 				text:
 					err instanceof TypeError && /fetch/i.test(err.message)
-						? "Cannot reach the app server. Make sure CorridorAudit is running at http://127.0.0.1:3000, then retry."
+						? "Cannot reach the app server. Make sure CorridorAudit is running at http://127.0.0.1:1254, then retry."
 						: err instanceof Error
 							? err.message
 							: "Model discovery failed before a response was received.",

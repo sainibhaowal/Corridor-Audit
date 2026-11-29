@@ -132,7 +132,7 @@ export function Providers() {
             const Icon = format.icon;
             return (
               <StaggerItem key={format.ext}>
-                <div className="group h-full rounded-xl border border-lp-line bg-lp-panel p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-lp-line-strong">
+                <div className="lp-interactive-card group h-full rounded-xl border border-lp-line bg-lp-panel p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-lp-line-strong">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 font-mono text-[13px] font-semibold text-lp-ink">
                       <Icon className={`h-4 w-4 ${toneIcon[format.tone]}`} aria-hidden="true" />

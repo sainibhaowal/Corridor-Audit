@@ -6,6 +6,8 @@ import { SectionHeading } from '@/web/components/visuals/SectionHeading';
 import { Panel, PanelLabel, StatusDot, Tag, type Tone } from '@/web/components/visuals/Panel';
 import { Sparkline } from '@/web/components/visuals/Sparkline';
 import { Reveal, Stagger, StaggerItem } from '@/web/components/motion/Reveal';
+import { ViewportIcon } from '@/web/components/visuals/ViewportIcon';
+import { ScrollBar } from '@/web/components/visuals/ScrollBar';
 
 const metrics: Array<{
   label: string;
@@ -182,7 +184,7 @@ export function CorridorSummary() {
               <div className="mt-2 font-mono text-2xl font-semibold tracking-[-0.03em] text-lp-ink">
                 {metric.value}
               </div>
-              <Sparkline points={metric.points} stroke={metric.stroke} className="mt-2" />
+              <Sparkline points={metric.points} stroke={metric.stroke} className="mt-2" delay={index * 70} />
             </Panel>
           </StaggerItem>
         ))}
@@ -226,7 +228,7 @@ export function CorridorSummary() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-lp-line">
-                  {corridors.map((row) => (
+                  {corridors.map((row, index) => (
                     <tr key={row.pair} className="transition-colors hover:bg-lp-hover">
                       <td className="whitespace-nowrap px-4 py-3">
                         <span className="font-mono text-[11px] font-medium text-lp-ink">{row.pair}</span>
@@ -240,10 +242,7 @@ export function CorridorSummary() {
                             {row.spread}
                           </span>
                           <div className="hidden h-1 w-12 overflow-hidden rounded-full bg-lp-line sm:block">
-                            <div
-                              className={`h-full rounded-full ${barTone[row.tone]}`}
-                              style={{ width: `${row.spreadPct}%` }}
-                            />
+                            <ScrollBar value={row.spreadPct} className={`h-full rounded-full ${barTone[row.tone]}`} delay={index * 55} />
                           </div>
                         </div>
                       </td>
@@ -254,7 +253,7 @@ export function CorridorSummary() {
                         <Tag tone={riskTone[row.risk]}>{row.risk}</Tag>
                       </td>
                       <td className="hidden w-24 px-4 py-3 sm:table-cell">
-                        <Sparkline points={row.points} stroke={`var(--lp-${row.tone})`} className="h-6" />
+                        <Sparkline points={row.points} stroke={`var(--lp-${row.tone})`} className="h-6" delay={index * 55} />
                       </td>
                     </tr>
                   ))}
@@ -282,20 +281,17 @@ export function CorridorSummary() {
                     Where leakage hides
                   </h3>
                 </div>
-                <ArrowUpRight className="h-4 w-4 text-lp-faint" aria-hidden="true" />
+                <ViewportIcon><ArrowUpRight className="h-4 w-4 text-lp-faint" /></ViewportIcon>
               </div>
               <div className="mt-4 space-y-3">
-                {spreadWatch.map((item) => (
+                {spreadWatch.map((item, index) => (
                   <div key={item.pair}>
                     <div className="flex items-center justify-between gap-3 font-mono text-[9px]">
                       <span className="text-lp-muted">{item.pair}</span>
                       <span className="tabular-nums text-lp-soft">{item.bps} bps</span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-lp-line">
-                      <div
-                        className={`h-full rounded-full ${barTone[item.tone]}`}
-                        style={{ width: `${item.pct}%` }}
-                      />
+                      <ScrollBar value={item.pct} className={`h-full rounded-full ${barTone[item.tone]}`} delay={index * 65} />
                     </div>
                   </div>
                 ))}
@@ -311,7 +307,7 @@ export function CorridorSummary() {
             <Panel className="p-5">
               <div className="flex items-center justify-between gap-3">
                 <PanelLabel>Report export</PanelLabel>
-                <Download className="h-4 w-4 text-lp-cyan" aria-hidden="true" />
+                <ViewportIcon><Download className="h-4 w-4 text-lp-cyan" /></ViewportIcon>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-1.5">
                 {[

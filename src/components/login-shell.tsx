@@ -1,38 +1,85 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
+import Link from "next/link"
 import { ArrowRight, CheckCircle2, Globe2, Moon, ShieldCheck, Sun, Zap } from "lucide-react"
 import { LocalLoginForm } from "@/components/local-login-form"
 import { BUILD_PROVENANCE, formatBuildLabel } from "@/core/build-info"
+import { persistThemePreference, type ThemePreference } from "@/lib/theme-preference"
 
 interface LoginShellProps {
 	cognitoMode: boolean
 	error?: string
+	initialTheme: ThemePreference
 	next: string
 }
 
-export function LoginShell({ cognitoMode, error, next }: LoginShellProps) {
-	const [theme, setTheme] = useState<"dark" | "light">("dark")
+export function LoginShell({ cognitoMode, error, initialTheme, next }: LoginShellProps) {
+	const [theme, setTheme] = useState<"dark" | "light">(initialTheme)
+	const themeToggleRef = useRef<HTMLButtonElement>(null)
 
-	useEffect(() => {
-		try {
-			const saved = localStorage.getItem("corridor-theme") === "light" ? "light" : "dark"
-			setTheme(saved)
-			document.documentElement.dataset.theme = saved
-		} catch {
-			setTheme("dark")
-		}
-	}, [])
+	useLayoutEffect(() => {
+		const resolvedTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark"
+		if (resolvedTheme !== theme) setTheme(resolvedTheme)
+	}, [theme])
 
 	const toggleTheme = () => {
 		const next = theme === "dark" ? "light" : "dark"
+		const bounds = themeToggleRef.current?.getBoundingClientRect()
+		const originX = bounds ? bounds.left + bounds.width / 2 : window.innerWidth / 2
+		const originY = bounds ? bounds.top + bounds.height / 2 : 32
+		const reach = Math.ceil(Math.hypot(window.innerWidth, window.innerHeight) * 1.15)
+		const rgb = next === "dark" ? "45, 212, 191" : "14, 116, 144"
+
 		setTheme(next)
-		try {
-			localStorage.setItem("corridor-theme", next)
-		} catch {
-			// ignore storage errors
-		}
+		persistThemePreference(next)
 		document.documentElement.dataset.theme = next
+
+		// Keep the login-page wave local to this screen and paint it above both panels.
+		document.querySelectorAll(".login-theme-wave").forEach((wave) => wave.remove())
+		const wave = document.createElement("span")
+		wave.className = "login-theme-wave"
+		wave.setAttribute("aria-hidden", "true")
+		Object.assign(wave.style, {
+			position: "fixed",
+			inset: "0",
+			zIndex: "2147483647",
+			pointerEvents: "none",
+			background: `radial-gradient(circle at ${originX}px ${originY}px, rgba(${rgb}, 0.32), rgba(${rgb}, 0.18) 58%, transparent 82%)`,
+		})
+		document.body.append(wave)
+		const reveal = wave.animate(
+			[
+				{ clipPath: `circle(0px at ${originX}px ${originY}px)`, opacity: 1 },
+				{ clipPath: `circle(${reach}px at ${originX}px ${originY}px)`, opacity: 0 },
+			],
+			{ duration: 1100, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
+		)
+		reveal.onfinish = () => wave.remove()
+
+		const ring = document.createElement("span")
+		ring.className = "login-theme-wave"
+		ring.setAttribute("aria-hidden", "true")
+		Object.assign(ring.style, {
+			position: "fixed",
+			left: `${originX}px`,
+			top: `${originY}px`,
+			width: "32px",
+			height: "32px",
+			borderRadius: "50%",
+			background: `radial-gradient(circle, transparent 39%, rgba(${rgb}, 0.9) 46%, rgba(${rgb}, 0.42) 54%, transparent 62%)`,
+			zIndex: "2147483647",
+			pointerEvents: "none",
+		})
+		document.body.append(ring)
+		const ripple = ring.animate(
+			[
+				{ transform: "translate(-50%, -50%) scale(0.1)", opacity: 1 },
+				{ transform: "translate(-50%, -50%) scale(220)", opacity: 0 },
+			],
+			{ duration: 1100, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
+		)
+		ripple.onfinish = () => ring.remove()
 	}
 
 	const isLight = theme === "light"
@@ -46,6 +93,7 @@ export function LoginShell({ cognitoMode, error, next }: LoginShellProps) {
 			{/* Theme toggle button */}
 			<button
 				type="button"
+				ref={themeToggleRef}
 				onClick={toggleTheme}
 				aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
 				title={isLight ? "Switch to dark theme" : "Switch to light theme"}
@@ -91,10 +139,10 @@ export function LoginShell({ cognitoMode, error, next }: LoginShellProps) {
 
 				{/* Top Brand Bar with Real Logo */}
 				<div className="relative z-10 flex items-center justify-between">
-					<div className="flex items-center gap-3">
+					<Link href="/" aria-label="CorridorAudit home" className="flex items-center gap-3">
 						<img
 							src="/favicon.svg"
-							alt="CorridorAudit logo"
+							alt=""
 							className="h-10 w-10 rounded-xl shadow-md"
 						/>
 						<div>
@@ -114,7 +162,7 @@ export function LoginShell({ cognitoMode, error, next }: LoginShellProps) {
 								Concurrent Mozaik Settlement Forensics
 							</p>
 						</div>
-					</div>
+					</Link>
 				</div>
 
 				{/* Center Cover Copy & Highlights */}
@@ -202,11 +250,9 @@ export function LoginShell({ cognitoMode, error, next }: LoginShellProps) {
 			>
 				<div className="w-full max-w-md space-y-6">
 					<div className="flex items-center gap-3">
-						<img
-							src="/favicon.svg"
-							alt="CorridorAudit"
-							className="h-10 w-10 rounded-xl shadow-sm lg:hidden"
-						/>
+						<Link href="/" aria-label="CorridorAudit home" className="lg:hidden">
+							<img src="/favicon.svg" alt="" className="h-10 w-10 rounded-xl shadow-sm" />
+						</Link>
 						<div>
 							<h2 className="text-xl font-bold tracking-tight">
 								{cognitoMode ? "Organization Sign-In" : "Welcome back"}

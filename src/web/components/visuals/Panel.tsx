@@ -43,7 +43,7 @@ export function Panel({ className, children, ...props }: HTMLAttributes<HTMLDivE
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-lp-line bg-lp-panel shadow-lp-card backdrop-blur-md',
+        'lp-interactive-card relative overflow-hidden rounded-2xl border border-lp-line bg-lp-panel shadow-lp-card backdrop-blur-md',
         className
       )}
       {...props}

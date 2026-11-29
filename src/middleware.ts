@@ -26,6 +26,8 @@ function isPublicPath(path: string): boolean {
 
 export async function middleware(request: NextRequest) {
 	const isLocal = process.env.CORRIDOR_AUTH_MODE === "local"
+	const isDemo = process.env.CORRIDOR_AUTH_MODE === "demo"
+	const path = request.nextUrl.pathname
 	const isLocalhost = ["127.0.0.1", "::1", "localhost"].includes(request.nextUrl.hostname.replace(/^\[|\]$/g, "").toLowerCase())
 
 	if (isLocal) {
@@ -35,11 +37,17 @@ export async function middleware(request: NextRequest) {
 		// In local mode, allow all requests on localhost
 		return NextResponse.next()
 	}
+	if (isDemo) {
+		if (isPublicPath(path) || request.cookies.get("ca_local_user")?.value) return NextResponse.next()
+		return path.startsWith("/api/")
+			? NextResponse.json({ error: "Demo sign-in required." }, { status: 401 })
+			: NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(`${path}${request.nextUrl.search}`)}`, request.url))
+	}
+
 	if (process.env.NODE_ENV !== "production" && process.env.CORRIDOR_AUTH_MODE !== "cognito") {
 		return NextResponse.next()
 	}
 
-	const path = request.nextUrl.pathname
 	if (isPublicPath(path)) return NextResponse.next()
 
 	const token = request.cookies.get("ca_session")?.value

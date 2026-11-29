@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import { useScrollProgress } from '@/web/hooks/useScrollProgress';
 import { useActiveSection } from '@/web/hooks/useActiveSection';
 import { cn } from '@/web/lib/utils';
@@ -16,7 +15,7 @@ export function ScrollProgressBar({
   showPercentage = false,
   sections = [],
 }: ScrollProgressBarProps) {
-  const { progress, isScrolling } = useScrollProgress();
+  const { progress, isScrolling, progressBarRef } = useScrollProgress(showPercentage);
   const active = useActiveSection(sections.map((section) => section.id));
   const percentage = Math.round(progress * 100);
 
@@ -26,11 +25,10 @@ export function ScrollProgressBar({
         className={cn('fixed inset-x-0 top-0 z-[100] h-[2px] bg-transparent', className)}
         aria-hidden="true"
       >
-        <motion.div
+        <div
+          ref={progressBarRef}
           className="h-full origin-left bg-gradient-to-r from-lp-accent via-lp-cyan to-lp-violet"
-          initial={false}
-          animate={{ scaleX: progress }}
-          transition={{ duration: 0.1, ease: 'linear' }}
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
 

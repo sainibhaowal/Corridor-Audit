@@ -80,4 +80,4 @@ The terminal is an application command console with an allowlist; it does not ex
 
 ## Local development
 
-Node.js 22.5 or later is required for the built-in `node:sqlite` module. `npm run dev` starts the development server; `npm run build` and `npm start` run the production bundle. Both bind to `127.0.0.1:3000` by default. See the [root README](../README.md) and [Developer Engineering Docs](./developer/README.md) for full setup and module details.
+Node.js 22.5 or later is required for the built-in `node:sqlite` module. `npm run dev` starts the development server; `npm run build` and `npm start` run the production bundle. Both bind to `127.0.0.1:1254` by default. See the [root README](../README.md) and [Developer Engineering Docs](./developer/README.md) for full setup and module details.

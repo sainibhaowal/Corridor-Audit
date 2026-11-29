@@ -12,7 +12,7 @@ interface ScrollRevealProps extends Omit<HTMLMotionProps<'div'>, 'initial' | 'an
 }
 
 export const ScrollReveal = forwardRef<HTMLDivElement, ScrollRevealProps>(
-  ({ children, delay = 0, duration = 0.6, y = 30, once = true, className, style, ...props }, ref) => {
+  ({ children, delay = 0, duration = 0.6, y = 30, once = false, className, style, ...props }, ref) => {
     return (
       <motion.div
         ref={ref}
@@ -44,7 +44,7 @@ export const StaggerContainer = forwardRef<HTMLDivElement, StaggerContainerProps
         ref={ref}
         initial="hidden"
         animate="show"
-        viewport={{ once: true, margin: '50px' }}
+        viewport={{ once: false, margin: '50px' }}
         variants={{
           hidden: { opacity: 0 },
           show: {

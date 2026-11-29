@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
-import { CorridorWorkspace } from "@/components/corridor-workspace"
 import { workspaceLocationFromSegments } from "@/components/workspace-routes"
 
 const ROUTE_TITLES: Record<string, string> = {
@@ -34,5 +33,5 @@ export default async function WorkspaceRoute({
 	const { segments } = await params
 	const location = workspaceLocationFromSegments(segments)
 	if (!location) notFound()
-	return <CorridorWorkspace initialView={location.view} initialSettingsSection={location.settingsSection} />
+	return null
 }

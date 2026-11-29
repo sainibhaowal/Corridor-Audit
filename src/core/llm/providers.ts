@@ -63,19 +63,19 @@ export const PROVIDER_DEFAULTS: Record<
 	},
 	openai: {
 		label: "OpenAI",
-		defaultModel: "gpt-5.4",
+		defaultModel: "gpt-6.2-sol",
 		baseURL: "https://api.openai.com/v1",
 		envVar: "OPENAI_API_KEY",
 	},
 	anthropic: {
 		label: "Anthropic Claude",
-		defaultModel: "claude-haiku-4-5",
+		defaultModel: "claude-sonnet-5-5",
 		baseURL: "https://api.anthropic.com/v1",
 		envVar: "ANTHROPIC_API_KEY",
 	},
 	ollama: {
 		label: "Ollama (Local)",
-		defaultModel: "llama3.2",
+		defaultModel: "llama4:scout",
 		baseURL: "http://localhost:11434/v1",
 	},
 }

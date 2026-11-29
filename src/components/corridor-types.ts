@@ -121,9 +121,9 @@ export const PROVIDER_DEFAULT_MODELS: Record<ProviderId, string> = {
 	gemini: "gemini-2.5-flash",
 	groq: "llama-3.3-70b-versatile",
 	openrouter: "meta-llama/llama-3.3-70b-instruct:free",
-	openai: "gpt-5.4",
-	anthropic: "claude-haiku-4-5",
-	ollama: "llama3.2",
+	openai: "gpt-6.2-sol",
+	anthropic: "claude-sonnet-5-5",
+	ollama: "llama4:scout",
 }
 
 export const PROVIDER_DEFAULT_URLS: Record<ProviderId, string> = {

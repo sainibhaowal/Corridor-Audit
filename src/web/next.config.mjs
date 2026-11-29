@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-const packageInfo = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const packageInfo = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

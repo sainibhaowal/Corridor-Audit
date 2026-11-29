@@ -21,11 +21,15 @@ export async function POST(request: Request) {
 				{ status: 400 },
 			)
 		}
+		if (process.env.CORRIDOR_AUTH_MODE === "demo" && parsed.data.mode === "register") {
+			return NextResponse.json({ ok: false, error: "Account creation is disabled for this public demo." }, { status: 403 })
+		}
 
 		const user = getCorridorDb().authenticateOrRegisterLocalUser(parsed.data)
 		const response = NextResponse.json({ ok: true, user }, { status: 200 })
 		response.cookies.set("ca_local_user", user.id, {
 			httpOnly: true,
+			secure: process.env.NODE_ENV === "production",
 			sameSite: "lax",
 			path: "/",
 			maxAge: 60 * 60 * 24 * 7,

@@ -24,30 +24,30 @@ const models: Array<{
 }> = [
   {
     provider: 'NVIDIA NIM',
-    model: 'Nemotron 3 Ultra',
-    role: 'Primary',
-    note: 'Free credits',
+    model: 'Nemotron 3.5 Super VL 120B',
+    role: 'Default',
+    note: 'Vision capable',
     tone: 'accent',
   },
   {
     provider: 'OpenAI',
-    model: 'GPT-4o',
-    role: 'Fallback',
-    note: 'Vision',
+    model: 'GPT-6.2 Sol',
+    role: 'Default',
+    note: 'Vision capable',
     tone: 'cyan',
   },
   {
     provider: 'Anthropic',
-    model: 'Claude 3.5 Sonnet',
-    role: 'Fallback',
-    note: 'Vision',
+    model: 'Claude Sonnet 5.5',
+    role: 'Default',
+    note: 'Vision capable',
     tone: 'violet',
   },
   {
     provider: 'Ollama',
-    model: 'Llama 3.1 70B',
+    model: 'Llama 4 Scout',
     role: 'Local',
-    note: 'Offline',
+    note: 'Vision · 109B MoE',
     tone: 'amber',
   },
 ];
@@ -141,10 +141,10 @@ export function Settings() {
                 <div>
                   <PanelLabel>Model routing</PanelLabel>
                   <h3 className="mt-2 text-lg font-semibold tracking-[-0.02em] text-lp-ink">
-                    Narrator layer only
+                    One provider per run
                   </h3>
                 </div>
-                <Tag tone="accent">Fallback chain</Tag>
+                <Tag tone="accent">Provider defaults</Tag>
               </div>
 
               <div className="mt-4 space-y-2">

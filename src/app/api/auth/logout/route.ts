@@ -33,6 +33,7 @@ export async function POST(request: Request) {
 	})
 	response.cookies.set("ca_local_user", "", {
 		httpOnly: true,
+		secure: process.env.NODE_ENV === "production",
 		sameSite: "lax",
 		path: "/",
 		maxAge: 0,

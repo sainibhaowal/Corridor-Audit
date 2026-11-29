@@ -15,15 +15,15 @@ This reference documents every environment variable in [`.env.example`](../../.e
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | `gemini-2.5-flash` | Google Gemini AI Studio credentials & default model. |
 | `GROQ_API_KEY`, `GROQ_MODEL` | `llama-3.3-70b-versatile` | Groq endpoint credentials & default model. |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | `meta-llama/llama-3.3-70b-instruct:free` | OpenRouter credentials & default model. |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | `gpt-5.4` | OpenAI credentials & default model. |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | `claude-haiku-4-5` | Anthropic credentials & default model. |
-| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | `http://localhost:11434/v1`, `llama3.2` | Local Ollama OpenAI-compatible endpoint. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | `gpt-6.2-sol` | OpenAI credentials & default model. |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Anthropic credentials & default model. |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | `http://localhost:11434/v1`, `llama4:scout` | Local Ollama OpenAI-compatible endpoint. |
 | `MOZAIK_API_KEY` | *(optional)* | Optional Mozaik Cloud telemetry key. |
 
 ### Server & Runtime Controls
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `HOST`, `PORT`, `NO_OPEN` | `127.0.0.1`, `3000`, `0` | Next.js bind host/port and browser auto-open flag (`scripts/start.mjs`). |
+| `HOST`, `PORT`, `NO_OPEN` | `127.0.0.1`, `1254`, `0` | Next.js bind host/port and browser auto-open flag (`scripts/start.mjs`). |
 | `HOT_FOLDER` | `./data/inbox` | Local directory watched for automatic file ingestion. |
 | `MAX_CONCURRENT_LLM_CALLS` | `3` | Concurrency cap in `DynamicEndpointRouter`. |
 | `PROVIDER_FULL_RECONCILIATION_INTERVAL_HOURS` | `168` | Periodic full-sync interval (7 days default) in `sync-worker.ts`. |
@@ -33,10 +33,10 @@ This reference documents every environment variable in [`.env.example`](../../.e
 ### Authentication, Vault & SSRF Controls
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `CORRIDOR_AUTH_MODE`, `NEXT_PUBLIC_CORRIDOR_AUTH_MODE` | `local` | `local` (loopback evaluation) or `cognito` (production OIDC + RBAC). |
+| `CORRIDOR_AUTH_MODE`, `NEXT_PUBLIC_CORRIDOR_AUTH_MODE` | `local` | `local` (loopback evaluation), `demo` (public prototype sign-in; not for sensitive data), or `cognito` (production OIDC + RBAC). |
 | `CORRIDOR_SESSION_SECRET` | *(required in prod)* | HMAC signing secret for `corridor_session` cookies (`src/core/security/auth.ts`). |
 | `CORRIDOR_BOOTSTRAP_OWNER_EMAIL` | *(optional)* | Initial workspace owner email provisioned on bootstrap. |
-| `CORRIDOR_PUBLIC_BASE_URL` | `http://localhost:3000` | Required HTTPS origin in production for OAuth callbacks (`src/core/security/public-origin.ts`). |
+| `CORRIDOR_PUBLIC_BASE_URL` | `http://localhost:1254` | Required HTTPS origin in production for OAuth callbacks (`src/core/security/public-origin.ts`). |
 | `CORRIDOR_VAULT_KEY` | *(required in prod)* | 64-character hex (32-byte) AES-256-GCM master key (`src/core/security/vault.ts`). Production refuses to generate an unconfigured local key. |
 | `CORRIDOR_PROVIDER_ENDPOINT_HOSTS` | *(unset)* | Comma-separated allowlist of hostnames for generic JSON connectors in production. |
 | `COGNITO_ISSUER`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_CLIENT_SECRET`, `COGNITO_CALLBACK_URL` | *(unset)* | AWS Cognito OIDC configuration for production authentication. |

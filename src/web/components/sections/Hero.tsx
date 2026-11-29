@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { Reveal } from '@/web/components/motion/Reveal';
 import { ArrowDown, ArrowUpRight, Fingerprint, ScanLine, ShieldCheck } from 'lucide-react';
 import { CorridorMap } from '@/web/components/visuals/CorridorMap';
 import { LiveAuditPanel } from '@/web/components/visuals/LiveAuditPanel';
@@ -20,14 +21,15 @@ export function Hero() {
   return (
     <section id="hero" className="relative overflow-hidden pt-24 sm:pt-28 lg:pt-32">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-[-220px] h-[580px] w-[980px] -translate-x-1/2 rounded-full bg-lp-glow blur-[150px]" />
-        <div className="absolute right-[-180px] top-[120px] h-[440px] w-[440px] rounded-full bg-lp-violet-soft blur-[120px]" />
-        <div className="absolute bottom-[-220px] left-[-120px] h-[440px] w-[440px] rounded-full bg-lp-cyan-soft blur-[120px]" />
+        <div className="absolute left-1/2 top-[-220px] h-[580px] w-[980px] -translate-x-1/2 rounded-full bg-lp-glow blur-[72px] sm:blur-[100px] lg:blur-[150px]" />
+        <div className="absolute right-[-180px] top-[120px] h-[440px] w-[440px] rounded-full bg-lp-violet-soft blur-[64px] sm:blur-[96px] lg:blur-[120px]" />
+        <div className="absolute bottom-[-220px] left-[-120px] h-[440px] w-[440px] rounded-full bg-lp-cyan-soft blur-[64px] sm:blur-[96px] lg:blur-[120px]" />
         <CorridorMap className="absolute -right-[46%] top-[4%] w-[760px] max-w-none opacity-20 sm:-right-[30%] sm:opacity-30 lg:-right-[15%] lg:top-[-2%] lg:w-[1040px] lg:opacity-60" />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-        <div className="grid items-center gap-14 pb-16 pt-6 lg:grid-cols-[1.04fr_.96fr] lg:gap-10 lg:pb-20 lg:pt-10">
+      <Reveal>
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+          <div className="grid items-center gap-14 pb-16 pt-6 lg:grid-cols-[1.04fr_.96fr] lg:gap-10 lg:pb-20 lg:pt-10">
           <div className="relative z-10 max-w-2xl">
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -72,7 +74,7 @@ export function Hero() {
               className="mt-8 flex flex-col gap-3 sm:flex-row"
             >
               <Link
-                href="/login?next=%2Fworkspace%2Flive-agent-stream"
+                href="/workspace/live-agent-stream"
                 className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-lp-accent px-5 text-[14px] font-semibold text-lp-bg shadow-lp-glow transition-all duration-200 hover:-translate-y-0.5 hover:bg-lp-ink"
               >
                 Launch mission control
@@ -148,6 +150,7 @@ export function Hero() {
           </motion.div>
         </div>
       </div>
+      </Reveal>
 
       <Ticker />
     </section>

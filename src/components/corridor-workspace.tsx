@@ -21,7 +21,7 @@ import {
 	TerminalSquare,
 	X,
 } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -41,7 +41,10 @@ import type {
 } from "@/core/types"
 import { BUILD_PROVENANCE, formatBuildLabel } from "@/core/build-info"
 import { cn } from "@/lib/utils"
+import { applyThemeWithWave } from "@/lib/theme-wave"
+import { persistThemePreference, type ThemePreference } from "@/lib/theme-preference"
 import { BrandLogo } from "./brand-logo"
+import { WorkspaceRecoveryOverlay, type WorkspaceRecoveryStage } from "./workspace-recovery-overlay"
 import { getInitials, type LocalUserProfile } from "./user-profile-modal"
 import { CaseInspectorModal } from "./case-inspector-modal"
 import { CorridorSummaryView } from "./corridor-summary-view"
@@ -71,9 +74,6 @@ import {
 type RightTab = "cases" | "artifacts" | "ledger"
 type ModalTab = "ledger" | "technical" | "letter" | "preview" | "trace"
 type ColorTheme = "dark" | "light"
-type ViewTransitionDocument = Document & {
-	startViewTransition?: (callback: () => void) => { finished: Promise<void> }
-}
 
 function createEmptyCase(caseId: string): CaseStreamEntry {
 	return {
@@ -117,17 +117,22 @@ function mergeTrajectoryEvents(existing: TrajectoryEvent[], incoming: Trajectory
 }
 
 export function CorridorWorkspace({
-	initialView = "stream",
-	initialSettingsSection = "providers",
+	initialTheme = "dark",
+	initialView,
+	initialSettingsSection,
 }: {
+	initialTheme?: ThemePreference
 	initialView?: WorkspaceView
 	initialSettingsSection?: SettingsSection
 }) {
 	const router = useRouter()
 	const pathname = usePathname()
-	const [theme, setTheme] = useState<ColorTheme>("dark")
+	const routeLocation = workspaceLocationFromPath(pathname)
+	const [theme, setTheme] = useState<ColorTheme>(initialTheme)
+	const [recoveryStage, setRecoveryStage] = useState<WorkspaceRecoveryStage>("connecting")
+	const [recoveryOverlayVisible, setRecoveryOverlayVisible] = useState(true)
 	const themeToggleRef = useRef<HTMLButtonElement>(null)
-	const [view, setView] = useState<WorkspaceView>(initialView)
+	const [view, setView] = useState<WorkspaceView>(initialView ?? routeLocation?.view ?? "stream")
 	const [rightTab, setRightTab] = useState<RightTab>("cases")
 	const [casesMap, setCasesMap] = useState<Record<string, CaseStreamEntry>>({})
 	const [caseOrder, setCaseOrder] = useState<string[]>([])
@@ -161,12 +166,11 @@ export function CorridorWorkspace({
 	const [runPending, setRunPending] = useState(false)
 	const [runError, setRunError] = useState<string | null>(null)
 
-	useEffect(() => {
-		const savedTheme = localStorage.getItem("corridor-theme")
-		const initialTheme: ColorTheme = savedTheme === "light" ? "light" : "dark"
-		document.documentElement.dataset.theme = initialTheme
-		setTheme(initialTheme)
-	}, [])
+	useLayoutEffect(() => {
+		// The pre-hydration script may migrate a legacy localStorage value into the cookie.
+		const resolvedTheme: ColorTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark"
+		if (resolvedTheme !== theme) setTheme(resolvedTheme)
+	}, [theme])
 
 	const toggleTheme = () => {
 		const nextTheme: ColorTheme = theme === "dark" ? "light" : "dark"
@@ -179,21 +183,10 @@ export function CorridorWorkspace({
 
 		const applyTheme = () => {
 			root.dataset.theme = nextTheme
-			localStorage.setItem("corridor-theme", nextTheme)
+			persistThemePreference(nextTheme)
 			setTheme(nextTheme)
 		}
-		const transitionDocument = document as ViewTransitionDocument
-
-		if (transitionDocument.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			root.classList.add("theme-transition")
-			const transition = transitionDocument.startViewTransition(applyTheme)
-			void transition.finished.then(
-				() => root.classList.remove("theme-transition"),
-				() => root.classList.remove("theme-transition"),
-			)
-		} else {
-			applyTheme()
-		}
+		applyThemeWithWave(root, applyTheme)
 	}
 
 	const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({})
@@ -202,7 +195,7 @@ export function CorridorWorkspace({
 	const [modalTab, setModalTab] = useState<ModalTab>("ledger")
 	const [providerModalOpen, setProviderModalOpen] = useState(false)
 	const [localUser, setLocalUser] = useState<LocalUserProfile | null>(null)
-	const [settingsSection, setSettingsSection] = useState<SettingsSection>(initialSettingsSection)
+	const [settingsSection, setSettingsSection] = useState<SettingsSection>(initialSettingsSection ?? routeLocation?.settingsSection ?? "providers")
 
 	const navigateToView = useCallback((nextView: WorkspaceView, nextSettingsSection?: SettingsSection) => {
 		const section = nextView === "settings" ? nextSettingsSection ?? settingsSection : undefined
@@ -538,7 +531,12 @@ export function CorridorWorkspace({
 			} catch {
 				// ignore
 			}
+			if (!cancelled) setRecoveryStage("recovering")
 			await refreshHistory()
+			if (!cancelled) {
+				setRecoveryStage("ready")
+				setRecoveryOverlayVisible(false)
+			}
 		})()
 
 		let hasConnectedOnce = false
@@ -830,10 +828,16 @@ export function CorridorWorkspace({
 			: `${provider.provider.toUpperCase()} · ${provider.modelName}`
 
 	return (
-		<div className="workbench-shell flex h-screen flex-col gap-2 overflow-hidden bg-[#080d12] p-2">
+		<>
+			{recoveryOverlayVisible && <WorkspaceRecoveryOverlay stage={recoveryStage} />}
+			<div className="workbench-shell flex h-screen flex-col gap-2 overflow-hidden bg-[#080d12] p-2">
 			{/* SLIM INSTITUTIONAL TOP BAR */}
 			<header className="sticky top-0 z-20 flex h-11 shrink-0 items-center justify-between gap-2 rounded-xl border border-[#1c2a33] bg-[#0d141b] px-3">
-				<div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
+				<a
+					href="/"
+					aria-label="CorridorAudit landing page"
+					className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-[#62e1c3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d141b]"
+				>
 					<BrandLogo size={28} />
 					<span className="text-base font-extrabold tracking-tight text-[#e3edef]">
 						Corridor<span className="text-[#62e1c3]">Audit</span>
@@ -847,7 +851,7 @@ export function CorridorWorkspace({
 					>
 						{formatBuildLabel()}
 					</span>
-				</div>
+				</a>
 
 				<div className="flex min-w-0 items-center gap-2">
 					<span className="hidden truncate rounded-lg bg-[#101820] px-2.5 py-1 text-[11.5px] font-medium text-[#a4b4b8] xl:inline-block">
@@ -1586,6 +1590,7 @@ export function CorridorWorkspace({
 				onTabChange={setModalTab}
 				onClose={() => setModalCaseId(null)}
 			/>
-		</div>
+			</div>
+		</>
 	)
 }

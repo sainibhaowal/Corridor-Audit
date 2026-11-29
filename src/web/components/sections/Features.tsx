@@ -5,6 +5,7 @@ import { Section } from '@/web/components/visuals/Section';
 import { SectionHeading } from '@/web/components/visuals/SectionHeading';
 import { Panel, PanelLabel, StatusDot, Tag } from '@/web/components/visuals/Panel';
 import { Stagger, StaggerItem } from '@/web/components/motion/Reveal';
+import { ViewportIcon } from '@/web/components/visuals/ViewportIcon';
 
 const ledgerRows = [
   { label: 'invoice.total', value: '420000¢', tone: 'text-lp-soft' },
@@ -132,7 +133,7 @@ export function Features() {
                   Spread, measured in bps.
                 </h3>
               </div>
-              <Gauge className="h-5 w-5 text-lp-cyan" aria-hidden="true" />
+              <ViewportIcon><Gauge className="h-5 w-5 text-lp-cyan" /></ViewportIcon>
             </div>
             <p className="mt-3 text-[13px] leading-6 text-lp-muted">
               Mid-market versus bank-applied rate, with a review gate before a spread can pass.
@@ -237,7 +238,7 @@ export function Features() {
             <p className="mt-3 text-[13px] leading-6 text-lp-muted">
               Four specialists, one accountable lead. No shared mutable state.
             </p>
-            <div className="relative mt-4 h-[142px] overflow-hidden rounded-xl border border-lp-line bg-lp-inset">
+            <div className="lp-hover-graphic relative mt-4 h-[142px] overflow-hidden rounded-xl border border-lp-line bg-lp-inset">
               <svg viewBox="0 0 240 142" className="h-full w-full" aria-hidden="true">
                 <g stroke="var(--lp-line-strong)" strokeWidth="1">
                   <path d="M120 70L54 30M120 70L186 30M120 70L54 112M120 70L186 112" />
@@ -292,7 +293,7 @@ export function Features() {
           <Panel className="h-full p-5 transition-colors hover:border-lp-line-strong sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <PanelLabel>04 / Ingestion</PanelLabel>
-              <FileJson className="h-5 w-5 text-lp-violet" aria-hidden="true" />
+              <ViewportIcon><FileJson className="h-5 w-5 text-lp-violet" /></ViewportIcon>
             </div>
             <h3 className="mt-3 text-xl font-semibold tracking-[-0.02em] text-lp-ink">
               Eleven formats. One graph.
@@ -322,7 +323,7 @@ export function Features() {
           <Panel className="h-full p-5 transition-colors hover:border-lp-line-strong sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <PanelLabel>05 / Review gates</PanelLabel>
-              <SlidersHorizontal className="h-5 w-5 text-lp-amber" aria-hidden="true" />
+              <ViewportIcon><SlidersHorizontal className="h-5 w-5 text-lp-amber" /></ViewportIcon>
             </div>
             <h3 className="mt-3 text-xl font-semibold tracking-[-0.02em] text-lp-ink">
               Humans where it matters.
@@ -355,7 +356,7 @@ export function Features() {
                   A terminal that tells the truth.
                 </h3>
               </div>
-              <Terminal className="h-5 w-5 text-lp-accent" aria-hidden="true" />
+              <ViewportIcon><Terminal className="h-5 w-5 text-lp-accent" /></ViewportIcon>
             </div>
             <p className="mt-3 max-w-lg text-[13px] leading-6 text-lp-muted">
               Every run is reproducible from the CLI. Every artifact is hash-linked to the evidence
@@ -396,9 +397,9 @@ export function Features() {
                   See the corridor, not just the case.
                 </h3>
               </div>
-              <Activity className="h-5 w-5 text-lp-cyan" aria-hidden="true" />
+              <ViewportIcon><Activity className="h-5 w-5 text-lp-cyan" /></ViewportIcon>
             </div>
-            <div className="mt-4 rounded-xl border border-lp-line bg-lp-inset p-3">
+            <div className="lp-hover-graphic mt-4 rounded-xl border border-lp-line bg-lp-inset p-3">
               <div className="mb-2 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.14em] text-lp-faint">
                 <span>Leakage heat</span>
                 <span>W1 — W7</span>
