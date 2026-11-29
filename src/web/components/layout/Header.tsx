@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowUpRight, Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
 import { cn } from '@/web/lib/utils';
 import { StatusDot } from '@/web/components/visuals/Panel';
 
@@ -122,18 +122,7 @@ export function Header() {
             aria-label="CorridorAudit home"
           >
             <span className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-lp-accent-line bg-lp-accent-soft">
-              <svg
-                viewBox="0 0 24 24"
-                className="h-5 w-5"
-                fill="none"
-                stroke="var(--lp-accent)"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              >
-                <path d="M4 18V8l8-4 8 4v10l-8 4-8-4z" opacity="0.4" />
-                <path d="M8 16V9l4-2 4 2v7l-4 2-4-2z" />
-                <path d="M12 7v10M8 12h8" opacity="0.55" />
-              </svg>
+              <ShieldCheck className="h-5 w-5 text-lp-accent" aria-hidden="true" />
             </span>
             <span className="flex flex-col leading-none">
               <span className="text-[15px] font-semibold tracking-[-0.02em] text-lp-ink">
