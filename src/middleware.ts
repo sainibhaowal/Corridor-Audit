@@ -17,6 +17,10 @@ function isPublicPath(path: string): boolean {
 	return (
 		path === "/" ||
 		path === "/login" ||
+		path === "/favicon.ico" ||
+		path === "/favicon.svg" ||
+		path === "/logo.svg" ||
+		path === "/banner.svg" ||
 		path.startsWith("/api/auth/") ||
 		path === "/api/health" ||
 		path.startsWith("/api/webhooks/") ||
