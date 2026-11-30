@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { normalizeInboundPayloadToCases } from "../src/core/ingest/normalize-upload"
+import { deriveVerdictBrief } from "../src/components/live-run-model"
 import { buildVerdictPdf, buildVerdictsCsv, buildVerdictTxt } from "../src/core/reports/export-formats"
 import { CorridorState, initializeRuntime, resolveRuntime } from "../src/runtime/corridor-runtime"
 
@@ -215,4 +216,40 @@ test("FX cross-currency with observed data records PARTIAL_WITH_ASSUMPTIONS when
 	assert.equal(finalized.verdict.dataTrust?.observedEvidence, true)
 	assert.equal(finalized.verdict.dataTrust?.level, "PARTIAL_WITH_ASSUMPTIONS")
 	assert.ok(finalized.verdict.dataTrust?.missingFields.includes("wire.bankAppliedRate"))
+})
+
+test("deriveVerdictBrief formats legacy unformatted paragraphs into aligned rows and clean headline", () => {
+	const legacyBrief = deriveVerdictBrief({
+		caseId: "CASE-2026-002",
+		invoiceId: "INV-2026-002",
+		wireId: "MT103-002",
+		provenance: { appVersion: "0.4.0", sourceRevision: "abc", workingTree: "clean", auditRulesVersion: "2026.11" },
+		status: "RECOVERABLE_FEE_VIOLATION",
+		plainEnglishSummary:
+			"Audit of CASE-2026-002 (EUR corridor). Terms and wire both specify OUR charge bearer, yet MT103 :71G shows a €25.00 deduction. Data trust: PARTIAL_WITH_ASSUMPTIONS. Settlement replay shows actual net €3,475.00. Citations: 9 SourceRef entries.",
+		numbers: {
+			invoicedMinor: 350000,
+			invoicedCurrency: "EUR",
+			midMarketEquivalentMinor: 350000,
+			settledMinor: 347500,
+			settledCurrency: "EUR",
+			fxSpreadLossMinor: 0,
+			fxSpreadBps: 0,
+			liftingAndRepairFeesMinor: 2500,
+			platformFeeMinor: 0,
+			withholdingTaxMinor: 37000,
+			recoverableFeeMinor: 2500,
+			unexplainedVarianceMinor: -37000,
+		},
+		replay: { actualNetMinor: 347500, optimalTransparentNetMinor: 313000, totalLeakMinor: 0, totalLeakBps: 0 },
+		sourceRefs: [],
+		disclaimer: "Synthetic/public data demonstration only. Not financial or legal advice.",
+		completedAt: "2026-11-30T10:00:00.000Z",
+	})
+
+	assert.match(legacyBrief.headline, /^Terms and wire both specify OUR/)
+	assert.equal(legacyBrief.headline.includes("Citations:"), false)
+	assert.equal(legacyBrief.rows.length, 8)
+	assert.equal(legacyBrief.rows.find((r) => r.label === "FX & corridor")?.value, "Same-currency parity (EUR)")
+	assert.equal(legacyBrief.rows.find((r) => r.label === "Recoverable flag")?.tone, "bad")
 })

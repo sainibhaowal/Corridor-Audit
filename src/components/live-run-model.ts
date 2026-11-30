@@ -859,6 +859,96 @@ export function moneyLabel(minor: number | undefined, currency: string | undefin
 	return fmtClientMoney(minor, currency)
 }
 
+export interface VerdictBriefRow {
+	label: string
+	value: string
+	tone?: Tone
+}
+
+export interface VerdictBrief {
+	headline: string
+	rows: VerdictBriefRow[]
+	checksSummary: string
+	citationsSummary: string
+}
+
+export function deriveVerdictBrief(verdict: AuditVerdict): VerdictBrief {
+	const numbers = verdict.numbers
+	const ccy = numbers.settledCurrency || "USD"
+	const raw = verdict.plainEnglishSummary.trim()
+	let headline = raw
+
+	const findingMatch = raw.match(/###\s*Finding\s*\r?\n+([\s\S]*?)(?:\r?\n###|\s*$)/i)
+	if (findingMatch?.[1]?.trim()) {
+		headline = findingMatch[1].trim()
+	} else {
+		const cleaned = raw
+			.replace(/^Audit of [A-Z0-9-]+ \([^)]+\)\.\s*/i, "")
+			.replace(/\s*Data trust:.*$/i, "")
+			.replace(/\s*Settlement replay shows.*$/i, "")
+			.replace(/\s*Citations:.*$/i, "")
+			.trim()
+		headline = cleaned || raw
+	}
+
+	const sameCurrency = numbers.invoicedCurrency.toUpperCase() === ccy.toUpperCase() && numbers.fxSpreadLossMinor === 0 && numbers.fxSpreadBps === 0
+	const feesTotal = numbers.liftingAndRepairFeesMinor + numbers.platformFeeMinor
+	const rows: VerdictBriefRow[] = [
+		{
+			label: "Obligation",
+			value: `${verdict.invoiceId} · ${moneyLabel(numbers.invoicedMinor, numbers.invoicedCurrency)}`,
+		},
+		{
+			label: "Settled cash",
+			value: `${verdict.wireId} · ${moneyLabel(numbers.settledMinor, ccy)}`,
+		},
+		{
+			label: "FX & corridor",
+			value: sameCurrency
+				? `Same-currency parity (${ccy})`
+				: `${moneyLabel(numbers.fxSpreadLossMinor, ccy)} (${numbers.fxSpreadBps.toFixed(1)} bps vs ECB)`,
+			tone: numbers.fxSpreadBps >= 150 ? "warn" : undefined,
+		},
+		{
+			label: "Deducted fees",
+			value: `Lifting/Repair ${moneyLabel(numbers.liftingAndRepairFeesMinor, ccy)} · Platform ${moneyLabel(numbers.platformFeeMinor, ccy)}`,
+			tone: feesTotal > 0 && numbers.recoverableFeeMinor > 0 ? "warn" : undefined,
+		},
+		{
+			label: "Withholding tax",
+			value: moneyLabel(numbers.withholdingTaxMinor, ccy),
+		},
+		{
+			label: "Recoverable flag",
+			value: moneyLabel(numbers.recoverableFeeMinor, ccy),
+			tone: numbers.recoverableFeeMinor > 0 ? "bad" : "ok",
+		},
+		{
+			label: "Measured variance",
+			value: moneyLabel(numbers.unexplainedVarianceMinor, ccy),
+			tone: numbers.unexplainedVarianceMinor !== 0 ? "warn" : "ok",
+		},
+		{
+			label: "Corridor replay",
+			value: `${moneyLabel(verdict.replay.actualNetMinor, ccy)} net vs ${moneyLabel(verdict.replay.optimalTransparentNetMinor, ccy)} optimal (Δ ${moneyLabel(verdict.replay.totalLeakMinor, ccy)})`,
+		},
+	]
+
+	const evaluated = verdict.dataTrust?.evaluatedChecks?.length
+		? verdict.dataTrust.evaluatedChecks.join(", ")
+		: "terms, wire"
+	const skipped = verdict.dataTrust?.skippedChecks?.length
+		? ` · Skipped: ${verdict.dataTrust.skippedChecks.join(", ")}`
+		: ""
+
+	return {
+		headline,
+		rows,
+		checksSummary: `${evaluated}${skipped}`,
+		citationsSummary: `${verdict.sourceRefs.length} SourceRef entries linked · Based on supplied records & ECB reference rates only (not independent bank confirmation).`,
+	}
+}
+
 export function deriveOverview(entry: CaseStreamEntry | null, cards: AgentCardModel[], now: number): RunOverview {
 	if (!entry) {
 		return {

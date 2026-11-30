@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { MarkdownContent } from "@/components/markdown-content"
 import type { AccountingPaymentApplication, SettlementCase } from "@/core/types"
 import { type CaseStreamEntry, dataTrustLabel, fmtClientMoney } from "./corridor-types"
+import { deriveVerdictBrief } from "./live-run-model"
 import { TraceWaterfall } from "./trace-waterfall"
 
 type PreviewFormat = "pdf" | "csv" | "txt" | "json"
@@ -293,6 +294,7 @@ export function CaseInspectorModal({
 	const hasIndependentSettlementEvidence = v.status !== "EVIDENCE_INCOMPLETE"
 	const ecbDate = tech?.fx?.rateRecord?.ecbRateDate || "reference"
 	const feesTotal = v.numbers.liftingAndRepairFeesMinor + v.numbers.platformFeeMinor
+	const brief = deriveVerdictBrief(v)
 
 	return (
 		<div
@@ -354,9 +356,9 @@ export function CaseInspectorModal({
 					{activeTab === "ledger" && (
 						<div className="h-full space-y-4 overflow-y-auto pr-1">
 							<div className="rounded-lg border border-[#1c2a33] border-l-4 border-l-emerald-600 bg-[#080d12] p-3.5">
-								<div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+								<div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
 									<div className="text-[11px] font-bold tracking-wider text-[#75e4c7] uppercase">
-										Plain-English Verdict
+										Structured Finding
 									</div>
 									{v.dataTrust && (
 										<Badge variant={v.dataTrust.level === "VERIFIED_OBSERVED" ? "ok" : "warn"}>
@@ -364,7 +366,18 @@ export function CaseInspectorModal({
 										</Badge>
 									)}
 								</div>
-								<MarkdownContent markdown={v.plainEnglishSummary} className="text-sm text-[#c7d3d6]" />
+								<MarkdownContent markdown={brief.headline} className="text-sm text-[#e3edef]" />
+								<div className="mt-2.5 grid grid-cols-1 gap-x-5 gap-y-1.5 border-t border-[#1c2a33] pt-2.5 text-xs sm:grid-cols-2">
+									{brief.rows.map((row) => (
+										<div key={row.label} className="flex items-baseline justify-between gap-2">
+											<span className="text-[#81949a]">{row.label}</span>
+											<span className="font-mono text-[11.5px] font-semibold text-[#c7d3d6]">{row.value}</span>
+										</div>
+									))}
+								</div>
+								<div className="mt-2.5 border-t border-[#1c2a33] pt-2 text-[11px] text-[#81949a]">
+									<span>Checks: <span className="font-mono text-[#c7d3d6]">{brief.checksSummary}</span> · {brief.citationsSummary}</span>
+								</div>
 							</div>
 							{v.dataTrust && (v.dataTrust.missingFields.length > 0 || v.dataTrust.assumptions.length > 0 || v.dataTrust.warnings.length > 0) && (
 								<Card className="space-y-1.5 border-amber-500/30 bg-amber-500/5 p-3.5 text-xs">

@@ -55,6 +55,7 @@ import {
 	deriveOverview,
 	deriveRunStages,
 	deriveTimeline,
+	deriveVerdictBrief,
 	formatClockTime,
 	formatDuration,
 	moneyLabel,
@@ -1028,6 +1029,7 @@ function VerdictPanel({
 	if (!verdict) return null
 	const tone = verdictTone(verdict.status)
 	const numbers = verdict.numbers
+	const brief = deriveVerdictBrief(verdict)
 	return (
 		<section className={`relative overflow-hidden rounded-xl border p-4 md:p-5 ${TONE[tone].panel}`}>
 			<div className="flex flex-wrap items-start justify-between gap-2">
@@ -1065,7 +1067,26 @@ function VerdictPanel({
 						</ToneTag>
 					) : null}
 				</div>
-				<MarkdownContent markdown={verdict.plainEnglishSummary} className="text-[12px] leading-[1.65] text-[var(--console-ink)] md:text-[12.5px]" />
+				<div className="console-inset rounded-lg border border-[var(--console-line)] p-3">
+					<div className="console-label text-[#75e4c7]">Finding</div>
+					<MarkdownContent markdown={brief.headline} className="mt-1 text-[12px] leading-[1.6] text-[var(--console-ink)] md:text-[12.5px]" />
+				</div>
+				<div className="mt-2.5 grid grid-cols-1 gap-x-4 gap-y-1.5 rounded-lg border border-[var(--console-line)] bg-[var(--console-inset)] p-3 text-[11px] sm:grid-cols-2">
+					{brief.rows.map((row) => (
+						<div key={row.label} className="flex items-baseline justify-between gap-2 border-b border-[var(--console-line)]/50 pb-1 last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0">
+							<span className="shrink-0 font-medium text-[var(--console-muted)]">{row.label}</span>
+							<span className={`text-right font-mono text-[10.5px] font-semibold ${row.tone ? TONE[row.tone].text : "text-[var(--console-ink)]"}`}>
+								{row.value}
+							</span>
+						</div>
+					))}
+				</div>
+				<div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-0.5 text-[10px] text-[var(--console-muted)]">
+					<span>
+						<span className="font-semibold">Checks:</span> <span className="font-mono">{brief.checksSummary}</span>
+					</span>
+					<span>{brief.citationsSummary}</span>
+				</div>
 			</div>
 			{verdict.dataTrust && (verdict.dataTrust.missingFields.length > 0 || verdict.dataTrust.assumptions.length > 0 || verdict.dataTrust.warnings.length > 0) ? (
 				<div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-[var(--console-ink)]">
