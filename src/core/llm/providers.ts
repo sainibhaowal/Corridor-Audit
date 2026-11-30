@@ -207,6 +207,21 @@ function isRetryableError(err: unknown): boolean {
 	return /\b(429|500|502|503|504|rate limit|timeout|ECONNRESET|ETIMEDOUT)\b/i.test(msg)
 }
 
+function retryDelayMs(err: unknown, attempt: number): number {
+	const msg = err instanceof Error ? err.message : String(err)
+	if (/rate.?limit|\b429\b/i.test(msg)) {
+		const retryIn = msg.match(/(?:try again in|retry after)\s*(\d+(?:\.\d+)?)\s*(ms|msec|milliseconds?|s|sec|seconds?|m|min|minutes?)\b/i)
+		if (retryIn) {
+			const value = Number(retryIn[1])
+			const unit = retryIn[2].toLowerCase()
+			const multiplier = /^(?:ms|msec|milliseconds?)$/.test(unit) ? 1 : /^(?:m|min|minutes?)$/.test(unit) ? 60_000 : 1000
+			return Math.ceil(value * multiplier) + 400 + Math.floor(Math.random() * 600)
+		}
+		return Math.min(15_000, 3_000 * 2 ** attempt) + Math.floor(Math.random() * 500)
+	}
+	return 1200 * 2 ** attempt
+}
+
 function isReasoningEffortUnsupportedError(err: unknown): boolean {
 	const msg = err instanceof Error ? err.message : String(err)
 	return /reason(?:ing)?[_\s-]*(?:effort|budget)|thinking[_\s-]*(?:level|budget)/i.test(msg) &&
@@ -346,6 +361,7 @@ export class DynamicEndpointRouter implements InferenceRunner {
 	private config: ActiveProviderConfig
 	private readonly semaphore: AsyncSemaphore
 	private readonly defaultReasoningEffortModels = new Set<string>()
+	private nextOpenAIRequestAt = 0
 	private discoveredModels: string[] = []
 	private modelAliases: Record<string, string> = {}
 
@@ -361,6 +377,16 @@ export class DynamicEndpointRouter implements InferenceRunner {
 
 	private reasoningCacheKey(): string {
 		return `${this.config.provider}:${this.config.modelName}:${this.config.baseURL || ""}`
+	}
+
+	private async waitForProviderSlot(): Promise<void> {
+		if (this.config.provider !== "openai") return
+		const configuredInterval = Number(process.env.OPENAI_MIN_REQUEST_INTERVAL_MS ?? "6100")
+		const intervalMs = Number.isFinite(configuredInterval) ? Math.max(0, configuredInterval) : 6100
+		const now = Date.now()
+		const startAt = Math.max(now, this.nextOpenAIRequestAt)
+		this.nextOpenAIRequestAt = startAt + intervalMs
+		if (startAt > now) await sleep(startAt - now)
 	}
 
 	private requestWithReasoningEffort(request: InferenceInput, high: boolean): InferenceInput {
@@ -474,6 +500,7 @@ export class DynamicEndpointRouter implements InferenceRunner {
 
 			for (let attempt = 0; attempt < 3; attempt++) {
 				try {
+					await this.waitForProviderSlot()
 					return await endpoint.infer(this.requestWithReasoningEffort(request, requestHighEffort))
 				} catch (err) {
 					if (requestHighEffort && isReasoningEffortUnsupportedError(err)) {
@@ -483,7 +510,7 @@ export class DynamicEndpointRouter implements InferenceRunner {
 						continue
 					}
 					if (attempt < 2 && isRetryableError(err)) {
-						await sleep(1200 * 2 ** attempt)
+						await sleep(retryDelayMs(err, attempt))
 						continue
 					}
 					throw err
@@ -516,6 +543,7 @@ export class DynamicEndpointRouter implements InferenceRunner {
 				try {
 					const endpoint = createEndpoint(this.config)
 					let attemptEmitted = false
+					await this.waitForProviderSlot()
 					for await (const event of endpoint.stream(this.requestWithReasoningEffort(request, requestHighEffort))) {
 						attemptEmitted = true
 						emittedAnyEvent = true
@@ -532,7 +560,7 @@ export class DynamicEndpointRouter implements InferenceRunner {
 						continue
 					}
 					if (attempt < 2 && !emittedAnyEvent && isRetryableError(error)) {
-						await sleep(1200 * 2 ** attempt)
+						await sleep(retryDelayMs(error, attempt))
 						continue
 					}
 					throw error
@@ -575,10 +603,12 @@ export class DynamicEndpointRouter implements InferenceRunner {
 			const cacheKey = this.reasoningCacheKey()
 			let res: InferenceOutput
 			try {
+				await this.waitForProviderSlot()
 				res = await endpoint.infer(this.requestWithReasoningEffort(request, !this.defaultReasoningEffortModels.has(cacheKey)))
 			} catch (err) {
 				if (!isReasoningEffortUnsupportedError(err)) throw err
 				this.defaultReasoningEffortModels.add(cacheKey)
+				await this.waitForProviderSlot()
 				res = await endpoint.infer(this.requestWithReasoningEffort(request, false))
 			}
 			const txt =

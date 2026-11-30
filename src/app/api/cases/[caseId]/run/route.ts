@@ -23,9 +23,15 @@ export async function POST(request: Request, context: { params: Promise<{ caseId
 		return NextResponse.json({ ok: false, error: "This case already has a final verdict." }, { status: 409 })
 	}
 
+	const db = getCorridorDb()
+	if (db.getCaseQueueState(caseId, workspaceId)?.status === "dead_letter") {
+		// A manual re-run starts a fresh queue attempt after the automatic retry budget was exhausted.
+		db.retryDeadLetterCase(caseId, workspaceId)
+	}
+
 	const settlementCase =
 		orchestrator.state.casesById.get(caseId) ??
-		getCorridorDb()
+		db
 			.listPersistedCases(workspaceId)
 			.find((candidate) => candidate.caseId === caseId)
 
