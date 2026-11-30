@@ -24,7 +24,14 @@ export async function POST(request: Request, context: { params: Promise<{ caseId
 	}
 
 	const db = getCorridorDb()
-	if (db.getCaseQueueState(caseId, workspaceId)?.status === "dead_letter") {
+	const queueStatus = db.getCaseQueueState(caseId, workspaceId)?.status
+	if (queueStatus === "paused_rate_limit") {
+		const resumed = orchestrator.resumePausedCase(caseId, "manual")
+		if (resumed) {
+			return NextResponse.json({ ok: true, caseId, status: "resumed" }, { status: 202 })
+		}
+	}
+	if (queueStatus === "dead_letter") {
 		// A manual re-run starts a fresh queue attempt after the automatic retry budget was exhausted.
 		db.retryDeadLetterCase(caseId, workspaceId)
 	}

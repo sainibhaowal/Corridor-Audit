@@ -20,6 +20,7 @@ export async function POST(request: Request) {
 			breakpointMode?: "risk_only" | "step_tool"
 		}
 		const orchestrator = initCorridorOrchestrator()
+		let resumedPausedCount = 0
 		if (body.provider) {
 			if (!Object.hasOwn(PROVIDER_DEFAULTS, body.provider)) {
 				return NextResponse.json({ error: "Unknown LLM provider." }, { status: 400 })
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
 				baseURL: active.baseURL || PROVIDER_DEFAULTS[active.provider].baseURL || "",
 				apiKey: credentialToPersist,
 			})
+			resumedPausedCount = orchestrator.resumeAllPausedCases("settings_change")
 		}
 		if (body.breakpointMode === "risk_only" || body.breakpointMode === "step_tool") {
 			orchestrator.state.breakpointMode = body.breakpointMode
@@ -49,6 +51,7 @@ export async function POST(request: Request) {
 			ok: true,
 			provider: orchestrator.router.getPublicStatus(),
 			breakpointMode: orchestrator.state.breakpointMode,
+			resumedPausedCount,
 		})
 	} catch (err) {
 		return NextResponse.json(

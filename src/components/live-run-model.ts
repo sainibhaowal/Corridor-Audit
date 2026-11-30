@@ -275,6 +275,10 @@ function latestRunTerminalAt(entry: CaseStreamEntry, runEvents: TrajectoryEvent[
 		const completedMs = Date.parse(entry.verdict.completedAt)
 		if (Number.isFinite(completedMs)) return completedMs
 	}
+	if (entry.pauseCheckpoint?.pausedAt) {
+		const pausedMs = Date.parse(entry.pauseCheckpoint.pausedAt)
+		if (Number.isFinite(pausedMs)) return pausedMs
+	}
 	const failureEvent = [...runEvents].reverse().find((event) => event.kind === "agent.failed" || event.kind === "error")
 	if (failureEvent) {
 		return eventTimestampMs(failureEvent) ?? eventTimestampMs(runEvents[runEvents.length - 1]) ?? entry.startedAt
@@ -398,6 +402,7 @@ export function deriveAgentCards(entry: CaseStreamEntry | null, now: number): Ag
 	if (!entry) return []
 	const runEvents = latestRunEvents(entry.events)
 	const runFailed = runEvents.some((event) => event.kind === "agent.failed" || event.kind === "error")
+	const runPausedCheckpoint = Boolean(entry.pauseCheckpoint)
 	const runCompleted = Boolean(entry.verdict)
 	const terminalAt = latestRunTerminalAt(entry, runEvents)
 	const expected = new Set(entry.expectedRoles)
@@ -420,11 +425,13 @@ export function deriveAgentCards(entry: CaseStreamEntry | null, now: number): Ag
 
 		if (runFailed && (status === "running" || status === "queued" || status === "paused")) {
 			status = "failed"
+		} else if (runPausedCheckpoint && (status === "running" || status === "queued")) {
+			status = "paused"
 		} else if (runCompleted && (status === "running" || status === "queued")) {
 			status = agent?.finishedAt ? "done" : "standby"
 		}
 
-		const finishedAt = agent?.finishedAt ?? ((status === "failed" || status === "done") ? terminalAt : undefined)
+		const finishedAt = agent?.finishedAt ?? ((status === "failed" || status === "done" || (status === "paused" && runPausedCheckpoint)) ? terminalAt : undefined)
 		const elapsed =
 			finishedAt && agent?.startedAt
 				? formatDuration(Math.max(0, finishedAt - agent.startedAt))
@@ -435,7 +442,11 @@ export function deriveAgentCards(entry: CaseStreamEntry | null, now: number): Ag
 		let activity = ""
 		if (status === "failed") activity = agent?.error || latest?.text || "Stopped when the audit run failed."
 		else if (status === "done") activity = tail(agent?.finalText || latestToolSummary(agent) || "Findings returned to the lead auditor.", 160)
-		else if (status === "paused") activity = "Paused at the human authorization gate."
+		else if (status === "paused") {
+			activity = entry.pauseCheckpoint
+				? `Paused at checkpoint ${entry.pauseCheckpoint.checkpointId} waiting for model recovery.`
+				: "Paused at the human authorization gate."
+		}
 		else if (status === "running") {
 			activity =
 				latest?.kind === "tool.started" || latest?.kind === "tool.completed"
@@ -571,6 +582,34 @@ export function deriveTimeline(entry: CaseStreamEntry | null): TimelineItem[] {
 					text: event.text || "The case entered the audit queue and is waiting for the lead agent.",
 					tone: "info",
 					tag: "QUEUE",
+					sourceKind: event.kind,
+				})
+				break
+			case "case.paused": {
+				const cp = event.payload?.checkpoint as { checkpointId?: string; reason?: string } | undefined
+				items.push({
+					kind: "message",
+					id: event.id,
+					at: event.timestamp,
+					agent: agent ?? "auditor",
+					title: cp?.reason === "provider_config" ? "Paused · Provider setup needed" : "Paused on rate limit · Checkpoint saved",
+					text: event.text || "Saved specialist checkpoint while waiting for model availability.",
+					tone: "warn",
+					tag: cp?.checkpointId || "CHECKPOINT",
+					sourceKind: event.kind,
+				})
+				break
+			}
+			case "case.resumed":
+				items.push({
+					kind: "message",
+					id: event.id,
+					at: event.timestamp,
+					agent: "auditor",
+					title: "Resuming from checkpoint",
+					text: event.text || "Resuming remaining audit stages from saved checkpoint.",
+					tone: "info",
+					tag: "RESUME",
 					sourceKind: event.kind,
 				})
 				break
@@ -832,7 +871,8 @@ export function deriveOverview(entry: CaseStreamEntry | null, cards: AgentCardMo
 	const runEvents = latestRunEvents(entry.events)
 	const lastPhase = [...runEvents].reverse().find((event) => event.kind === "phase.changed")?.phase
 	const failed = runEvents.some((event) => event.kind === "agent.failed" || event.kind === "error")
-	const running = !failed && !entry.verdict && cards.some((card) => card.status === "running" || card.status === "queued")
+	const pausedCheckpoint = Boolean(entry.pauseCheckpoint)
+	const running = !failed && !pausedCheckpoint && !entry.verdict && cards.some((card) => card.status === "running" || card.status === "queued")
 	const activeCount = cards.filter((card) => card.status === "running").length
 	const doneCount = cards.filter((card) => card.status === "done").length
 	const expectedCount = cards.filter((card) => card.isExpected).length
@@ -843,16 +883,18 @@ export function deriveOverview(entry: CaseStreamEntry | null, cards: AgentCardMo
 		? verdictStatusLabel(entry.verdict.status)
 		: entry.pending
 			? "Human gate"
-			: failed
-				? "Run failed"
-				: running
-					? "Live"
-					: entry.events.length > 0
-						? "Finishing"
-						: "Queued"
+			: pausedCheckpoint
+				? "Paused · Checkpoint"
+				: failed
+					? "Run failed"
+					: running
+						? "Live"
+						: entry.events.length > 0
+							? "Finishing"
+							: "Queued"
 	const statusTone: Tone = entry.verdict
 		? verdictTone(entry.verdict)
-		: entry.pending
+		: entry.pending || pausedCheckpoint
 			? "warn"
 			: failed
 				? "bad"

@@ -265,6 +265,19 @@ export interface AuditVerdict {
 	completedAt: string
 }
 
+export type PauseReason = "rate_limit" | "provider_config"
+
+export interface CasePauseCheckpoint {
+	checkpointId: string
+	reason: PauseReason
+	message: string
+	delegatedRoles: Array<"terms" | "fx" | "wire" | "anomaly">
+	completedRoles: Array<"terms" | "fx" | "wire" | "anomaly">
+	nextProbeAt: string
+	probeAttempts: number
+	pausedAt: string
+}
+
 export interface PendingBreakpointDecision {
 	approvalId?: string
 	caseId: string
@@ -287,6 +300,8 @@ export interface TrajectoryEvent {
 	kind:
 		| "phase.changed"
 		| "case.queued"
+		| "case.paused"
+		| "case.resumed"
 		| "agent.queued"
 		| "agent.started"
 		| "agent.thinking"

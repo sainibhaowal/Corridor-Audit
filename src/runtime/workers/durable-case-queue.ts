@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { type CorridorDatabase, DEFAULT_WORKSPACE_ID, MAX_CASE_ATTEMPTS } from "../../core/db/database"
+import { ProviderPauseError } from "../../core/llm/providers"
 
 const CASE_LEASE_MS = 60_000
 const LEASE_RENEW_MS = 20_000
@@ -25,6 +26,7 @@ export async function runWithDurableCaseRetries<T>(params: {
 	runAttempt: (workerId: string) => Promise<T>
 	onAttemptStart?: () => void
 	onRetryScheduled?: (retryAt: string, delayMs: number, error: unknown) => void
+	onPaused?: (error: ProviderPauseError, workerId: string) => void
 	onDeadLetter?: (error: unknown) => void
 	shouldRetry?: (error: unknown) => boolean
 	sleep?: (delayMs: number) => Promise<void>
@@ -54,6 +56,10 @@ export async function runWithDurableCaseRetries<T>(params: {
 				const existing = await waitForExistingClaim<T>(params.db, params.caseId)
 				if (existing !== null) return existing
 				continue
+			}
+			if (error instanceof ProviderPauseError) {
+				params.onPaused?.(error, workerId)
+				throw error
 			}
 			const attemptCount = params.db.getCaseAttemptCount(params.caseId)
 			const message = error instanceof Error ? error.message : String(error)

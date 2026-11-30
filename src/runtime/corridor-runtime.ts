@@ -3,9 +3,11 @@ import { defineRuntime, RuntimeState, SemanticEvent } from "@mozaik-ai/core"
 import type {
 	AnomalyAssessment,
 	AuditVerdict,
+	CasePauseCheckpoint,
 	FxAssessment,
 	FxRateRecord,
 	InvoiceInput,
+	PauseReason,
 	PendingBreakpointDecision,
 	SettlementCase,
 	TermsAssessment,
@@ -13,6 +15,7 @@ import type {
 	WireAssessment,
 	WireOrBankInput,
 } from "../core/types"
+import { ProviderPauseError } from "../core/llm/providers"
 import { getAgentExecutionContext } from "./trajectory-context"
 
 export interface BreakpointDecision {
@@ -45,6 +48,7 @@ export class CorridorState extends RuntimeState {
 	public autoApproveBreakpoints = false
 	public abortedCases = new Set<string>()
 	public caseStageById = new Map<string, "planning" | "specialists" | "verification">()
+	public pausedCheckpointsByCaseId = new Map<string, CasePauseCheckpoint>()
 	public pendingApprovals = new Map<
 		string,
 		PendingBreakpointDecision & { resolve: (decision: BreakpointDecision) => void }
@@ -74,9 +78,55 @@ export class CorridorState extends RuntimeState {
 	beginCaseRun(caseId: string, runId: string): void {
 		this.currentRunByCaseId.set(caseId, runId)
 		this.caseRunErrors.delete(caseId)
+		this.pausedCheckpointsByCaseId.delete(caseId)
 		this.failedRolesByCaseId.set(caseId, new Map())
 		this.trajectoryByCaseId.set(caseId, [])
 		this.caseStageById.set(caseId, "planning")
+	}
+
+	pauseCaseRun(params: {
+		caseId: string
+		runId: string | undefined
+		reason: PauseReason
+		message: string
+		retryAfterMs?: number
+		agentName?: string
+	}): CasePauseCheckpoint | null {
+		if (!this.isCurrentRun(params.caseId, params.runId) || this.caseRunErrors.has(params.caseId)) return null
+		const retryAfterMs = params.reason === "rate_limit" ? Math.max(30_000, params.retryAfterMs ?? 30_000) : 0
+		const pausedAt = new Date().toISOString()
+		const nextProbeAt = new Date(Date.now() + retryAfterMs).toISOString()
+		const delegatedRoles = [...(this.expectedRolesByCaseId.get(params.caseId) ?? [])] as Array<"terms" | "fx" | "wire" | "anomaly">
+		const completedRoles = [...(this.findingsByRole.get(params.caseId) ?? [])] as Array<"terms" | "fx" | "wire" | "anomaly">
+		const checkpointId = `CHK-${params.caseId}-${randomUUID().slice(0, 6).toUpperCase()}`
+		const checkpoint: CasePauseCheckpoint = {
+			checkpointId,
+			reason: params.reason,
+			message: params.message,
+			delegatedRoles,
+			completedRoles,
+			nextProbeAt,
+			probeAttempts: 0,
+			pausedAt,
+		}
+		const pauseError = new ProviderPauseError(params.reason, params.message, retryAfterMs, checkpointId)
+		this.caseRunErrors.set(params.caseId, pauseError)
+		this.pausedCheckpointsByCaseId.set(params.caseId, checkpoint)
+		this.emitTrajectory({
+			caseId: params.caseId,
+			kind: "case.paused",
+			status: "paused",
+			agentName: params.agentName,
+			runId: params.runId,
+			text: params.message,
+			payload: { checkpoint },
+		})
+		const waiters = this.caseWaiters.get(params.caseId)
+		if (waiters) {
+			this.caseWaiters.delete(params.caseId)
+			for (const waiter of waiters) waiter.reject(pauseError)
+		}
+		return checkpoint
 	}
 
 	isCurrentRun(caseId: string, runId?: string): boolean {
@@ -209,6 +259,7 @@ export class CorridorState extends RuntimeState {
 	registerCase(
 		settlementCase: SettlementCase,
 		checkpoints?: Partial<Record<"terms" | "fx" | "wire" | "anomaly", unknown>>,
+		delegatedRoles?: Array<"terms" | "fx" | "wire" | "anomaly">,
 	): void {
 		this.casesById.set(settlementCase.caseId, settlementCase)
 		if (settlementCase.invoice && !this.rawInvoices.some((i) => i.invoiceId === settlementCase.invoice!.invoiceId)) {
@@ -263,9 +314,13 @@ export class CorridorState extends RuntimeState {
 				done.add("anomaly")
 				restored.add("anomaly")
 			}
-			if (restored.size > 0) {
+			if (delegatedRoles && delegatedRoles.length > 0) {
+				this.expectedRolesByCaseId.set(settlementCase.caseId, new Set(delegatedRoles))
+			} else if (restored.size > 0) {
 				this.expectedRolesByCaseId.set(settlementCase.caseId, restored)
 			}
+		} else if (delegatedRoles && delegatedRoles.length > 0) {
+			this.expectedRolesByCaseId.set(settlementCase.caseId, new Set(delegatedRoles))
 		}
 	}
 

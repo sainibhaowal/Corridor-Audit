@@ -22,6 +22,10 @@ export async function GET(request: Request) {
 		wire: orchestrator.state.wireByCaseId.get(c.caseId) ?? null,
 		anomaly: orchestrator.state.anomalyByCaseId.get(c.caseId) ?? null,
 		verdict: orchestrator.state.auditByCaseId.get(c.caseId) ?? null,
+		pauseCheckpoint:
+			orchestrator.state.pausedCheckpointsByCaseId.get(c.caseId) ??
+			getCorridorDb().loadCasePauseCheckpoint(c.caseId, DEFAULT_WORKSPACE_ID) ??
+			null,
 		trajectory: getCorridorDb().listCaseTrajectoryEvents(c.caseId, DEFAULT_WORKSPACE_ID),
 	}))
 

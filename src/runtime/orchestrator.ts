@@ -2,11 +2,18 @@ import "dotenv/config"
 import { randomUUID } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, statSync, watch } from "node:fs"
 import { extname, resolve } from "node:path"
-import { getCorridorDb } from "../core/db/database"
+import { DEFAULT_WORKSPACE_ID, getCorridorDb } from "../core/db/database"
 import { normalizeInboundPayloadToCases } from "../core/ingest/normalize-upload"
 import { MAX_MALWARE_SCAN_BYTES, MalwareScanLimitError, scanFileBytes } from "../core/security/malware-scan"
-import { ACTIVE_MODEL_SLOT, DynamicEndpointRouter, PROVIDER_DEFAULTS, resolveInitialProviderConfig, type ProviderId } from "../core/llm/providers"
-import type { AuditVerdict, SettlementCase } from "../core/types"
+import {
+	ACTIVE_MODEL_SLOT,
+	DynamicEndpointRouter,
+	PROVIDER_DEFAULTS,
+	ProviderPauseError,
+	resolveInitialProviderConfig,
+	type ProviderId,
+} from "../core/llm/providers"
+import type { AuditVerdict, CasePauseCheckpoint, SettlementCase } from "../core/types"
 import { createCorridorAgents } from "./agents/corridor-agents"
 import { createTrajectoryObserver } from "./agents/trajectory-observer"
 import { CorridorState, initializeRuntime, join, publishCorridorEvent } from "./corridor-runtime"
@@ -21,12 +28,77 @@ export interface CorridorOrchestrator {
 	hotFolder: string
 	runCase: (settlementCase: SettlementCase) => Promise<AuditVerdict>
 	enqueueBatch: (cases: SettlementCase[]) => Promise<AuditVerdict[]>
+	resumePausedCase: (caseId: string, trigger?: "auto_pulse" | "manual" | "settings_change") => boolean
+	resumeAllPausedCases: (trigger?: "auto_pulse" | "manual" | "settings_change") => number
 }
 
 const globalStore = globalThis as typeof globalThis & {
 	__corridorOrchestrator?: CorridorOrchestrator
 	__corridorInboxWatcherStarted?: boolean
 	__corridorCaseQueueWorkerStarted?: boolean
+	__corridorRateLimitPulseStarted?: boolean
+}
+
+export async function runRateLimitPulseTick(orchestrator: CorridorOrchestrator, db = getCorridorDb()): Promise<boolean> {
+	const paused = db.listPausedCases(DEFAULT_WORKSPACE_ID)
+	const now = Date.now()
+	const due = paused.filter(
+		(item) => item.checkpoint?.reason === "rate_limit" && Date.parse(item.checkpoint.nextProbeAt) <= now,
+	)
+	if (due.length === 0 || orchestrator.state.queueStats.active > 0) return false
+
+	const probe = await orchestrator.router.probeReadiness()
+	if (probe.ok) {
+		for (const item of due) {
+			orchestrator.resumePausedCase(item.settlementCase.caseId, "auto_pulse")
+		}
+		return true
+	}
+
+	for (const item of due) {
+		const attempts = item.checkpoint?.probeAttempts ?? 0
+		const nextReason = probe.kind === "provider_config" ? "provider_config" : "rate_limit"
+		const delayMs =
+			nextReason === "rate_limit"
+				? Math.min(300_000, Math.max(probe.retryAfterMs ?? 30_000, 30_000 * 2 ** Math.min(4, attempts)))
+				: 0
+		const nextProbeAt = new Date(Date.now() + delayMs).toISOString()
+		const updated = db.bumpPausedCaseProbe({
+			caseId: item.settlementCase.caseId,
+			reason: nextReason,
+			nextProbeAt,
+			message: probe.message,
+		})
+		if (updated) {
+			orchestrator.state.pausedCheckpointsByCaseId.set(item.settlementCase.caseId, updated)
+			orchestrator.state.emitTrajectory({
+				caseId: item.settlementCase.caseId,
+				kind: "case.paused",
+				status: "paused",
+				text: updated.message,
+				payload: { checkpoint: updated },
+			})
+		}
+	}
+	return false
+}
+
+function startRateLimitPulseWorker(orchestrator: CorridorOrchestrator): void {
+	if (globalStore.__corridorRateLimitPulseStarted) return
+	globalStore.__corridorRateLimitPulseStarted = true
+	let polling = false
+	const timer = setInterval(() => {
+		if (polling) return
+		polling = true
+		void runRateLimitPulseTick(orchestrator)
+			.catch((err) => {
+				console.error("[RateLimitPulse] Worker tick failed:", err)
+			})
+			.finally(() => {
+				polling = false
+			})
+	}, 10_000)
+	timer.unref?.()
 }
 
 function startCaseQueueWorker(orchestrator: CorridorOrchestrator): void {
@@ -171,6 +243,11 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 	for (const persistedVerdict of db.listPersistedVerdicts()) {
 		state.auditByCaseId.set(persistedVerdict.caseId, persistedVerdict)
 	}
+	for (const pausedItem of db.listPausedCases()) {
+		if (pausedItem.checkpoint) {
+			state.pausedCheckpointsByCaseId.set(pausedItem.settlementCase.caseId, pausedItem.checkpoint)
+		}
+	}
 
 	initializeRuntime({
 		state,
@@ -198,7 +275,8 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 
 	const runSingleCase = async (settlementCase: SettlementCase, claimedBy: string): Promise<AuditVerdict> => {
 		const checkpoints = db.loadCaseCheckpoints(settlementCase.caseId)
-		state.registerCase(settlementCase, checkpoints)
+		const savedPlan = db.loadCaseDelegationPlan(settlementCase.caseId)
+		state.registerCase(settlementCase, checkpoints, savedPlan ?? undefined)
 		const runId = randomUUID()
 		state.beginCaseRun(settlementCase.caseId, runId)
 		state.queueStats.active += 1
@@ -221,7 +299,9 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 		state.emitTrajectory({
 			caseId: settlementCase.caseId,
 			kind: "case.queued",
-			text: `Audit run ${runId.slice(0, 8)} queued for lead planning. Specialist selection has not happened yet.`,
+			text: savedPlan?.length
+				? `Audit run ${runId.slice(0, 8)} resumed from saved checkpoint (${Object.keys(checkpoints).length}/${savedPlan.length} specialists complete).`
+				: `Audit run ${runId.slice(0, 8)} queued for lead planning. Specialist selection has not happened yet.`,
 			status: "queued",
 			runId,
 		})
@@ -230,14 +310,48 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 		const done = state.findingsByRole.get(settlementCase.caseId)
 		const allSpecialistsCheckpointed =
 			Boolean(expected && expected.size > 0 && done) && [...(expected ?? [])].every((role) => done?.has(role))
+		const partialSpecialistsCheckpointed =
+			Boolean(savedPlan && savedPlan.length > 0 && done && done.size > 0) && !allSpecialistsCheckpointed
+		const names = { terms: "TermsAgent", fx: "FxBenchmarkAgent", wire: "WireDetectiveAgent", anomaly: "DuplicateAnomalyAgent" } as const
 
 		if (allSpecialistsCheckpointed) {
 			const roles = [...(expected ?? [])] as Array<"terms" | "fx" | "wire" | "anomaly">
 			state.emitTrajectory({ caseId: settlementCase.caseId, kind: "subagents.delegated", agentName: "AuditorAgent", status: "completed", runId, text: "Required specialist evidence restored from saved checkpoints.", payload: { roles, restored: true } })
-			const names = { terms: "TermsAgent", fx: "FxBenchmarkAgent", wire: "WireDetectiveAgent", anomaly: "DuplicateAnomalyAgent" } as const
 			for (const role of roles) state.emitTrajectory({ caseId: settlementCase.caseId, kind: "agent.completed", agentName: names[role], role, status: "done", runId, text: "Using persisted specialist assessment from an earlier run.", payload: { restored: true } })
 			publishCorridorEvent("specialist.ready", observer.getId(), {
 				caseId: settlementCase.caseId,
+				runId,
+			})
+		} else if (partialSpecialistsCheckpointed && savedPlan) {
+			state.caseStageById.set(settlementCase.caseId, "specialists")
+			state.emitTrajectory({
+				caseId: settlementCase.caseId,
+				kind: "subagents.delegated",
+				phase: `PHASE 1 · ${savedPlan.length} PARALLEL SUBAGENT${savedPlan.length === 1 ? "" : "S"} HIRED`,
+				agentName: "AuditorAgent",
+				status: "running",
+				runId,
+				text: `Restored plan [${savedPlan.join(", ")}] from checkpoint; running remaining specialists only.`,
+				payload: { roles: savedPlan, restored: true, caseInfo: { caseId: settlementCase.caseId, expectedRoles: savedPlan } },
+			})
+			for (const role of savedPlan) {
+				if (done?.has(role)) {
+					state.emitTrajectory({
+						caseId: settlementCase.caseId,
+						kind: "agent.completed",
+						agentName: names[role],
+						role,
+						status: "done",
+						runId,
+						text: "Using persisted specialist assessment from an earlier checkpoint.",
+						payload: { restored: true },
+					})
+				}
+			}
+			state.publishAsAuditor("subagents.delegated", {
+				caseId: settlementCase.caseId,
+				title: settlementCase.title,
+				roles: savedPlan,
 				runId,
 			})
 		} else {
@@ -259,6 +373,9 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 			state.queueStats.done += 1
 			return verdict
 		} catch (err) {
+			if (err instanceof ProviderPauseError) {
+				throw err
+			}
 			const msg = err instanceof Error ? err.message : String(err)
 			state.failCaseRun(settlementCase.caseId, runId, "barrier", msg, "AuditorAgent")
 			state.emitTrajectory({
@@ -296,6 +413,24 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 				if (state.queueStats.waiting > 0) state.queueStats.waiting -= 1
 			},
 			onRetryScheduled: () => { state.queueStats.waiting += 1 },
+			onPaused: (pauseErr, activeWorkerId) => {
+				const checkpoint: CasePauseCheckpoint = state.pausedCheckpointsByCaseId.get(settlementCase.caseId) ?? {
+					checkpointId: pauseErr.checkpointId || `CHK-${settlementCase.caseId}-${randomUUID().slice(0, 6).toUpperCase()}`,
+					reason: pauseErr.reason,
+					message: pauseErr.message,
+					delegatedRoles: [...(state.expectedRolesByCaseId.get(settlementCase.caseId) ?? [])] as Array<"terms" | "fx" | "wire" | "anomaly">,
+					completedRoles: [...(state.findingsByRole.get(settlementCase.caseId) ?? [])] as Array<"terms" | "fx" | "wire" | "anomaly">,
+					nextProbeAt: new Date(Date.now() + pauseErr.retryAfterMs).toISOString(),
+					probeAttempts: 0,
+					pausedAt: new Date().toISOString(),
+				}
+				state.pausedCheckpointsByCaseId.set(settlementCase.caseId, checkpoint)
+				getCorridorDb().markCasePaused({
+					caseId: settlementCase.caseId,
+					checkpoint,
+					workerId: activeWorkerId,
+				})
+			},
 			onDeadLetter: () => { state.queueStats.failed += 1 },
 		}))
 		const tracked = task.finally(() => {
@@ -320,6 +455,33 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 		return Promise.all(promises)
 	}
 
+	const resumePausedCase = (caseId: string, trigger: "auto_pulse" | "manual" | "settings_change" = "manual"): boolean => {
+		const resumed = getCorridorDb().resumePausedCase(caseId, DEFAULT_WORKSPACE_ID, trigger)
+		if (!resumed) return false
+		state.pausedCheckpointsByCaseId.delete(caseId)
+		state.emitTrajectory({
+			caseId,
+			kind: "case.resumed",
+			status: "queued",
+			text: `Resuming from checkpoint (${trigger.replace(/_/g, " ")}).`,
+		})
+		void runCase(resumed).catch((err) => {
+			if (!(err instanceof ProviderPauseError)) {
+				console.error(`[CaseQueue] Resume failed for ${caseId}:`, err)
+			}
+		})
+		return true
+	}
+
+	const resumeAllPausedCases = (trigger: "auto_pulse" | "manual" | "settings_change" = "settings_change"): number => {
+		const paused = getCorridorDb().listPausedCases(DEFAULT_WORKSPACE_ID)
+		let count = 0
+		for (const item of paused) {
+			if (resumePausedCase(item.settlementCase.caseId, trigger)) count += 1
+		}
+		return count
+	}
+
 	const hotFolder = process.env.HOT_FOLDER
 		? resolve(process.cwd(), process.env.HOT_FOLDER)
 		: resolve(process.cwd(), "data/inbox")
@@ -331,11 +493,14 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 		hotFolder,
 		runCase,
 		enqueueBatch,
+		resumePausedCase,
+		resumeAllPausedCases,
 	}
 
 	globalStore.__corridorOrchestrator = orchestrator
 	startHotFolderWatcher(orchestrator)
 	startCaseQueueWorker(orchestrator)
+	startRateLimitPulseWorker(orchestrator)
 	startBackgroundSyncWorker(orchestrator)
 	if (router.getPublicStatus().mode === "unconfigured") {
 		state.queueStats.waiting = db.countQueuedCases()

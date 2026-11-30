@@ -12,6 +12,7 @@ import {
 	supportedModels,
 } from "@mozaik-ai/core"
 import { getAgentExecutionContext } from "@/runtime/trajectory-context"
+import type { PauseReason } from "../types"
 
 type GenerativeModel = (typeof supportedModels)[number]
 
@@ -230,6 +231,50 @@ function retryDelayMs(err: unknown, attempt: number): number {
 	return Math.min(20_000, 1200 * 2 ** attempt)
 }
 
+export class ProviderPauseError extends Error {
+	constructor(
+		public readonly reason: PauseReason,
+		message: string,
+		public readonly retryAfterMs = 30_000,
+		public readonly checkpointId?: string,
+	) {
+		super(message)
+		this.name = "ProviderPauseError"
+	}
+}
+
+export function classifyProviderError(err: unknown): {
+	kind: PauseReason | "other"
+	retryAfterMs: number
+} {
+	if (err instanceof ProviderPauseError) {
+		return { kind: err.reason, retryAfterMs: err.retryAfterMs }
+	}
+	const msg = err instanceof Error ? err.message : String(err)
+	if (
+		/missing api key|invalid api key|incorrect api key|authentication|\b401\b|\b403\b|model.*not found|does not exist|\b404\b/i.test(msg)
+	) {
+		return { kind: "provider_config", retryAfterMs: 0 }
+	}
+	if (
+		/\b(429|500|502|503|504)\b|rate.?limit|too many requests|quota|overloaded|timeout|timed out|ECONNRESET|ETIMEDOUT/i.test(msg)
+	) {
+		const retryIn = msg.match(/(?:try again in|retry after)\s*(\d+(?:\.\d+)?)\s*(ms|msec|milliseconds?|s|sec|seconds?|m|min|minutes?)\b/i)
+		let parsedMs = 30_000
+		if (retryIn) {
+			const value = Number(retryIn[1])
+			const unit = retryIn[2].toLowerCase()
+			const multiplier = /^(?:ms|msec|milliseconds?)$/.test(unit) ? 1 : /^(?:m|min|minutes?)$/.test(unit) ? 60_000 : 1000
+			parsedMs = Math.ceil(value * multiplier) + 1_000
+		}
+		return {
+			kind: "rate_limit",
+			retryAfterMs: Math.min(300_000, Math.max(30_000, parsedMs)),
+		}
+	}
+	return { kind: "other", retryAfterMs: 0 }
+}
+
 function isReasoningEffortUnsupportedError(err: unknown): boolean {
 	const msg = err instanceof Error ? err.message : String(err)
 	return /reason(?:ing)?[_\s-]*(?:effort|budget)|thinking[_\s-]*(?:level|budget)/i.test(msg) &&
@@ -419,6 +464,13 @@ export class DynamicEndpointRouter implements InferenceRunner {
 	private nextOpenAIRequestAt = 0
 	private discoveredModels: string[] = []
 	private modelAliases: Record<string, string> = {}
+	private activeProbe: Promise<{
+		ok: boolean
+		kind?: PauseReason | "other"
+		retryAfterMs?: number
+		message: string
+		latencyMs: number
+	}> | null = null
 
 	constructor(initialConfig: ActiveProviderConfig, maxConcurrent = 3) {
 		this.config = initialConfig
@@ -754,5 +806,60 @@ export class DynamicEndpointRouter implements InferenceRunner {
 				latencyMs: Date.now() - start,
 			}
 		}
+	}
+
+	/** Sends a single minimal readiness pulse (shared across callers) to verify whether a paused provider has recovered. */
+	async probeReadiness(): Promise<{
+		ok: boolean
+		kind?: PauseReason | "other"
+		retryAfterMs?: number
+		message: string
+		latencyMs: number
+	}> {
+		if (this.activeProbe) return this.activeProbe
+		const runProbe = (async () => {
+			const start = Date.now()
+			if (!this.config.apiKey && this.config.provider !== "ollama") {
+				return {
+					ok: false,
+					kind: "provider_config" as const,
+					retryAfterMs: 0,
+					message: `Missing API key for ${PROVIDER_DEFAULTS[this.config.provider].label}.`,
+					latencyMs: Date.now() - start,
+				}
+			}
+			try {
+				const endpoint = createEndpoint(this.config)
+				const { ModelContext, UserMessageItem } = await import("@mozaik-ai/core")
+				const ctx = ModelContext.create().addContextItem(UserMessageItem.create("OK"))
+				await withPromiseTimeout(
+					endpoint.infer({
+						model: this.config.modelName,
+						maxOutputTokens: 16,
+						context: ctx,
+					}),
+					Math.min(llmRequestTimeoutMs(), 25_000),
+					`${PROVIDER_DEFAULTS[this.config.provider].label} readiness pulse`,
+				)
+				return {
+					ok: true,
+					message: `${this.config.provider} (${this.config.modelName}) responded cleanly.`,
+					latencyMs: Date.now() - start,
+				}
+			} catch (err) {
+				const classified = classifyProviderError(err)
+				return {
+					ok: false,
+					kind: classified.kind,
+					retryAfterMs: classified.retryAfterMs,
+					message: err instanceof Error ? err.message : String(err),
+					latencyMs: Date.now() - start,
+				}
+			}
+		})().finally(() => {
+			this.activeProbe = null
+		})
+		this.activeProbe = runProbe
+		return runProbe
 	}
 }

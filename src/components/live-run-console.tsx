@@ -22,6 +22,7 @@ import {
 	RefreshCw,
 	Search,
 	Scale,
+	Settings,
 	ShieldCheck,
 	Square,
 	Upload,
@@ -38,7 +39,7 @@ import {
 	type ReactNode,
 	type SetStateAction,
 } from "react"
-import type { PendingBreakpointDecision } from "@/core/types"
+import type { CasePauseCheckpoint, PendingBreakpointDecision } from "@/core/types"
 import { MarkdownContent } from "@/components/markdown-content"
 import type { CaseStreamEntry, QueueStats } from "./corridor-types"
 import { dataTrustLabel, verdictStatusLabel } from "./corridor-types"
@@ -447,16 +448,19 @@ function CommandDeck({
 }) {
 	const running = cards.some((card) => card.status === "running")
 	const live = running || Boolean(entry.pending)
+	const pausedAtCheckpoint = Boolean(entry.pauseCheckpoint)
 	const canRun = !entry.verdict && !live && !runPending
 	const runLabel = runPending
 		? "Launching…"
 		: entry.verdict
 			? "Audit complete"
-			: live
-				? "Run in progress"
-				: entry.events.length > 0
-					? "Re-run audit"
-					: "Launch audit"
+			: pausedAtCheckpoint
+				? "Resume checkpoint"
+				: live
+					? "Run in progress"
+					: entry.events.length > 0
+						? "Re-run audit"
+						: "Launch audit"
 	const exposure =
 		money.recoverableMinor !== undefined && money.recoverableMinor > 0
 			? {
@@ -932,6 +936,81 @@ function HumanGate({
 					{prettyJson(pending.argsJson)}
 				</pre>
 			</details>
+		</section>
+	)
+}
+
+function PauseCheckpointPanel({
+	checkpoint,
+	caseId,
+	now,
+	runPending,
+	providerReady,
+	onResume,
+	onConfigureProvider,
+}: {
+	checkpoint: CasePauseCheckpoint
+	caseId: string
+	now: number
+	runPending: boolean
+	providerReady: boolean
+	onResume: (caseId: string) => void
+	onConfigureProvider: () => void
+}) {
+	const isRateLimit = checkpoint.reason === "rate_limit"
+	const nextProbeMs = Date.parse(checkpoint.nextProbeAt)
+	const secondsUntilProbe = Number.isFinite(nextProbeMs) ? Math.max(0, Math.ceil((nextProbeMs - now) / 1000)) : null
+	const completedCount = checkpoint.completedRoles.length
+	const delegatedCount = checkpoint.delegatedRoles.length
+
+	return (
+		<section className="relative overflow-hidden rounded-xl border border-[var(--console-amber-line)] bg-[var(--console-amber-soft)] p-3 md:p-3.5">
+			<div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--console-amber)] to-transparent" />
+			<div className="flex flex-wrap items-start justify-between gap-2">
+				<div className="min-w-0 flex-1">
+					<div className="flex flex-wrap items-center gap-2">
+						<span className="console-label text-[var(--console-amber)]">
+							{isRateLimit ? "Rate limit paused · Auto-resume active" : "Provider configuration paused · Checkpoint saved"}
+						</span>
+						<ToneTag tone="warn">{checkpoint.checkpointId}</ToneTag>
+					</div>
+					<p className="mt-1.5 text-[12px] font-semibold leading-snug text-[var(--console-ink)]">
+						{isRateLimit
+							? "Model hit a rate limit or temporary cooldown — completed work is safely checkpointed and will resume automatically once the model responds."
+							: "Provider credentials or model need attention — completed work is safely checkpointed until you update Settings or click Resume."}
+					</p>
+					<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] text-[var(--console-muted)]">
+						<span>
+							Saved progress: {delegatedCount > 0 ? `${completedCount}/${delegatedCount} specialists` : "Planning stage"}
+						</span>
+						{isRateLimit && secondsUntilProbe !== null ? (
+							<span>
+								{secondsUntilProbe > 0 ? `Next background health pulse in ${secondsUntilProbe}s` : "Checking model readiness…"}
+							</span>
+						) : null}
+					</div>
+					{checkpoint.message ? (
+						<p className="mt-1.5 line-clamp-2 rounded-md border border-[var(--console-amber-line)] bg-[var(--console-inset)] px-2.5 py-1.5 font-mono text-[9.5px] text-[var(--console-muted)]">
+							{checkpoint.message}
+						</p>
+					) : null}
+				</div>
+				<div className="flex shrink-0 flex-wrap items-center gap-1.5">
+					<ConsoleButton
+						variant="primary"
+						onClick={() => onResume(caseId)}
+						disabled={runPending || !providerReady}
+						title="Immediately resume this audit from its saved checkpoint"
+					>
+						{runPending ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
+						Resume now
+					</ConsoleButton>
+					<ConsoleButton variant="outline" onClick={onConfigureProvider} title="Switch provider, API key, or model">
+						<Settings className="h-3 w-3" />
+						Switch provider / model
+					</ConsoleButton>
+				</div>
+			</div>
 		</section>
 	)
 }
@@ -1604,6 +1683,17 @@ export function LiveRunConsole({
 							onOpenDispute={onOpenDispute}
 							onConfigureProvider={onConfigureProvider}
 						/>
+						{entry.pauseCheckpoint && !entry.verdict ? (
+							<PauseCheckpointPanel
+								checkpoint={entry.pauseCheckpoint}
+								caseId={entry.caseId}
+								now={now}
+								runPending={runPending}
+								providerReady={providerReady}
+								onResume={onRunCase}
+								onConfigureProvider={onConfigureProvider}
+							/>
+						) : null}
 						{entry.pending ? (
 							<HumanGate
 								pending={entry.pending}

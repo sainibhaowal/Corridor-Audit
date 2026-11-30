@@ -33,11 +33,11 @@ All API routes run on the Next.js 15 App Router (`export const runtime = "nodejs
 
 | Endpoint | Method | Min Role | Purpose & Key Behavior | Source |
 | :--- | :--- | :--- | :--- | :--- |
-| `/api/events` | `GET` | `viewer` | Server-Sent Events (SSE) stream emitting live Mozaik `TrajectoryEvent`s, `agent.started`, `tool.completed`, `breakpoint.paused`, and `audit.verdict`. | [`events/route.ts`](../../src/app/api/events/route.ts) |
-| `/api/history` | `GET` | `viewer` | Returns persisted cases, completed `AuditVerdict`s, pending breakpoints, and trajectory summaries. | [`history/route.ts`](../../src/app/api/history/route.ts) |
+| `/api/events` | `GET` | `viewer` | Server-Sent Events (SSE) stream emitting live Mozaik `TrajectoryEvent`s, `case.paused`, `case.resumed`, `agent.started`, `tool.completed`, `breakpoint.paused`, and `audit.verdict`. | [`events/route.ts`](../../src/app/api/events/route.ts) |
+| `/api/history` | `GET` | `viewer` | Returns persisted cases, completed `AuditVerdict`s, `pauseCheckpoint` metadata, pending breakpoints, and trajectory summaries. | [`history/route.ts`](../../src/app/api/history/route.ts) |
 | `/api/runtime/status` | `GET` | `viewer` | Returns `DynamicEndpointRouter` public status (active provider/model, mode) and `queueStats`. | [`runtime/status/route.ts`](../../src/app/api/runtime/status/route.ts) |
 | `/api/breakpoints/[caseId]/resolve` | `POST` | `controller` | Resolves a paused `SettlementGateInterceptionHandler` breakpoint (`approve`, `reject` + steering instruction, or `stop`), binding the decision to `case_evidence_sha256`. | [`breakpoints/[caseId]/resolve/route.ts`](../../src/app/api/breakpoints/%5BcaseId%5D/resolve/route.ts) |
-| `/api/cases/[caseId]/run` | `POST` | `analyst` | Manually queues an existing persisted case for immediate Mozaik audit execution. | [`cases/[caseId]/run/route.ts`](../../src/app/api/cases/%5BcaseId%5D/run/route.ts) |
+| `/api/cases/[caseId]/run` | `POST` | `analyst` | Manually queues an existing persisted case or resumes a checkpoint-paused (`paused_rate_limit`) / `dead_letter` case for immediate Mozaik audit execution. | [`cases/[caseId]/run/route.ts`](../../src/app/api/cases/%5BcaseId%5D/run/route.ts) |
 | `/api/terminal` | `POST` | `analyst` | Executes sandboxed workbench runtime commands (`help [command]`, `status`, `cases`, `inspect <caseId>`, `run <caseId>`, `health`, `gate risk|step`) against Mozaik + SQLite. | [`terminal/route.ts`](../../src/app/api/terminal/route.ts) |
 | `/api/settings/data` | `GET`/`POST` | `viewer`/`controller` | Inspects SQLite workspace counts and executes selective case deletion, queued/failed cleanup, Raw Vault purge, or full workspace reset. | [`settings/data/route.ts`](../../src/app/api/settings/data/route.ts) |
 | `/api/queue/dead-letters` | `GET` | `controller` | Lists cases that exhausted `runWithDurableCaseRetries` backoff attempts. | [`queue/dead-letters/route.ts`](../../src/app/api/queue/dead-letters/route.ts) |
@@ -61,7 +61,7 @@ All API routes run on the Next.js 15 App Router (`export const runtime = "nodejs
 
 | Endpoint | Method | Min Role | Purpose & Key Behavior | Source |
 | :--- | :--- | :--- | :--- | :--- |
-| `/api/settings/provider` | `POST` | `owner` | Updates runtime LLM provider, API key, model ID, or custom display label in `DynamicEndpointRouter`. | [`settings/provider/route.ts`](../../src/app/api/settings/provider/route.ts) |
+| `/api/settings/provider` | `POST` | `owner` | Updates runtime LLM provider, API key, model ID, or custom display label in `DynamicEndpointRouter`, persists encrypted credentials, and automatically resumes any `paused_rate_limit` cases (`resumedPausedCount`). | [`settings/provider/route.ts`](../../src/app/api/settings/provider/route.ts) |
 | `/api/settings/models` | `POST` | `owner` | Live-discovers available models from the selected provider's `/models` endpoint. | [`settings/models/route.ts`](../../src/app/api/settings/models/route.ts) |
 | `/api/settings/test` | `POST` | `owner` | Runs a lightweight connectivity probe against the configured LLM endpoint. | [`settings/test/route.ts`](../../src/app/api/settings/test/route.ts) |
 | `/api/settings/workspace` | `GET`, `POST` | `viewer` (`GET`), `controller` (`POST`) | Reads/updates workspace profile, tax rate (`withholding_tax_bps`), variance threshold, team invitations, and webhook signature policy. | [`settings/workspace/route.ts`](../../src/app/api/settings/workspace/route.ts) |

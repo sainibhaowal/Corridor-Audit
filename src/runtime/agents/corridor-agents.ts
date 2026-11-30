@@ -8,7 +8,7 @@ import {
 	SituationSpecification,
 	type Tool,
 } from "@mozaik-ai/core"
-import { ACTIVE_MODEL_SLOT } from "../../core/llm/providers"
+import { ACTIVE_MODEL_SLOT, classifyProviderError } from "../../core/llm/providers"
 import { resolveRuntime, runLoop } from "../corridor-runtime"
 import { anomalyTools } from "../tools/anomaly-tools"
 import { auditTools } from "../tools/audit-tools"
@@ -42,6 +42,29 @@ export function getAgentRoleMap(agents: {
 
 export function getActiveCaseForAgent(agentId: string): string | undefined {
 	return activeCaseByAgentId.get(agentId)
+}
+
+function handleAgentProviderFailure(
+	caseId: string,
+	runId: string | undefined,
+	agentName: string,
+	error: unknown,
+): void {
+	const state = resolveRuntime().state
+	const message = error instanceof Error ? error.message : String(error)
+	const classified = classifyProviderError(error)
+	if (classified.kind === "rate_limit" || classified.kind === "provider_config") {
+		state.pauseCaseRun({
+			caseId,
+			runId,
+			reason: classified.kind,
+			message,
+			retryAfterMs: classified.retryAfterMs,
+			agentName,
+		})
+		return
+	}
+	state.failCaseRun(caseId, runId, "provider", message, agentName)
 }
 
 function createSpecialistAgent(params: {
@@ -87,7 +110,7 @@ function createSpecialistAgent(params: {
 					shouldStop: () => !state.isCurrentRun(caseId, runId) || state.auditByCaseId.has(caseId),
 					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: params.name, status: "queued", runId, parentCallId }),
 					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: params.name, status: "running", runId, parentCallId }),
-					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), params.name),
+					onProviderFailed: (error) => handleAgentProviderFailure(caseId, runId, params.name, error),
 				}, () => runLoop(agent.getId(), prompt, {
 					model: ACTIVE_MODEL_SLOT,
 					maxOutputTokens: 4096,
@@ -145,7 +168,7 @@ function createSpecialistAgent(params: {
 					shouldStop: () => !state.isCurrentRun(caseId, runId) || state.auditByCaseId.has(caseId),
 					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: params.name, status: "queued", runId, parentCallId }),
 					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: params.name, status: "running", runId, parentCallId }),
-					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), params.name),
+					onProviderFailed: (error) => handleAgentProviderFailure(caseId, runId, params.name, error),
 				}, () => runLoop(agent.getId(), prompt, {
 					model: ACTIVE_MODEL_SLOT,
 					maxOutputTokens: 4096,
@@ -253,7 +276,7 @@ export function createCorridorAgents() {
 					shouldStop: () => !state.isCurrentRun(caseId, runId) || state.auditByCaseId.has(caseId),
 					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: "AuditorAgent", role: "auditor", status: "queued", runId }),
 					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: "AuditorAgent", role: "auditor", status: "running", runId }),
-					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), "AuditorAgent"),
+					onProviderFailed: (error) => handleAgentProviderFailure(caseId, runId, "AuditorAgent", error),
 				}, () => runLoop(agent.getId(), prompt, {
 					model: ACTIVE_MODEL_SLOT,
 					maxOutputTokens: 2048,
@@ -323,7 +346,7 @@ Run verify_settlement_balance, verify_citations_integrity, simulate_corridor_rep
 					shouldStop: () => !state.isCurrentRun(caseId, runId) || state.auditByCaseId.has(caseId),
 					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: "AuditorAgent", role: "auditor", status: "queued", runId }),
 					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: "AuditorAgent", role: "auditor", status: "running", runId }),
-					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), "AuditorAgent"),
+					onProviderFailed: (error) => handleAgentProviderFailure(caseId, runId, "AuditorAgent", error),
 				}, () => runLoop(
 					agent.getId(),
 					prompt,

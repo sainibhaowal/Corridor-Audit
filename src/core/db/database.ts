@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { DatabaseSync } from "node:sqlite"
 import { decryptJson, decryptSecret, encryptJson, encryptSecret, maskSecret } from "../security/vault"
-import type { AuditVerdict, SettlementCase, TrajectoryEvent } from "../types"
+import type { AuditVerdict, CasePauseCheckpoint, PauseReason, SettlementCase, TrajectoryEvent } from "../types"
 import type { PendingBreakpointDecision } from "../types"
 import {
 	CORRIDOR_SCHEMA_SQL,
@@ -1399,6 +1399,7 @@ export class CorridorDatabase {
 				if (Number(update.changes) !== 1) throw new Error(`Case ${verdict.caseId} does not belong to workspace ${workspaceId}.`)
 			}
 			this.upsertAuditVerdict(verdict, workspaceId)
+			this.db.prepare("DELETE FROM case_checkpoints WHERE case_id = ? AND role = '__pause_meta__'").run(verdict.caseId)
 			this.appendWorkspaceAuditEvent({ workspaceId, actorType: "system", action: "case.audit.complete", targetType: "case", targetId: verdict.caseId, metadata: { verdictStatus: verdict.status } })
 			this.db.exec("COMMIT")
 		} catch (error) {
@@ -1607,6 +1608,125 @@ export class CorridorDatabase {
 
 	markCaseFailed(caseId: string, workspaceId = DEFAULT_WORKSPACE_ID): void {
 		this.markCaseDeadLetter(caseId, "Case processing failed and was moved to dead letter handling.", workspaceId)
+	}
+
+	markCasePaused(params: {
+		caseId: string
+		checkpoint: CasePauseCheckpoint
+		workspaceId?: string
+		workerId?: string
+	}): void {
+		const workspaceId = params.workspaceId || DEFAULT_WORKSPACE_ID
+		const { checkpoint } = params
+		this.inTransaction(() => {
+			const now = new Date().toISOString()
+			this.db.prepare(`UPDATE cases SET status = 'paused_rate_limit', attempt_count = 0, last_error = ?,
+				next_attempt_at = ?, worker_id = NULL, lease_expires_at = NULL, updated_at = ?
+				WHERE case_id = ? AND workspace_id = ?`).run(
+				checkpoint.message.slice(0, 2000),
+				checkpoint.reason === "rate_limit" ? checkpoint.nextProbeAt : null,
+				now,
+				params.caseId,
+				workspaceId,
+			)
+			this.upsertCaseCheckpointRow(params.caseId, "__pause_meta__", checkpoint, workspaceId)
+			if (checkpoint.delegatedRoles.length > 0) {
+				this.upsertCaseCheckpointRow(params.caseId, "__plan__", checkpoint.delegatedRoles, workspaceId)
+			}
+			this.appendWorkspaceAuditEvent({
+				workspaceId,
+				actorType: "system",
+				actorId: params.workerId,
+				action: "case.queue.paused",
+				targetType: "case",
+				targetId: params.caseId,
+				metadata: { checkpointId: checkpoint.checkpointId, reason: checkpoint.reason },
+			})
+		})
+	}
+
+	bumpPausedCaseProbe(params: {
+		caseId: string
+		reason: PauseReason
+		nextProbeAt: string
+		message: string
+		workspaceId?: string
+	}): CasePauseCheckpoint | null {
+		const workspaceId = params.workspaceId || DEFAULT_WORKSPACE_ID
+		let updatedCheckpoint: CasePauseCheckpoint | null = null
+		this.inTransaction(() => {
+			const existing = this.loadCasePauseCheckpoint(params.caseId, workspaceId)
+			if (!existing) return
+			updatedCheckpoint = {
+				...existing,
+				reason: params.reason,
+				message: params.message.slice(0, 1000),
+				nextProbeAt: params.nextProbeAt,
+				probeAttempts: existing.probeAttempts + 1,
+			}
+			this.db.prepare(`UPDATE cases SET last_error = ?, next_attempt_at = ?, updated_at = ?
+				WHERE case_id = ? AND workspace_id = ? AND status = 'paused_rate_limit'`).run(
+				params.message.slice(0, 2000),
+				params.reason === "rate_limit" ? params.nextProbeAt : null,
+				new Date().toISOString(),
+				params.caseId,
+				workspaceId,
+			)
+			this.upsertCaseCheckpointRow(params.caseId, "__pause_meta__", updatedCheckpoint, workspaceId)
+		})
+		return updatedCheckpoint
+	}
+
+	resumePausedCase(
+		caseId: string,
+		workspaceId = DEFAULT_WORKSPACE_ID,
+		trigger: "auto_pulse" | "manual" | "settings_change" = "manual",
+	): SettlementCase | null {
+		const now = new Date().toISOString()
+		return this.inTransaction(() => {
+			const update = this.db.prepare(`UPDATE cases SET status = 'queued', attempt_count = 0, worker_id = NULL,
+				lease_expires_at = NULL, next_attempt_at = NULL, updated_at = ?
+				WHERE case_id = ? AND workspace_id = ? AND status = 'paused_rate_limit'`).run(now, caseId, workspaceId)
+			if (Number(update.changes) !== 1) return null
+			this.db.prepare("DELETE FROM case_checkpoints WHERE case_id = ? AND role = '__pause_meta__'").run(caseId)
+			const row = this.db.prepare("SELECT payload_json, payload_json_encrypted FROM cases WHERE case_id = ? AND workspace_id = ?")
+				.get(caseId, workspaceId) as { payload_json: string; payload_json_encrypted: number } | undefined
+			this.appendWorkspaceAuditEvent({
+				workspaceId,
+				actorType: trigger === "auto_pulse" ? "system" : "local",
+				action: "case.queue.resumed",
+				targetType: "case",
+				targetId: caseId,
+				metadata: { trigger },
+			})
+			return row ? JSON.parse(row.payload_json_encrypted ? decryptSecret(row.payload_json) : row.payload_json) as SettlementCase : null
+		})
+	}
+
+	listPausedCases(workspaceId = DEFAULT_WORKSPACE_ID, limit = 100): Array<{
+		settlementCase: SettlementCase
+		checkpoint: CasePauseCheckpoint | null
+	}> {
+		const rows = this.db.prepare(`SELECT case_id, payload_json, payload_json_encrypted FROM cases
+			WHERE workspace_id = ? AND status = 'paused_rate_limit' ORDER BY created_at ASC LIMIT ?`)
+			.all(workspaceId, limit) as Array<{ case_id: string; payload_json: string; payload_json_encrypted: number }>
+		return rows.map((row) => ({
+			settlementCase: JSON.parse(row.payload_json_encrypted ? decryptSecret(row.payload_json) : row.payload_json) as SettlementCase,
+			checkpoint: this.loadCasePauseCheckpoint(row.case_id, workspaceId),
+		}))
+	}
+
+	resumeAllPausedCases(
+		workspaceId = DEFAULT_WORKSPACE_ID,
+		trigger: "auto_pulse" | "manual" | "settings_change" = "settings_change",
+	): SettlementCase[] {
+		const paused = this.listPausedCases(workspaceId)
+		const resumed: SettlementCase[] = []
+		for (const item of paused) {
+			const c = this.resumePausedCase(item.settlementCase.caseId, workspaceId, trigger)
+			if (c) resumed.push(c)
+		}
+		return resumed
 	}
 
 	getCaseAttemptCount(caseId: string, workspaceId = DEFAULT_WORKSPACE_ID): number {
@@ -2099,19 +2219,12 @@ export class CorridorDatabase {
 		return row ? this.mapRawIngestionRow(row, false) : null
 	}
 
-	/** Persists an encrypted specialist checkpoint so restarts or retries never repeat finished agent stages. */
-	saveCaseCheckpoint(params: {
-		caseId: string
-		role: "terms" | "fx" | "wire" | "anomaly"
-		payload: unknown
-		workspaceId?: string
-	}): void {
-		const workspaceId = params.workspaceId || DEFAULT_WORKSPACE_ID
+	private upsertCaseCheckpointRow(caseId: string, role: string, payload: unknown, workspaceId = DEFAULT_WORKSPACE_ID): void {
 		const caseRow = this.db
 			.prepare("SELECT workspace_id FROM cases WHERE case_id = ?")
-			.get(params.caseId) as { workspace_id: string } | undefined
+			.get(caseId) as { workspace_id: string } | undefined
 		if (!caseRow || caseRow.workspace_id !== workspaceId) return
-		const encrypted = encryptJson(params.payload)
+		const encrypted = encryptJson(payload)
 		this.db
 			.prepare(
 				`INSERT INTO case_checkpoints (case_id, role, workspace_id, checkpoint_json, checkpoint_json_encrypted, updated_at)
@@ -2121,7 +2234,49 @@ export class CorridorDatabase {
 					checkpoint_json_encrypted = 1,
 					updated_at = excluded.updated_at`,
 			)
-			.run(params.caseId, params.role, workspaceId, encrypted, new Date().toISOString())
+			.run(caseId, role, workspaceId, encrypted, new Date().toISOString())
+	}
+
+	/** Persists an encrypted specialist checkpoint so restarts or retries never repeat finished agent stages. */
+	saveCaseCheckpoint(params: {
+		caseId: string
+		role: "terms" | "fx" | "wire" | "anomaly"
+		payload: unknown
+		workspaceId?: string
+	}): void {
+		this.upsertCaseCheckpointRow(params.caseId, params.role, params.payload, params.workspaceId || DEFAULT_WORKSPACE_ID)
+	}
+
+	/** Persists the Lead Auditor's selected specialist roles so rate-limit/restart recovery skips planning. */
+	saveCaseDelegationPlan(params: {
+		caseId: string
+		roles: Array<"terms" | "fx" | "wire" | "anomaly">
+		workspaceId?: string
+	}): void {
+		this.upsertCaseCheckpointRow(params.caseId, "__plan__", params.roles, params.workspaceId || DEFAULT_WORKSPACE_ID)
+	}
+
+	loadCaseDelegationPlan(caseId: string, workspaceId = DEFAULT_WORKSPACE_ID): Array<"terms" | "fx" | "wire" | "anomaly"> | null {
+		const row = this.db
+			.prepare("SELECT checkpoint_json, checkpoint_json_encrypted FROM case_checkpoints WHERE case_id = ? AND workspace_id = ? AND role = '__plan__'")
+			.get(caseId, workspaceId) as { checkpoint_json: string; checkpoint_json_encrypted: number } | undefined
+		if (!row) return null
+		const parsed = Number(row.checkpoint_json_encrypted) === 1
+			? decryptJson<unknown>(row.checkpoint_json)
+			: JSON.parse(row.checkpoint_json) as unknown
+		return Array.isArray(parsed)
+			? parsed.filter((r): r is "terms" | "fx" | "wire" | "anomaly" => r === "terms" || r === "fx" || r === "wire" || r === "anomaly")
+			: null
+	}
+
+	loadCasePauseCheckpoint(caseId: string, workspaceId = DEFAULT_WORKSPACE_ID): CasePauseCheckpoint | null {
+		const row = this.db
+			.prepare("SELECT checkpoint_json, checkpoint_json_encrypted FROM case_checkpoints WHERE case_id = ? AND workspace_id = ? AND role = '__pause_meta__'")
+			.get(caseId, workspaceId) as { checkpoint_json: string; checkpoint_json_encrypted: number } | undefined
+		if (!row) return null
+		return Number(row.checkpoint_json_encrypted) === 1
+			? decryptJson<CasePauseCheckpoint>(row.checkpoint_json)
+			: JSON.parse(row.checkpoint_json) as CasePauseCheckpoint
 	}
 
 	/** Loads all persisted specialist checkpoints for a case. */

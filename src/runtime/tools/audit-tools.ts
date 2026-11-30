@@ -643,6 +643,11 @@ export const delegateSubagentsTool: Tool = {
 		const state = resolveRuntime().state
 		const hired = state.delegateSubagents(args.caseId, args.roles)
 		state.caseStageById.set(args.caseId, "specialists")
+		try {
+			getCorridorDb().saveCaseDelegationPlan({ caseId: args.caseId, roles: hired })
+		} catch {
+			// Best-effort checkpoint persistence; in-memory runs without SQLite case rows continue cleanly.
+		}
 		const execution = getAgentExecutionContext()
 		const parentCallId = state.getActiveToolCall("AuditorAgent")
 		if (hired.length === 0) {

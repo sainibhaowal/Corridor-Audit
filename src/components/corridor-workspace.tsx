@@ -32,6 +32,7 @@ import { AuthLogout } from "@/components/auth-logout"
 import type {
 	AnomalyAssessment,
 	AuditVerdict,
+	CasePauseCheckpoint,
 	FxAssessment,
 	PendingBreakpointDecision,
 	SettlementCase,
@@ -311,6 +312,7 @@ export function CorridorWorkspace({
 					wire?: WireAssessment | null
 					anomaly?: AnomalyAssessment | null
 					verdict: AuditVerdict | null
+					pauseCheckpoint?: CasePauseCheckpoint | null
 					trajectory: TrajectoryEvent[]
 				}>
 			}
@@ -326,6 +328,7 @@ export function CorridorWorkspace({
 					let startedAt = existing.startedAt
 					let expectedRoles = existing.expectedRoles
 					let phase = existing.phase
+					let pauseCheckpoint: CasePauseCheckpoint | null = item.pauseCheckpoint ?? null
 					for (const evt of item.trajectory || []) {
 						const at = Date.parse(evt.timestamp)
 						const eventAt = Number.isFinite(at) ? at : Date.now()
@@ -334,6 +337,25 @@ export function CorridorWorkspace({
 							expectedRoles = []
 							phase = "Lead planning"
 							for (const key of Object.keys(agents)) delete agents[key]
+						}
+						if (evt.kind === "case.resumed") {
+							pauseCheckpoint = item.pauseCheckpoint ?? null
+						}
+						if (evt.kind === "case.paused") {
+							const cp = evt.payload?.checkpoint as CasePauseCheckpoint | undefined
+							if (cp) pauseCheckpoint = item.pauseCheckpoint ?? cp
+							for (const [name, currentAgent] of Object.entries(agents)) {
+								if (currentAgent.status === "running" || currentAgent.status === "queued") {
+									agents[name] = {
+										...currentAgent,
+										status: "paused",
+										thinking: false,
+										finishedAt: eventAt,
+										elapsed: `${Math.max(0, (eventAt - currentAgent.startedAt) / 1000).toFixed(1)}s`,
+										segments: currentAgent.segments.map((segment, index) => index === currentAgent.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment),
+									}
+								}
+							}
 						}
 						const caseInfo = evt.payload?.caseInfo as { expectedRoles?: string[] } | undefined
 						if (caseInfo?.expectedRoles) expectedRoles = caseInfo.expectedRoles
@@ -420,6 +442,7 @@ export function CorridorWorkspace({
 						startedAt,
 						expectedRoles,
 						verdict: item.verdict,
+						pauseCheckpoint: item.verdict ? null : pauseCheckpoint,
 						technical: item,
 						agents,
 						events: mergeTrajectoryEvents(existing.events, item.trajectory || []),
@@ -675,6 +698,7 @@ export function CorridorWorkspace({
 						updated.expectedRoles = []
 						updated.verdict = null
 						updated.pending = null
+						updated.pauseCheckpoint = null
 						updated.terms = null
 						updated.fx = null
 						updated.wire = null
@@ -798,9 +822,27 @@ export function CorridorWorkspace({
 						a.status = "running"
 						a.segments = [...a.segments, { startedAt: eventAt }]
 						updated.agents.AuditorAgent = a
+					} else if (evt.kind === "case.paused") {
+						const checkpoint = evt.payload?.checkpoint as CasePauseCheckpoint | undefined
+						if (checkpoint) updated.pauseCheckpoint = checkpoint
+						for (const [name, currentAgent] of Object.entries(updated.agents)) {
+							if (currentAgent.status === "running" || currentAgent.status === "queued") {
+								updated.agents[name] = {
+									...currentAgent,
+									thinking: false,
+									status: "paused",
+									finishedAt: eventAt,
+									elapsed: `${Math.max(0, (eventAt - currentAgent.startedAt) / 1000).toFixed(1)}s`,
+									segments: currentAgent.segments.map((segment, index) => index === currentAgent.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment),
+								}
+							}
+						}
+					} else if (evt.kind === "case.resumed") {
+						updated.pauseCheckpoint = null
 					} else if (evt.kind === "audit.verdict" && evt.payload?.verdict) {
 						updated.verdict = evt.payload.verdict as AuditVerdict
 						updated.pending = null
+						updated.pauseCheckpoint = null
 					}
 
 					return { ...prev, [evt.caseId]: updated }

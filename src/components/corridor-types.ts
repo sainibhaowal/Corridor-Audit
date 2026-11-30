@@ -1,6 +1,7 @@
 import type {
 	AnomalyAssessment,
 	AuditVerdict,
+	CasePauseCheckpoint,
 	FxAssessment,
 	Money,
 	PendingBreakpointDecision,
@@ -98,6 +99,7 @@ export interface CaseStreamEntry {
 	events: TrajectoryEvent[]
 	overlaps: OverlapSignal[]
 	pending: PendingBreakpointDecision | null
+	pauseCheckpoint?: CasePauseCheckpoint | null
 	verdict: AuditVerdict | null
 	technical: unknown
 	/** Live case economics. Populated from the persisted case and refreshed as specialists finish. */

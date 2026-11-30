@@ -7,7 +7,8 @@ CorridorAudit release history. Versions follow the policy in [docs/VERSIONING.md
 ### Added
 
 - **Structured `DataTrustReport` on Verdicts & Exports:** Added `dataTrust` (`level`: `VERIFIED_OBSERVED` | `PARTIAL_WITH_ASSUMPTIONS` | `UNVERIFIED_ESTIMATE`, `missingFields`, `assumptions`, `warnings`, `evaluatedChecks`, `skippedChecks`) across `AuditVerdict`, Live Run Console, Case Inspector modal, and TXT/CSV/PDF/JSON reports (`src/core/types.ts`, `src/runtime/tools/audit-tools.ts`, `src/core/reports/export-formats.ts`).
-- **End-to-End Data-Trust & Failure-Halt Tests:** Added `tests/data-trust-e2e.test.ts` plus sibling-halt and frozen-timer tests in `tests/trajectory-persistence.test.ts`.
+- **End-to-End Data-Trust & Failure-Halt Tests:** Added `tests/data-trust-e2e.test.ts` and `tests/rate-limit-checkpoint-e2e.test.ts` plus sibling-halt and frozen-timer tests in `tests/trajectory-persistence.test.ts`.
+- **Rate-Limit Pause Checkpointing & Auto-Resume:** Added `classifyProviderError`, `ProviderPauseError`, minimal `probeReadiness()` pulse check, encrypted `__plan__` + `__pause_meta__` checkpoints (`CHK-...`), `paused_rate_limit` SQLite status, partial-checkpoint resume skipping Phase 0 & completed specialists, background `startRateLimitPulseWorker` (`30s`–`5m` backoff), Settings/manual resume hooks, and the amber `Paused · Checkpoint` UI banner (`PauseCheckpointPanel`).
 
 ### Changed
 
