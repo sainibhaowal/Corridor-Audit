@@ -1085,10 +1085,11 @@ export function CorridorWorkspace({
 			>
 				{/* LEFT SIDEBAR */}
 				<aside className={cn("hidden min-w-0 flex-col overflow-y-auto rounded-xl border border-[#1c2a33] bg-[#0d141b] py-3 md:flex", leftCollapsed ? "items-center px-1.5" : "px-3")}>
-					<div className={cn("flex items-center pb-2", leftCollapsed ? "justify-center" : "justify-between px-2")}>
-						{!leftCollapsed && <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#71858c]">Workspace</span>}
-						{leftCollapsed && <Activity className="h-4 w-4 text-[#71858c]" />}
-					</div>
+					{!leftCollapsed && (
+						<div className="flex items-center justify-between px-2 pb-2">
+							<span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#71858c]">Workspace</span>
+						</div>
+					)}
 					{/* primary navigation */}
 					<div className="sr-only">
 						Workspace
@@ -1106,7 +1107,9 @@ export function CorridorWorkspace({
 								<button
 									key={item.id}
 									type="button"
-								onClick={() => navigateToView(item.id)}
+									aria-label={item.label}
+									data-tooltip={leftCollapsed ? item.label : undefined}
+									onClick={() => navigateToView(item.id)}
 									className={cn(
 										"flex w-full items-center rounded-xl border py-2 text-left text-[12px] transition-colors",
 										leftCollapsed ? "justify-center border-transparent px-0" : "gap-2.5 px-2.5",
