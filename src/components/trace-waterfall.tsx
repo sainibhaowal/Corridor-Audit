@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Clock3, Layers3 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import type { CaseStreamEntry } from "./corridor-types"
@@ -36,6 +36,15 @@ function formatDuration(ms: number): string {
 }
 
 export function TraceWaterfall({ entry }: TraceWaterfallProps) {
+	const timelineRef = useRef<HTMLDivElement | null>(null)
+	const [hoveredSpan, setHoveredSpan] = useState<{
+		span: WaterfallSpan
+		x: number
+		y: number
+		width: number
+		height: number
+	} | null>(null)
+
 	const { spans, totalDurationMs } = useMemo(() => {
 		const agents = Object.values(entry.agents || {})
 		if (agents.length === 0) return { spans: [] as WaterfallSpan[], totalDurationMs: 1 }
@@ -153,7 +162,10 @@ export function TraceWaterfall({ entry }: TraceWaterfallProps) {
 				</Badge>
 			</header>
 
-			<div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[var(--console-line)] bg-[var(--console-panel)] shadow-sm">
+			<div
+				ref={timelineRef}
+				className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[var(--console-line)] bg-[var(--console-panel)] shadow-sm"
+			>
 				<div className="grid shrink-0 grid-cols-[minmax(170px,0.9fr)_minmax(220px,1.5fr)_72px] items-end gap-3 border-b border-[var(--console-line)] bg-[var(--console-panel-2)] px-4 pb-2 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--console-muted)]">
 					<div>Agent / operation</div>
 					<div className="relative h-7 border-b border-[#32454d]">
@@ -174,16 +186,38 @@ export function TraceWaterfall({ entry }: TraceWaterfallProps) {
 							const color = span.kind === "breakpoint" ? "#f59e0b" : LANE_COLOR[span.agentName] || "#62e1c3"
 							const agent = agents.find((item) => item.name === span.agentName)
 							const isAgent = span.kind === "agent"
+							const isHovered = hoveredSpan?.span.id === span.id
 							return (
-								<div key={span.id} className={`group grid min-h-11 grid-cols-[minmax(170px,0.9fr)_minmax(220px,1.5fr)_72px] items-center gap-3 rounded-lg px-2 ${index % 2 === 0 ? "bg-[var(--console-inset)]" : "bg-transparent"} hover:bg-[var(--console-panel-2)]`}>
+								<div
+									key={span.id}
+									onMouseMove={(e) => {
+										const rect = timelineRef.current?.getBoundingClientRect()
+										if (!rect) return
+										setHoveredSpan({
+											span,
+											x: e.clientX - rect.left,
+											y: e.clientY - rect.top,
+											width: rect.width,
+											height: rect.height,
+										})
+									}}
+									onMouseLeave={() => setHoveredSpan(null)}
+									className={`group grid min-h-11 grid-cols-[minmax(170px,0.9fr)_minmax(220px,1.5fr)_72px] items-center gap-3 rounded-lg px-2 transition-colors ${
+										isHovered
+											? "bg-[var(--console-panel-2)] ring-1 ring-[var(--console-line-strong)]"
+											: index % 2 === 0
+												? "bg-[var(--console-inset)]"
+												: "bg-transparent"
+									} hover:bg-[var(--console-panel-2)]`}
+								>
 									<div className="flex min-w-0 items-center gap-2.5">
 										<span className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/10" style={{ backgroundColor: color }} />
-										<span className={`min-w-0 truncate ${isAgent ? "text-xs font-semibold text-[var(--console-ink)]" : "pl-4 font-mono text-[11px] text-[var(--console-muted)]"}`} title={isAgent ? `${span.label} · ${span.status}` : span.label}>
+										<span className={`min-w-0 truncate ${isAgent ? "text-xs font-semibold text-[var(--console-ink)]" : "pl-4 font-mono text-[11px] text-[var(--console-muted)]"}`}>
 											{isAgent ? span.label : `↳ ${span.label}`}
 										</span>
 										{isAgent && <span className="shrink-0 rounded-full border border-[var(--console-line-strong)] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[var(--console-muted)]">{span.status}</span>}
 									</div>
-									<div className="relative h-5 overflow-hidden rounded-md bg-[var(--console-inset)] ring-1 ring-inset ring-[var(--console-line)]" title={`Starts at ${formatDuration(span.startOffsetMs)} · runs for ${formatDuration(span.durationMs)}`}>
+									<div className="relative h-5 overflow-hidden rounded-md bg-[var(--console-inset)] ring-1 ring-inset ring-[var(--console-line)]">
 										{AXIS_TICKS.map((tick) => <span aria-hidden="true" key={tick} className="absolute inset-y-0 w-px bg-[var(--console-line-strong)] opacity-40" style={{ left: `${tick}%` }} />)}
 										<div className="absolute inset-y-0.5 rounded-[4px] shadow-[0_0_10px_var(--span-glow)]" style={{ left: `${leftPct}%`, width: `${widthPct}%`, backgroundColor: color, opacity: isAgent ? 0.82 : 0.95, ["--span-glow" as string]: `${color}55` }} />
 									</div>
@@ -193,6 +227,41 @@ export function TraceWaterfall({ entry }: TraceWaterfallProps) {
 						})}
 					</div>
 				</div>
+
+				{hoveredSpan && (
+					<div
+						className="pointer-events-none absolute z-30 min-w-[230px] rounded-xl border border-[var(--console-line-strong)] bg-[var(--console-panel)]/95 p-3 text-[11px] text-[var(--console-ink)] shadow-xl backdrop-blur-md"
+						style={{
+							left: hoveredSpan.x > hoveredSpan.width * 0.58 ? undefined : Math.min(Math.max(8, hoveredSpan.x + 14), Math.max(8, hoveredSpan.width - 240)),
+							right: hoveredSpan.x > hoveredSpan.width * 0.58 ? Math.max(8, hoveredSpan.width - hoveredSpan.x + 14) : undefined,
+							top: hoveredSpan.y > hoveredSpan.height * 0.58 ? undefined : Math.max(8, hoveredSpan.y + 12),
+							bottom: hoveredSpan.y > hoveredSpan.height * 0.58 ? Math.max(8, hoveredSpan.height - hoveredSpan.y + 12) : undefined,
+						}}
+					>
+						<div className="mb-1 flex items-center justify-between gap-2 border-b border-[var(--console-line)] pb-1">
+							<span className="font-mono font-bold text-[var(--console-ink)]">{hoveredSpan.span.label}</span>
+							<span className="rounded bg-[var(--console-inset)] px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-[var(--console-accent)]">
+								{hoveredSpan.span.status}
+							</span>
+						</div>
+						<div className="space-y-0.5 text-[10.5px]">
+							<div className="flex justify-between gap-3">
+								<span className="text-[var(--console-muted)]">Agent Lane</span>
+								<span className="font-mono font-semibold">{hoveredSpan.span.agentName}</span>
+							</div>
+							<div className="flex justify-between gap-3">
+								<span className="text-[var(--console-muted)]">Start Offset</span>
+								<span className="font-mono font-semibold tabular-nums">+{formatDuration(hoveredSpan.span.startOffsetMs)}</span>
+							</div>
+							<div className="flex justify-between gap-3">
+								<span className="text-[var(--console-muted)]">Duration</span>
+								<span className="font-mono font-semibold tabular-nums text-[var(--console-accent)]">
+									{formatDuration(hoveredSpan.span.durationMs)} ({Math.max(1, Math.round((hoveredSpan.span.durationMs / timelineEnd) * 100))}%)
+								</span>
+							</div>
+						</div>
+					</div>
+				)}
 
 				<footer className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--console-line)] bg-[var(--console-panel-2)] px-4 py-2.5">
 					<span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--console-muted)]">Agents</span>

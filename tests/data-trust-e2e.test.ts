@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { normalizeInboundPayloadToCases } from "../src/core/ingest/normalize-upload"
+import { buildLeakBreakdownModel, buildSmoothSvgPath, buildTrendModel, computeNiceScale } from "../src/components/corridor-analytics-model"
 import { deriveVerdictBrief } from "../src/components/live-run-model"
 import { normalizeStreamingMarkdown } from "../src/components/markdown-content"
 import { buildVerdictPdf, buildVerdictsCsv, buildVerdictTxt } from "../src/core/reports/export-formats"
@@ -259,4 +260,75 @@ test("normalizeStreamingMarkdown balances open inline formatting tokens for real
 	assert.equal(normalizeStreamingMarkdown("The remittance **INV-DEMO"), "The remittance **INV-DEMO**")
 	assert.equal(normalizeStreamingMarkdown("Check rate `1.0842"), "Check rate `1.0842`")
 	assert.equal(normalizeStreamingMarkdown("Clean **INV-DEMO-26001** text."), "Clean **INV-DEMO-26001** text.")
+})
+
+test("corridor analytics model builds nice Y-axis headroom, smooth curve paths, and attribution breakdown", () => {
+	const scale = computeNiceScale(88, 4)
+	assert.ok(scale.maxScale >= 88 * 1.14)
+	assert.equal(scale.values.length, 5)
+	assert.equal(scale.ratios[0], 0)
+	assert.equal(scale.ratios[4], 1)
+
+	const path = buildSmoothSvgPath([
+		{ x: 40, y: 40 },
+		{ x: 500, y: 200 },
+		{ x: 960, y: 120 },
+	])
+	assert.match(path, /^M 40\.00 40\.00 C /)
+	assert.ok(path.includes("960.00 120.00"))
+
+	const baseNumbers = {
+		invoicedMinor: 500000,
+		invoicedCurrency: "EUR",
+		midMarketEquivalentMinor: 540000,
+		settledMinor: 520000,
+		settledCurrency: "USD",
+		fxSpreadLossMinor: 15000,
+		fxSpreadBps: 278,
+		liftingAndRepairFeesMinor: 2500,
+		platformFeeMinor: 500,
+		withholdingTaxMinor: 0,
+		recoverableFeeMinor: 2500,
+		unexplainedVarianceMinor: 2000,
+	}
+	const baseProvenance = { appVersion: "0.4.0", sourceRevision: "abc", workingTree: "clean" as const, auditRulesVersion: "2026.11" }
+	const verdicts = [
+		{
+			caseId: "CASE-2026-001",
+			invoiceId: "INV-1",
+			wireId: "W-1",
+			provenance: baseProvenance,
+			status: "RECOVERABLE_FEE_VIOLATION" as const,
+			plainEnglishSummary: "Summary 1",
+			numbers: baseNumbers,
+			replay: { actualNetMinor: 520000, optimalTransparentNetMinor: 538000, totalLeakMinor: 18000, totalLeakBps: 333 },
+			sourceRefs: [],
+			disclaimer: "Synthetic/public data demonstration only. Not financial or legal advice." as const,
+			completedAt: "2026-11-30T10:00:00.000Z",
+		},
+		{
+			caseId: "CASE-2026-002",
+			invoiceId: "INV-2",
+			wireId: "W-2",
+			provenance: baseProvenance,
+			status: "CLEAN" as const,
+			plainEnglishSummary: "Summary 2",
+			numbers: { ...baseNumbers, fxSpreadLossMinor: 0, fxSpreadBps: 0, liftingAndRepairFeesMinor: 0, platformFeeMinor: 0, recoverableFeeMinor: 0 },
+			replay: { actualNetMinor: 540000, optimalTransparentNetMinor: 540000, totalLeakMinor: 0, totalLeakBps: 0 },
+			sourceRefs: [],
+			disclaimer: "Synthetic/public data demonstration only. Not financial or legal advice." as const,
+			completedAt: "2026-11-30T11:00:00.000Z",
+		},
+	]
+
+	const trend = buildTrendModel(verdicts, "leakBps")
+	assert.equal(trend.points.length, 2)
+	assert.equal(trend.peak, 333)
+	assert.equal(trend.points[0].corridor, "EUR→USD")
+	assert.ok(trend.maxScale > 333)
+
+	const breakdown = buildLeakBreakdownModel(verdicts)
+	assert.equal(breakdown.total, 20500)
+	assert.equal(breakdown.items.find((i) => i.key === "fx")?.minor, 15000)
+	assert.equal(breakdown.items.find((i) => i.key === "recoverable")?.minor, 2500)
 })
