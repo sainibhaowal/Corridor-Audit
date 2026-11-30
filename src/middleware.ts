@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { verifyCorridorSession } from "@/core/security/auth"
+import { getCorridorPublicOrigin } from "@/core/security/public-origin"
 
 type Role = "owner" | "controller" | "analyst" | "viewer"
 const roleRank: Record<Role, number> = { viewer: 0, analyst: 1, controller: 2, owner: 3 }
@@ -65,8 +66,16 @@ export async function middleware(request: NextRequest) {
 		const session = await verifyCorridorSession(token)
 		const method = request.method.toUpperCase()
 		const origin = request.headers.get("origin")
-		// In local mode, allow cross-origin requests
-		if (!isLocal && method !== "GET" && method !== "HEAD" && origin && origin !== request.nextUrl.origin) {
+		const fetchSite = request.headers.get("sec-fetch-site")
+		let originMatches = true
+		if (origin) {
+			try {
+				originMatches = new URL(origin).origin === getCorridorPublicOrigin(request)
+			} catch {
+				originMatches = false
+			}
+		}
+		if (method !== "GET" && method !== "HEAD" && (!originMatches || fetchSite === "cross-site")) {
 			return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 })
 		}
 		const minimum = requiredRole(path, method)

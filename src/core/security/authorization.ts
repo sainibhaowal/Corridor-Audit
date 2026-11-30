@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { NextResponse } from "next/server"
 import { DEFAULT_WORKSPACE_ID, getCorridorDb } from "../db/database"
 import { authEnabled, requestCorridorSession, type CorridorRole } from "./auth"
+import { getCorridorPublicOrigin } from "./public-origin"
 
 const authorizedWorkspaceByRequest = new WeakMap<Request, string>()
 
@@ -33,8 +34,15 @@ export async function authorizeCorridorRequest(
 	if (isMutation) {
 		const origin = request.headers.get("origin")
 		const fetchSite = request.headers.get("sec-fetch-site")
-		const requestOrigin = new URL(request.url).origin
-		if ((origin && origin !== requestOrigin) || fetchSite === "cross-site") {
+		let originMatches = true
+		if (origin) {
+			try {
+				originMatches = new URL(origin).origin === getCorridorPublicOrigin(request)
+			} catch {
+				originMatches = false
+			}
+		}
+		if (!originMatches || fetchSite === "cross-site") {
 			return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 })
 		}
 	}
