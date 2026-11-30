@@ -207,6 +207,12 @@ function isRetryableError(err: unknown): boolean {
 	return /\b(429|500|502|503|504|rate limit|timeout|ECONNRESET|ETIMEDOUT)\b/i.test(msg)
 }
 
+function isReasoningEffortUnsupportedError(err: unknown): boolean {
+	const msg = err instanceof Error ? err.message : String(err)
+	return /reason(?:ing)?[_\s-]*(?:effort|budget)|thinking[_\s-]*(?:level|budget)/i.test(msg) &&
+		/unsupported|not supported|does not support|not available|invalid|unrecognized|unknown|only supports|set .* to ['"]?(?:none|default)/i.test(msg)
+}
+
 function sleep(ms: number): Promise<void> {
 	return new Promise((r) => setTimeout(r, ms))
 }
@@ -339,6 +345,7 @@ export function formatModelDisplayName(modelId: string): string {
 export class DynamicEndpointRouter implements InferenceRunner {
 	private config: ActiveProviderConfig
 	private readonly semaphore: AsyncSemaphore
+	private readonly defaultReasoningEffortModels = new Set<string>()
 	private discoveredModels: string[] = []
 	private modelAliases: Record<string, string> = {}
 
@@ -350,6 +357,19 @@ export class DynamicEndpointRouter implements InferenceRunner {
 
 	getConfig(): ActiveProviderConfig {
 		return { ...this.config }
+	}
+
+	private reasoningCacheKey(): string {
+		return `${this.config.provider}:${this.config.modelName}:${this.config.baseURL || ""}`
+	}
+
+	private requestWithReasoningEffort(request: InferenceInput, high: boolean): InferenceInput {
+		return {
+			...request,
+			model: this.config.modelName,
+			maxOutputTokens: request.maxOutputTokens ?? 4096,
+			reasoningEffort: high ? "high" : undefined,
+		}
 	}
 
 	setDiscoveredModels(models: string[]): void {
@@ -448,17 +468,20 @@ export class DynamicEndpointRouter implements InferenceRunner {
 
 		try {
 		return await this.semaphore.run(async () => {
-			const effectiveRequest: InferenceInput = {
-				...request,
-				model: this.config.modelName,
-				maxOutputTokens: request.maxOutputTokens ?? 4096,
-			}
 			const endpoint = createEndpoint(this.config)
+			const cacheKey = this.reasoningCacheKey()
+			let requestHighEffort = !this.defaultReasoningEffortModels.has(cacheKey)
 
 			for (let attempt = 0; attempt < 3; attempt++) {
 				try {
-					return await endpoint.infer(effectiveRequest)
+					return await endpoint.infer(this.requestWithReasoningEffort(request, requestHighEffort))
 				} catch (err) {
+					if (requestHighEffort && isReasoningEffortUnsupportedError(err)) {
+						this.defaultReasoningEffortModels.add(cacheKey)
+						requestHighEffort = false
+						attempt--
+						continue
+					}
 					if (attempt < 2 && isRetryableError(err)) {
 						await sleep(1200 * 2 ** attempt)
 						continue
@@ -484,20 +507,16 @@ export class DynamicEndpointRouter implements InferenceRunner {
 			throw error
 		}
 
-		const effectiveRequest: InferenceInput = {
-			...request,
-			model: this.config.modelName,
-			maxOutputTokens: request.maxOutputTokens ?? 4096,
-		}
-
 		const events = new AsyncSemanticEventQueue()
 		let emittedAnyEvent = false
 		const pump = this.semaphore.run(async () => {
+			const cacheKey = this.reasoningCacheKey()
+			let requestHighEffort = !this.defaultReasoningEffortModels.has(cacheKey)
 			for (let attempt = 0; attempt < 3; attempt++) {
 				try {
 					const endpoint = createEndpoint(this.config)
 					let attemptEmitted = false
-					for await (const event of endpoint.stream(effectiveRequest)) {
+					for await (const event of endpoint.stream(this.requestWithReasoningEffort(request, requestHighEffort))) {
 						attemptEmitted = true
 						emittedAnyEvent = true
 						events.push(event)
@@ -506,6 +525,12 @@ export class DynamicEndpointRouter implements InferenceRunner {
 					events.close()
 					return
 				} catch (error) {
+					if (requestHighEffort && !emittedAnyEvent && isReasoningEffortUnsupportedError(error)) {
+						this.defaultReasoningEffortModels.add(cacheKey)
+						requestHighEffort = false
+						attempt--
+						continue
+					}
 					if (attempt < 2 && !emittedAnyEvent && isRetryableError(error)) {
 						await sleep(1200 * 2 ** attempt)
 						continue
@@ -542,11 +567,20 @@ export class DynamicEndpointRouter implements InferenceRunner {
 			const endpoint = createEndpoint(this.config)
 			const { ModelContext, UserMessageItem } = await import("@mozaik-ai/core")
 			const ctx = ModelContext.create().addContextItem(UserMessageItem.create("Reply with exactly: OK"))
-			const res = await endpoint.infer({
+			const request: InferenceInput = {
 				model: this.config.modelName,
 				maxOutputTokens: 256,
 				context: ctx,
-			})
+			}
+			const cacheKey = this.reasoningCacheKey()
+			let res: InferenceOutput
+			try {
+				res = await endpoint.infer(this.requestWithReasoningEffort(request, !this.defaultReasoningEffortModels.has(cacheKey)))
+			} catch (err) {
+				if (!isReasoningEffortUnsupportedError(err)) throw err
+				this.defaultReasoningEffortModels.add(cacheKey)
+				res = await endpoint.infer(this.requestWithReasoningEffort(request, false))
+			}
 			const txt =
 				res.items.find((i): i is ModelMessageItem => i instanceof ModelMessageItem)?.content.text || "Connected"
 			return {
