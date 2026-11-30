@@ -117,7 +117,7 @@ test("Lead Auditor & specialist tools finalize partial/incomplete evidence witho
 	assert.equal(calc.dataTrust.level, "UNVERIFIED_ESTIMATE")
 	assert.ok(calc.dataTrust.evaluatedChecks.includes("terms"))
 	assert.ok(calc.dataTrust.evaluatedChecks.includes("wire"))
-	assert.ok(calc.dataTrust.skippedChecks.includes("fx"))
+	assert.equal(calc.dataTrust.skippedChecks.includes("fx"), false)
 
 	// Settlement gate must not halt incomplete/unverified cases on OUR violation
 	const gate = new SettlementGateInterceptionHandler()
@@ -147,6 +147,9 @@ test("Lead Auditor & specialist tools finalize partial/incomplete evidence witho
 
 	assert.equal(finalized.status, "EVIDENCE_INCOMPLETE")
 	assert.equal(finalized.verdict.dataTrust?.level, "UNVERIFIED_ESTIMATE")
+	assert.match(finalized.verdict.plainEnglishSummary, /### Finding/)
+	assert.match(finalized.verdict.plainEnglishSummary, /### Key Audit Breakdown/)
+	assert.match(finalized.verdict.plainEnglishSummary, /### Evidence & Data Trust/)
 	assert.ok(finalized.verdict.dataTrust?.missingFields.includes("invoice.contractedChargeBearer"))
 	assert.ok(finalized.verdict.dataTrust?.missingFields.includes("invoice.vendorIban"))
 	assert.ok(finalized.verdict.dataTrust?.missingFields.includes("invoice.priorAccountRef"))

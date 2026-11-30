@@ -753,13 +753,17 @@ export function deriveTimeline(entry: CaseStreamEntry | null): TimelineItem[] {
 				break
 			case "audit.verdict": {
 				const verdict = event.payload?.verdict as AuditVerdict | undefined
+				const headline = verdict?.plainEnglishSummary
+					?.split(/\r?\n/)
+					.map((line) => line.replace(/^#+\s*/, "").trim())
+					.find((line) => Boolean(line) && !/^(finding|key audit breakdown|evidence & data trust)$/i.test(line))
 				items.push({
 					kind: "message",
 					id: event.id,
 					at: event.timestamp,
 					agent: "auditor",
 					title: "Verdict issued",
-					text: event.text || verdict?.plainEnglishSummary || "The audit verdict was written to the ledger.",
+					text: event.text || headline || "The audit verdict was written to the ledger.",
 					tone: verdictTone(verdict),
 					tag: verdict ? verdictStatusLabel(verdict.status) : "VERDICT",
 					sourceKind: event.kind,

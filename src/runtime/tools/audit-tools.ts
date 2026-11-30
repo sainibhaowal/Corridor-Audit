@@ -90,12 +90,16 @@ export function computeCaseAuditNumbers(state: CorridorState, caseId: string) {
 	const storedAnomaly = state.anomalyByCaseId.get(caseId)
 	const expected = state.expectedRolesByCaseId.get(caseId) ?? new Set<string>()
 
+	const targetCcy = c.wire.settledAmount.currency
+	const fromCcy = (c.wire.instructedAmount?.currency ?? c.invoice?.expectedAmount.currency ?? targetCcy).toUpperCase()
+	const sameCurrencyCorridor = fromCcy === targetCcy.toUpperCase()
+
 	const evaluatedChecks: Array<"terms" | "fx" | "wire" | "anomaly"> = []
 	const skippedChecks: Array<"terms" | "fx" | "wire" | "anomaly"> = []
 	if (storedTerms) evaluatedChecks.push("terms")
 	else skippedChecks.push("terms")
 	if (storedFx) evaluatedChecks.push("fx")
-	else skippedChecks.push("fx")
+	else if (!sameCurrencyCorridor || expected.has("fx")) skippedChecks.push("fx")
 	if (storedWire) evaluatedChecks.push("wire")
 	else skippedChecks.push("wire")
 	if (storedAnomaly) evaluatedChecks.push("anomaly")
@@ -120,7 +124,6 @@ export function computeCaseAuditNumbers(state: CorridorState, caseId: string) {
 	const wire = storedWire ?? synthesizeFallbackWire(c)
 	const anomaly = storedAnomaly ?? (expected.has("anomaly") ? synthesizeFallbackAnomaly(c) : undefined)
 
-	const targetCcy = c.wire.settledAmount.currency
 	const deductedFeesMinor =
 		wire.normalizedReceiverFeesMinor + wire.normalizedRepairFeeMinor + wire.normalizedPlatformFeeMinor
 	const normalizedWithholdingTaxMinor =
@@ -175,8 +178,7 @@ export function computeCaseAuditNumbers(state: CorridorState, caseId: string) {
 		anomaly?.warnings,
 	)
 
-	const fromCcy = (c.wire.instructedAmount?.currency ?? c.invoice?.expectedAmount.currency ?? targetCcy).toUpperCase()
-	const crossCurrencyWithoutFx = fromCcy !== targetCcy.toUpperCase() && !storedFx
+	const crossCurrencyWithoutFx = !sameCurrencyCorridor && !storedFx
 	const coreCheckSkipped = !storedWire || crossCurrencyWithoutFx || (Boolean(c.invoice) && !storedTerms)
 	const observedEvidence = c.settlementEvidence === "observed" && !coreCheckSkipped
 
@@ -445,39 +447,56 @@ export const finalizeSettlementActionTool: Tool = {
 			...(anomaly?.sourceRefs ?? []),
 		])
 
-		const defaultSummary =
-			(!evidenceIncomplete ? args.summary : undefined) ||
-			(() => {
-				const parts: string[] = evidenceIncomplete
-					? [c.evidenceGap || (c.settlementEvidence === "estimated"
-						? `Invoice ${terms.invoiceId} was received without bank or payout evidence. The settlement amount is an estimate based on the invoice and must not be treated as a completed payment or reconciliation.`
-						: "Required independent payment reconciliation evidence is missing. This result must not be treated as a completed settlement.")]
-					: [`Invoice ${wire.matchedInvoiceId ?? terms.invoiceId} (${formatMoney(terms.expectedGrossMinor, terms.expectedCurrency)}, ${terms.contractedChargeBearer}) settled at ${formatMoney(c.wire.settledAmount.amountMinor, to)}.`]
-				if (fx.fxSpreadLossMinor > 0) {
-					parts.push(`Bank FX spread cost ${formatMoney(fx.fxSpreadLossMinor, to)} (${(fx.fxSpreadBps / 100).toFixed(2)}%) vs ECB ${fx.rateRecord.midMarketRate}.`)
-				}
-				if (recoverableFeeMinor > 0) {
-					parts.push(`Potential OUR fee discrepancy calculated from the submitted contract and wire records: ${formatMoney(recoverableFeeMinor, to)}. Confirm the original terms and bank statement before making a claim.`)
-				}
-				if (varianceMinor !== 0 && !evidenceIncomplete) {
-					parts.push(`Unexplained short-pay variance: ${formatMoney(varianceMinor, to)}.`)
-				} else if (!evidenceIncomplete) {
-					parts.push(`Calculated variance: ${formatMoney(0, to)}. This reflects supplied records and is not independent bank confirmation.`)
-				}
-				if (!evidenceIncomplete && varianceMinor !== 0 && Math.abs(varianceMinor) <= varianceThresholdMinor) {
-					parts.push(`The difference is within the configured tolerance of ${formatMoney(varianceThresholdMinor, to)}; the measured difference remains recorded.`)
-				}
-				if (appliedHumanOverrideNote) {
-					parts.push(`Operator note applied: "${appliedHumanOverrideNote}".`)
-				}
-				if (dataTrust.missingFields.length > 0) {
-					parts.push(`Missing source fields: ${dataTrust.missingFields.join(", ")}.`)
-				}
-				if (dataTrust.assumptions.length > 0) {
-					parts.push(`Assumptions: ${dataTrust.assumptions.join(" ")}`)
-				}
-				return parts.join(" ")
-			})()
+		const defaultSummary = (() => {
+			const headline = evidenceIncomplete
+				? (c.evidenceGap ||
+					(c.settlementEvidence === "estimated"
+						? `Invoice ${terms.invoiceId} arrived without independent bank or payout evidence; figures are estimated and cannot be treated as a completed reconciliation.`
+						: "Required independent payment or contract evidence is missing; this case cannot be closed as a verified settlement."))
+				: status === "DUPLICATE_WIRE"
+					? `Duplicate wire alert: ${anomaly?.duplicateCount ?? 2} matching wires detected for ${wire.matchedInvoiceId ?? terms.invoiceId}.`
+					: recoverableFeeMinor > 0
+						? `Potential OUR fee discrepancy of ${formatMoney(recoverableFeeMinor, to)} calculated from ${terms.invoiceId} and wire ${c.wire.wireId}. Confirm the original contract and bank statement before filing a claim.`
+						: Math.abs(varianceMinor) > varianceThresholdMinor
+							? `Unexplained reconciliation variance of ${formatMoney(varianceMinor, to)} detected between expected net and settled cash.`
+							: varianceMinor !== 0
+								? `Small reconciliation variance of ${formatMoney(varianceMinor, to)} recorded within the ${formatMoney(varianceThresholdMinor, to)} tolerance.`
+								: status === "ORPHAN_MATCHED"
+									? `Orphan wire ${c.wire.wireId} matched cleanly to invoice ${wire.matchedInvoiceId ?? terms.invoiceId} with zero unexplained variance.`
+									: `Settlement reconciles cleanly at ${formatMoney(c.wire.settledAmount.amountMinor, to)} with zero unexplained variance.`
+
+			const sameCurrency = terms.expectedCurrency.toUpperCase() === to.toUpperCase()
+			const fxLine = sameCurrency
+				? `Same-currency corridor (${to} parity)`
+				: `ECB ${fx.rateRecord.ecbRateDate} rate ${fx.rateRecord.midMarketRate} (${fx.rateRecord.source}) · Spread ${formatMoney(fx.fxSpreadLossMinor, to)} (${(fx.fxSpreadBps / 100).toFixed(2)}%)`
+			const feesMinorTotal = wire.normalizedReceiverFeesMinor + wire.normalizedRepairFeeMinor
+			const checksRun = dataTrust.evaluatedChecks.length > 0 ? dataTrust.evaluatedChecks.join(", ") : "none"
+			const checksSkipped = dataTrust.skippedChecks.length > 0 ? ` · Skipped: ${dataTrust.skippedChecks.join(", ")}` : ""
+
+			const lines = [
+				"### Finding",
+				headline,
+				"",
+				"### Key Audit Breakdown",
+				`- **Obligation vs. Settled:** Invoice ${wire.matchedInvoiceId ?? terms.invoiceId} (${formatMoney(terms.expectedGrossMinor, terms.expectedCurrency)}, ${terms.contractedChargeBearer}) -> Settled ${formatMoney(c.wire.settledAmount.amountMinor, to)}`,
+				`- **FX Benchmark:** ${fxLine}`,
+				`- **Fees & Withholding Tax:** Lifting/Repair ${formatMoney(feesMinorTotal, to)} · Platform ${formatMoney(wire.normalizedPlatformFeeMinor, to)} · Tax ${formatMoney(normalizedWithholdingTaxMinor, to)}`,
+				`- **Recoverable Discrepancy:** ${formatMoney(recoverableFeeMinor, to)}`,
+				`- **Reconciliation Variance:** ${formatMoney(varianceMinor, to)} (tolerance ${formatMoney(varianceThresholdMinor, to)})`,
+				`- **Corridor Replay:** Actual net ${formatMoney(c.wire.settledAmount.amountMinor, to)} vs transparent route ${formatMoney(optimalTransparentNetMinor, to)} (delta ${formatMoney(totalLeakMinor, to)})`,
+				"",
+				"### Evidence & Data Trust",
+				`- **Trust Level:** ${dataTrust.level}`,
+				`- **Checks Completed:** ${checksRun}${checksSkipped}`,
+			]
+			if (appliedHumanOverrideNote) {
+				lines.push(`- **Operator Override:** ${appliedHumanOverrideNote}`)
+			}
+			lines.push(
+				`- **Citations & Scope:** ${allRefs.length} SourceRef records linked. Based on supplied records and ECB reference data only — not independent bank confirmation.`,
+			)
+			return lines.join("\n")
+		})()
 
 		const disputeNotice =
 			!evidenceIncomplete && recoverableFeeMinor > 0

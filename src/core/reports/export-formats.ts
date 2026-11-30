@@ -18,6 +18,14 @@ function formatMinorDecimal(minor: number, currency: string): string {
 	return (minor / divisor).toFixed(exp)
 }
 
+function stripMarkdownForText(markdown: string): string {
+	return markdown
+		.split(/\r?\n/)
+		.map((line) => line.replace(/^###\s+/, "").replace(/\*\*/g, ""))
+		.join("\n")
+		.trim()
+}
+
 export function buildVerdictTxt(verdict: AuditVerdict): string {
 	if (verdict.disputeNotice) return verdict.disputeNotice
 	const ccy = verdict.numbers.settledCurrency || "USD"
@@ -45,7 +53,7 @@ export function buildVerdictTxt(verdict: AuditVerdict): string {
 		``,
 		`SUMMARY`,
 		`--------------------------------------------------------------------`,
-		verdict.plainEnglishSummary,
+		stripMarkdownForText(verdict.plainEnglishSummary),
 		...(verdict.dataTrust && (verdict.dataTrust.missingFields.length > 0 || verdict.dataTrust.assumptions.length > 0 || verdict.dataTrust.warnings.length > 0)
 			? [
 					``,
@@ -117,7 +125,7 @@ export function buildVerdictsCsv(verdicts: AuditVerdict[]): string {
 			formatMinorDecimal(v.replay.totalLeakMinor, ccy),
 			v.replay.totalLeakBps,
 			v.completedAt,
-			v.plainEnglishSummary,
+			stripMarkdownForText(v.plainEnglishSummary).replace(/\r?\n+/g, " | "),
 		]
 			.map(csvEscape)
 			.join(",")

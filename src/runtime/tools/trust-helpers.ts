@@ -98,7 +98,7 @@ export function synthesizeFallbackFx(c: SettlementCase): FxAssessment {
 		corridorStatus: "TRANSPARENT",
 		missingFields: sameCurrency ? [] : ["fx.ecbBenchmarkRate"],
 		assumptions: sameCurrency
-			? ["Same-currency corridor evaluated at 1.0 parity."]
+			? []
 			: ["Cross-currency FX benchmark did not run; spread set to 0 as unverified placeholder."],
 		warnings: sameCurrency
 			? undefined
