@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils"
 import { PROVIDER_DEFAULT_MODELS, type ProviderId, type ProviderStatus } from "./corridor-types"
 
 const PROVIDERS: Array<{ id: ProviderId; label: string }> = [
-	{ id: "nvidia", label: "NVIDIA NIM ($0)" },
-	{ id: "gemini", label: "Google Gemini" },
+	{ id: "nvidia", label: "NVIDIA" },
+	{ id: "gemini", label: "Gemini" },
 	{ id: "groq", label: "Groq" },
 	{ id: "openrouter", label: "OpenRouter" },
 	{ id: "openai", label: "OpenAI" },
 	{ id: "anthropic", label: "Anthropic" },
-	{ id: "ollama", label: "Ollama (Local)" },
+	{ id: "ollama", label: "Ollama" },
 ]
 
 type SettingsTab = "ai" | "gate" | "workspace" | "team"

@@ -38,14 +38,14 @@ import {
 	type ProviderStatus,
 } from "./corridor-types"
 
-const PROVIDERS: Array<{ id: ProviderId; label: string; subtitle: string }> = [
-	{ id: "nvidia", label: "NVIDIA NIM", subtitle: "$0 Free Credits · OpenAI-compatible" },
-	{ id: "gemini", label: "Google Gemini", subtitle: "AI Studio · Gemini 2.5" },
-	{ id: "groq", label: "Groq", subtitle: "Ultra-low latency LPU inference" },
-	{ id: "openrouter", label: "OpenRouter", subtitle: "Multi-model router" },
-	{ id: "openai", label: "OpenAI", subtitle: "GPT-5.4 / o-series" },
-	{ id: "anthropic", label: "Anthropic Claude", subtitle: "Claude 4.5 Haiku / Sonnet" },
-	{ id: "ollama", label: "Ollama (Local)", subtitle: "Local self-hosted models" },
+const PROVIDERS: Array<{ id: ProviderId; label: string }> = [
+	{ id: "nvidia", label: "NVIDIA" },
+	{ id: "gemini", label: "Gemini" },
+	{ id: "groq", label: "Groq" },
+	{ id: "openrouter", label: "OpenRouter" },
+	{ id: "openai", label: "OpenAI" },
+	{ id: "anthropic", label: "Anthropic" },
+	{ id: "ollama", label: "Ollama" },
 ]
 
 export type SettingsSection = "profile" | "providers" | "gate" | "workspace" | "team" | "data"
@@ -1063,7 +1063,7 @@ export function SettingsView({
 										className="max-w-sm"
 										options={PROVIDERS.map((p) => ({
 											value: p.id,
-											label: `${p.label} - ${p.subtitle}`,
+											label: p.label,
 										}))}
 									/>
 								</div>

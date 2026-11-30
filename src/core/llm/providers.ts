@@ -7,6 +7,7 @@ import {
 	type InferenceRunner,
 	ModelMessageItem,
 	OpenAIChatCompletions,
+	OpenAIResponses,
 	SemanticEvent,
 	supportedModels,
 } from "@mozaik-ai/core"
@@ -38,13 +39,13 @@ export const PROVIDER_DEFAULTS: Record<
 	{ label: string; defaultModel: string; baseURL?: string; envVar?: string }
 > = {
 	nvidia: {
-		label: "NVIDIA NIM ($0 Free Credits)",
+		label: "NVIDIA",
 		defaultModel: "nvidia/nemotron-3.5-super-vl-120b-a12b",
 		baseURL: "https://integrate.api.nvidia.com/v1",
 		envVar: "NVIDIA_API_KEY",
 	},
 	gemini: {
-		label: "Google Gemini (AI Studio)",
+		label: "Gemini",
 		defaultModel: "gemini-2.5-flash",
 		baseURL: "https://generativelanguage.googleapis.com/v1beta",
 		envVar: "GEMINI_API_KEY",
@@ -68,13 +69,13 @@ export const PROVIDER_DEFAULTS: Record<
 		envVar: "OPENAI_API_KEY",
 	},
 	anthropic: {
-		label: "Anthropic Claude",
+		label: "Anthropic",
 		defaultModel: "claude-sonnet-5-5",
 		baseURL: "https://api.anthropic.com/v1",
 		envVar: "ANTHROPIC_API_KEY",
 	},
 	ollama: {
-		label: "Ollama (Local)",
+		label: "Ollama",
 		defaultModel: "llama4:scout",
 		baseURL: "http://localhost:11434/v1",
 	},
@@ -188,7 +189,7 @@ function createEndpoint(cfg: ActiveProviderConfig): Endpoint {
 		case "anthropic":
 			return new AnthropicMessages(undefined, { apiKey: cfg.apiKey })
 		case "openai":
-			return new OpenAIChatCompletions(undefined, { apiKey: cfg.apiKey })
+			return new OpenAIResponses(undefined, { baseURL: cfg.baseURL, apiKey: cfg.apiKey })
 		case "nvidia":
 		case "groq":
 		case "openrouter":
