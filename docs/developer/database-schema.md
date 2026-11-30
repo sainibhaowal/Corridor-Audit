@@ -23,27 +23,30 @@ erDiagram
 
 ---
 
-## All 19 SQLite Tables
+## All 22 SQLite Tables
 
-### 1. Workspace, Team & Policy Tables
+### 1. Workspace, Team, Local Users & Policy Tables
 | Table | Primary Key | Encrypted Fields / Notes |
 | :--- | :--- | :--- |
 | `workspaces` | `id` | Stores `account_mode` (`b2b`/`b2c`), `default_currency`, `tax_country`, `withholding_tax_bps`, `variance_threshold_minor`, `inbound_email_address`, and AES-256-GCM encrypted `webhook_signing_secret_enc`. |
 | `team_members` | `id` | `workspace_id`, `identity_sub` (Cognito `sub`), `email`, `name`, `role` (`owner`/`controller`/`analyst`/`viewer`), `status` (`active`/`invited`). |
+| `local_users` | `id` | Local/demo workbench user profile rows (`workspace_id`, `email`, `name`, `avatar_color`, `role`, `password_hash`). |
 | `auth_sessions` | `session_id` | Tracks `identity_sub`, `issued_at`, `expires_at`, and `revoked_at` (indexed on `expires_at`). |
 | `workspace_tax_policies` | `id` | Historical/active withholding tax policy snapshots (`country`, `withholding_tax_bps`, `effective_at`). |
 | `workspace_review_policies` | `id` | Human-review threshold policy snapshots (`variance_threshold_minor`, `threshold_unit`). |
+| `llm_provider_settings` | `(workspace_id, provider)` | Active workspace LLM provider selection (`model_name`, `model_display_name`, `base_url`, `is_active`) and AES-256-GCM encrypted `api_key_enc`. |
 
-### 2. Ingestion, Cases, Verdicts & Approvals
+### 2. Ingestion, Cases, Trajectories, Verdicts & Approvals
 | Table | Primary Key | Encrypted Fields / Notes |
 | :--- | :--- | :--- |
 | `raw_ingestions` | `id` | Immutable-intent Raw Data Vault. Stores `sha256`, `size_bytes`, `source_channel`, `format`, `parse_status`, `case_ids_json`, plus AES-256-GCM encrypted `raw_content` (`raw_content_encrypted`), `filename`, `metadata_json`, and `parse_error`. |
 | `webhook_receipts` | `(workspace_id, provider, event_id)` | Idempotency & concurrency lock table. Stores `payload_sha256` (`409` on mismatch), `ingestion_id`, `status`, `processing_owner`, and `processing_lease_expires_at`. |
-| `cases` | `case_id` | Durable job queue + normalized case store. Stores `status` (`queued`, etc.), `attempt_count`, `next_attempt_at`, `worker_id`, `lease_expires_at`, `submitted_by_sub`, and AES-256-GCM encrypted `payload_json` (`payload_json_encrypted`). |
-| `audit_verdicts` | `case_id` | Final verdict per case (`status`, `completed_at`) with AES-256-GCM encrypted `verdict_json` (`verdict_json_encrypted`). |
+| `cases` | `case_id` | Durable job queue + normalized case store. Stores `status` (`queued`, `processing`, `completed`, `paused_rate_limit`, `dead_letter`, etc.), `attempt_count`, `next_attempt_at`, `worker_id`, `lease_expires_at`, `submitted_by_sub`, and AES-256-GCM encrypted `payload_json` (`payload_json_encrypted`). |
+| `case_trajectory_events` | `sequence` | Ordered per-case Mozaik execution trace (`event_id`, `workspace_id`, `case_id`, `run_id`, `parent_call_id`, `kind`, `occurred_at`) with AES-256-GCM encrypted `event_json` for SSE catch-up and UI replay. |
+| `audit_verdicts` | `case_id` | Final verdict per case (`status`, `completed_at`) with AES-256-GCM encrypted `verdict_json` (`verdict_json_encrypted`, including `dataTrust`). |
 | `review_approvals` | `id` | Breakpoint decisions bound to `args_sha256`, `case_evidence_sha256`, `review_policy_id`, `expires_at`, `reviewer_sub`/`email`/`role`, and encrypted `pending_json` (`pending_json_encrypted`). |
 | `case_sequences` | `workspace_id` | Persistent monotonic counter (`last_number`) ensuring sequential, never-repeating case IDs (`MT103-0001`, `CSV-0002`, ...) across restarts. |
-| `case_checkpoints` | `(case_id, role)` | AES-256-GCM encrypted per-specialist checkpoints (`terms`, `fx`, `wire`, `anomaly`) so retries and restarts resume from the last completed stage without repeating finished agents. |
+| `case_checkpoints` | `(case_id, role)` | AES-256-GCM encrypted stage checkpoints: finished specialists (`terms`, `fx`, `wire`, `anomaly`), Phase 0 delegation plan (`__plan__`), and pause/recovery metadata (`__pause_meta__` with `CHK-...` ID, reason, `nextProbeAt`, `probeAttempts`) so retries, restarts, and rate-limit resumes continue without repeating finished work. |
 
 ### 3. Integrations, OAuth & Concurrency Leases
 | Table | Primary Key | Purpose |

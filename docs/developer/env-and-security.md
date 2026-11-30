@@ -26,6 +26,8 @@ This reference documents every environment variable in [`.env.example`](../../.e
 | `HOST`, `PORT`, `NO_OPEN` | `127.0.0.1`, `1254`, `0` | Next.js bind host/port and browser auto-open flag (`scripts/start.mjs`). |
 | `HOT_FOLDER` | `./data/inbox` | Local directory watched for automatic file ingestion. |
 | `MAX_CONCURRENT_LLM_CALLS` | `3` | Concurrency cap in `DynamicEndpointRouter`. |
+| `LLM_REQUEST_TIMEOUT_MS` | `90000` | Per-request / stream idle timeout (ms) in `DynamicEndpointRouter` before classifying transient timeout errors for retry/pause. |
+| `OPENAI_MIN_REQUEST_INTERVAL_MS` | `6100` | Minimum spacing cooldown (ms) between OpenAI requests (`src/core/llm/providers.ts`). |
 | `PROVIDER_FULL_RECONCILIATION_INTERVAL_HOURS` | `168` | Periodic full-sync interval (7 days default) in `sync-worker.ts`. |
 | `AUTO_APPROVE_BREAKPOINTS` | `false` | When `true`, auto-approves `SettlementGateInterceptionHandler` breakpoints (for headless/CLI runs). |
 | `CORRIDOR_CLAMD_HOST`, `CORRIDOR_CLAMD_PORT` | *(unset)*, `3310` | Private ClamAV `clamd` TCP endpoint (`INSTREAM`). Production fails closed if unavailable. |

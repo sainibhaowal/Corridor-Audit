@@ -23,7 +23,7 @@ CorridorAudit creates five Mozaik agents on `@mozaik-ai/core` in a shared `Corri
 | **`FxBenchmarkAgent`** | Parallel | `fetch_ecb_mid_market_rate`, `normalize_currency_amount`, `compute_fx_spread_minor`, `benchmark_corridor_fees` | `state.fxByCaseId` |
 | **`WireDetectiveAgent`** | Parallel | `parse_wire_record`, `detect_repair_and_lifting_fees`, `match_orphan_wire`, `reconcile_split_payments` | `state.wireByCaseId` |
 | **`DuplicateAnomalyAgent`** | Conditional Parallel | `scan_duplicate_wires`, `check_vendor_bank_change`, `screen_corridor_compliance` (heuristic flags, not regulatory screening) | `state.anomalyByCaseId` |
-| **`AuditorAgent`** | Reactive (Barrier) | `verify_settlement_balance`, `verify_citations_integrity`, `simulate_corridor_replay`, `finalize_settlement_action` | `state.auditByCaseId` |
+| **`AuditorAgent`** | Lead Planner + Reactive Barrier | `delegate_subagents`, `rerun_specialist_agent`, `verify_settlement_balance`, `verify_citations_integrity`, `simulate_corridor_replay`, `finalize_settlement_action` | `state.auditByCaseId` |
 
 ---
 

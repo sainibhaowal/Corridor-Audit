@@ -72,8 +72,15 @@ sequenceDiagram
 
 ---
 
-## 4. Live UI Representation (`AgentTraceTree`)
-- **`src/components/agent-trace-tree.tsx`** renders the live SSE stream as a collapsible tree:
-  - Root summary toggle (`Working (Xs)...` → `Worked for Xs · N agents, M tools, K thoughts`) + `Expand all` / `Collapse all`.
-  - Live parallel barrier row (`Waiting on N subagents (done/total joined)...`).
-  - Expandable `Subagent` / `Lead Agent` branches with nested `Thinking` and `ARGS` / `RESULT` tool-call cards.
+## 4. Rate-Limit Pause Checkpointing & Auto-Resume
+- **Error classification (`classifyProviderError`):** `src/core/llm/providers.ts` classifies recoverable throttling/overload (`429`, `502`/`503`/`504`, `LLM_REQUEST_TIMEOUT_MS` stream timeouts) as `"rate_limit"` and auth/model config failures (`401`/`403`/`404`/missing key) as `"provider_config"`.
+- **Pause & Checkpoint (`pauseCaseRun`):** Instead of sending throttled cases to `dead_letter`, `CorridorOrchestrator` saves an encrypted `__pause_meta__` (`CHK-...`) row plus the Phase 0 `__plan__` (`delegatedRoles`) and finished specialist slots (`terms`, `fx`, `wire`, `anomaly`) in `case_checkpoints`, marks the case `paused_rate_limit`, and emits `case.paused`.
+- **Background Readiness Pulse & Partial Resume:** `startRateLimitPulseWorker` polls `probeReadiness()` with `30s`–`5m` exponential backoff. When healthy (or immediately after saving Settings via `/api/settings/provider` or clicking **Resume now**), paused cases emit `case.resumed`, skip already-completed Phase 0 / finished specialists, and execute only remaining unfinished work.
+
+---
+
+## 5. Live UI Representation (`LiveRunConsole` & `AgentTraceTree`)
+- **`src/components/live-run-console.tsx` & `src/components/live-run-model.ts`:** Mission-control workspace showing `CommandDeck`, `PhaseRail`, `LeadAgentCard`, `SpecialistCard` (with `cleanMarkdownPreview` word-boundary previews), `PauseCheckpointPanel` (amber pause status + **Resume now** / **Settings** actions), `HumanGatePanel`, `VerdictPanel`, and `StreamPanel` (`ToolRow` items). Run derivation isolates the latest `case.queued` run and freezes elapsed timers upon completion, pause, or failure.
+- **Structured Verdict Cards (`deriveVerdictBrief`):** Parses verdict summaries into scannable `Finding` headlines, aligned `label | detail` breakdown rows, and bulleted `Evidence & Data Trust` notes in both `VerdictPanel` and `CaseInspectorModal` (including legacy unformatted verdicts).
+- **Real-Time & Completed Markdown (`src/components/markdown-content.tsx`):** `LeadAgentCard`, `SpecialistCard`, `ToolRow` (`variant="compact"`), and expanded `AgentTraceTree` node outputs render full GFM Markdown cleanly in real time; `normalizeStreamingMarkdown` balances unclosed `` ` ``, `**`, and `__` tokens mid-stream so raw symbols never leak into live cards.
+- **`src/components/agent-trace-tree.tsx`:** Collapsible nested execution trace tree with root summary toggle (`Working (Xs)...` → `Worked for Xs · N agents, M tools, K thoughts`), `Expand all` / `Collapse all`, live parallel barrier row (`Waiting on N subagents (done/total joined)...`), and expandable `Subagent` / `Lead Agent` branches with `Thinking`, `ARGS`/`RESULT` payloads, and `<MarkdownContent />` outputs.
