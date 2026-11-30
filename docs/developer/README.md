@@ -57,4 +57,5 @@ flowchart TB
 - **Product & Judge Case Study:** [`docs/Case Study/README.md`](../Case%20Study/README.md)
 - **Implementation Architecture:** [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
 - **Production Operations & Status:** [`docs/production/README.md`](../production/README.md)
+- **System & Interview Prep Q&A:** [`docs/interview-prep/README.md`](../interview-prep/README.md)
 - **Versioning & Changelog:** [`docs/VERSIONING.md`](../VERSIONING.md) · [`CHANGELOG.md`](../../CHANGELOG.md)
