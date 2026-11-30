@@ -232,6 +232,22 @@ function sleep(ms: number): Promise<void> {
 	return new Promise((r) => setTimeout(r, ms))
 }
 
+function stoppedInferenceOutput(): InferenceOutput {
+	return {
+		items: [ModelMessageItem.rehydrate({ text: "This agent run has already stopped." })],
+		tokenUsage: undefined,
+		rowResponse: null,
+	}
+}
+
+function stoppedInferenceEvent(model: string): SemanticEvent {
+	return new SemanticEvent("inference.output", model, new Date(), stoppedInferenceOutput())
+}
+
+function shouldStopExecution(execution: ReturnType<typeof getAgentExecutionContext>): boolean {
+	return Boolean(execution?.stopRequested || execution?.shouldStop?.())
+}
+
 export async function discoverModelsForProvider(params: {
 	provider: ProviderId
 	apiKey?: string
@@ -484,11 +500,15 @@ export class DynamicEndpointRouter implements InferenceRunner {
 
 	async run(request: InferenceInput): Promise<InferenceOutput> {
 		const execution = getAgentExecutionContext()
+		if (shouldStopExecution(execution)) return stoppedInferenceOutput()
 		if (!this.config.apiKey && this.config.provider !== "ollama") {
 			const error = new Error(
 				`Missing API key for ${PROVIDER_DEFAULTS[this.config.provider].label}. Set an API key in .env or open Settings to configure a live LLM provider.`,
 			)
-			execution?.onProviderFailed?.(error)
+			if (execution?.onProviderFailed) {
+				execution.onProviderFailed(error)
+				return stoppedInferenceOutput()
+			}
 			throw error
 		}
 
@@ -519,18 +539,29 @@ export class DynamicEndpointRouter implements InferenceRunner {
 			throw new Error("Exhausted inference retries")
 		}, execution?.onProviderQueued, execution?.onProviderStarted)
 		} catch (error) {
-			execution?.onProviderFailed?.(error)
+			if (execution?.onProviderFailed) {
+				execution.onProviderFailed(error)
+				return stoppedInferenceOutput()
+			}
 			throw error
 		}
 	}
 
 	async *stream(request: InferenceInput): AsyncGenerator<SemanticEvent> {
 		const execution = getAgentExecutionContext()
+		if (shouldStopExecution(execution)) {
+			yield stoppedInferenceEvent(this.config.modelName)
+			return
+		}
 		if (!this.config.apiKey && this.config.provider !== "ollama") {
 			const error = new Error(
 				`Missing API key for ${PROVIDER_DEFAULTS[this.config.provider].label}. Set an API key in .env or open Settings to configure a live LLM provider.`,
 			)
-			execution?.onProviderFailed?.(error)
+			if (execution?.onProviderFailed) {
+				execution.onProviderFailed(error)
+				yield stoppedInferenceEvent(this.config.modelName)
+				return
+			}
 			throw error
 		}
 
@@ -568,8 +599,13 @@ export class DynamicEndpointRouter implements InferenceRunner {
 			}
 			throw new Error("Exhausted inference retries")
 		}, execution?.onProviderQueued, execution?.onProviderStarted).catch((error: unknown) => {
-			execution?.onProviderFailed?.(error)
-			events.close(error)
+			if (execution?.onProviderFailed) {
+				execution.onProviderFailed(error)
+				events.push(stoppedInferenceEvent(this.config.modelName))
+				events.close()
+			} else {
+				events.close(error)
+			}
 		})
 
 		try {

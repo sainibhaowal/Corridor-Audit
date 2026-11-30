@@ -8,6 +8,9 @@ export interface AgentExecutionContext {
 	role: TrajectoryEvent["role"]
 	stage?: "planning" | "specialist" | "verification"
 	parentCallId?: string
+	stopRequested?: boolean
+	toolCallCount?: number
+	shouldStop?: () => boolean
 	onProviderQueued?: () => void
 	onProviderStarted?: () => void
 	onProviderFailed?: (error: unknown) => void

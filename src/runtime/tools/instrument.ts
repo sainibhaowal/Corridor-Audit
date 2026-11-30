@@ -33,7 +33,29 @@ export function instrumentTools(agentName: string, tools: Tool[]): Tool[] {
 			})
 
 			try {
+				if (execution) {
+					execution.toolCallCount = (execution.toolCallCount ?? 0) + 1
+					if (execution.toolCallCount > 12) {
+						const error = new Error(`${agentName} exceeded the 12 tool-call limit for one agent turn.`)
+						execution.stopRequested = true
+						execution.onProviderFailed?.(error)
+						throw error
+					}
+				}
 				const result = await tool.invoke(args)
+				const toolResult = (result && typeof result === "object" ? result : {}) as {
+					delegated?: boolean
+					retriggered?: boolean
+				}
+				if (
+					execution &&
+					agentName === "AuditorAgent" &&
+					((tool.name === "delegate_subagents" && toolResult.delegated) ||
+						(tool.name === "rerun_specialist_agent" && toolResult.retriggered))
+				) {
+					// The reactive runtime wakes the lead again at the next stage; end this loop now.
+					execution.stopRequested = true
+				}
 				const durationMs = Math.max(1, Date.now() - startedAt)
 				const resObj = (result && typeof result === "object" ? result : {}) as {
 					sourceRefs?: unknown[]

@@ -488,6 +488,7 @@ export const rerunSpecialistAgentTool: Tool = {
 		}
 		const { attempt, previousFeedbacks } = state.requestSpecialistRerun(args.caseId, args.role, args.feedback)
 		const execution = getAgentExecutionContext()
+		state.caseStageById.set(args.caseId, "specialists")
 		const parentCallId = state.getActiveToolCall("AuditorAgent")
 		state.emitTrajectory({
 			caseId: args.caseId,

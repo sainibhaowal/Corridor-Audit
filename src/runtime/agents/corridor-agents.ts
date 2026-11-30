@@ -84,6 +84,7 @@ function createSpecialistAgent(params: {
 				)
 				const prompt = `Audit settlement case ${caseId}${title ? ` (${title})` : ""}. Execute your mandatory tool workflow now.`
 				withAgentExecutionContext({ caseId, runId: runId || "unassigned", agentName: params.name, role: params.role, stage: "specialist", parentCallId,
+					shouldStop: () => !state.isCurrentRun(caseId, runId) || state.auditByCaseId.has(caseId),
 					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: params.name, status: "queued", runId, parentCallId }),
 					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: params.name, status: "running", runId, parentCallId }),
 					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), params.name),
@@ -141,6 +142,7 @@ function createSpecialistAgent(params: {
 					.filter(Boolean)
 					.join("\n\n")
 				withAgentExecutionContext({ caseId, runId: runId || "unassigned", agentName: params.name, role: params.role, stage: "specialist", parentCallId,
+					shouldStop: () => !state.isCurrentRun(caseId, runId) || state.auditByCaseId.has(caseId),
 					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: params.name, status: "queued", runId, parentCallId }),
 					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: params.name, status: "running", runId, parentCallId }),
 					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), params.name),
@@ -248,6 +250,7 @@ export function createCorridorAgents() {
 				)
 				const prompt = `New settlement case ${caseId} arrived:\n${summary}\n\nInspect the case and call delegate_subagents(caseId="${caseId}", roles=[...], rationale="...") to hire only the specialist subagents needed (from "terms", "fx", "wire", "anomaly"), then STOP your turn and wait.`
 				withAgentExecutionContext({ caseId, runId: runId || "unassigned", agentName: "AuditorAgent", role: "auditor", stage: "planning",
+					shouldStop: () => !state.isCurrentRun(caseId, runId) || state.auditByCaseId.has(caseId),
 					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: "AuditorAgent", role: "auditor", status: "queued", runId }),
 					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: "AuditorAgent", role: "auditor", status: "running", runId }),
 					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), "AuditorAgent"),
@@ -317,6 +320,7 @@ Run verify_settlement_balance, verify_citations_integrity, simulate_corridor_rep
 					DeveloperMessageItem.create(agent.getDeveloperMessage()),
 				)
 				withAgentExecutionContext({ caseId, runId: runId || "unassigned", agentName: "AuditorAgent", role: "auditor", stage: "verification",
+					shouldStop: () => !state.isCurrentRun(caseId, runId) || state.auditByCaseId.has(caseId),
 					onProviderQueued: () => state.emitTrajectory({ caseId, kind: "agent.queued", agentName: "AuditorAgent", role: "auditor", status: "queued", runId }),
 					onProviderStarted: () => state.emitTrajectory({ caseId, kind: "agent.started", agentName: "AuditorAgent", role: "auditor", status: "running", runId }),
 					onProviderFailed: (error) => state.failCaseRun(caseId, runId, "provider", error instanceof Error ? error.message : String(error), "AuditorAgent"),
