@@ -57,25 +57,20 @@
         "transactionRef": "MT103-20260210-001847",
         "format": "mt103",
         "platformName": "direct_bank",
-        "rawText": "{1:F01DEUTDEFFXXX0000000000}{2:I103JPMorganUS33XXXXN}{4:\n:20:MT103-20260210-001847\n:23B:CRED\n:32A:260210USD883750,00\n:33B:EUR8500000,00\n:50K:/DE89370400440532013000\nSTAHLWERK AG\nMUEHLENSTRASSE 45\n40213 DUESSELDORF\nGERMANY\n:52A:DEUTDEFF\n:53B:/31452632\nDEUTDEFF\n:57A:CHASUS33\n:59:/GB29NWBK60161331926819\nPRECISION COMPONENTS LTD\nUNIT 5 RIVERSIDE INDUSTRIAL ESTATE\nMANCHESTER M50 2EQ\nUNITED KINGDOM\n:70:/INV/INV-2026-01234\n/PO/PO-2025-08847\n:71A:OUR\n:71G:USD28,75\n-}{5:{CHK:8F4A2C1E}}",
+        "rawText": "{1:F01DEUTDEFFXXX0000000000}{2:I103JPMorganUS33XXXXN}{4:\n:20:MT103-20260210-001847\n:23B:CRED\n:32A:260210USD88345,75\n:33B:EUR85000,00\n:50K:/DE89370400440532013000\nSTAHLWERK AG\nMUEHLENSTRASSE 45\n40213 DUESSELDORF\nGERMANY\n:52A:DEUTDEFF\n:53B:/31452632\nDEUTDEFF\n:57A:CHASUS33\n:59:/GB29NWBK60161331926819\nPRECISION COMPONENTS LTD\nUNIT 5 RIVERSIDE INDUSTRIAL ESTATE\nMANCHESTER M50 2EQ\nUNITED KINGDOM\n:70:/INV/INV-2026-01234\n/PO/PO-2025-08847\n:71A:OUR\n:71G:USD28,75\n-}{5:{CHK:8F4A2C1E}}",
         "valueDate": "2026-02-10",
         "instructedAmount": {
             "amountMinor": 8500000,
             "currency": "EUR"
         },
         "settledAmount": {
-            "amountMinor": 883750,
+            "amountMinor": 8834575,
             "currency": "USD"
         },
         "bankAppliedRate": 1.0397,
         "chargeBearer": "OUR",
         "platformFee": null,
-        "senderCharges": [
-            {
-                "amountMinor": 2875,
-                "currency": "USD"
-            }
-        ],
+        "senderCharges": [],
         "receiverCharges": [
             {
                 "amountMinor": 0,
@@ -97,7 +92,7 @@
                 "sourceType": "mt103",
                 "recordId": "MT103-20260210-001847",
                 "field": "swift_message",
-                "rawExcerpt": "MT103 from DEUTDEFF to CHASUS33; :20:MT103-20260210-001847; :32A:260210USD883750,00 (settled); :33B:EUR8500000,00 (instructed); :50K: Stahlwerk AG; :59: Precision Components Ltd; :71A:OUR; :71G:USD28,75 (receiver charges despite OUR clause); :70:/INV/INV-2026-01234/PO/PO-2025-08847"
+                "rawExcerpt": "MT103 from DEUTDEFF to CHASUS33; :20:MT103-20260210-001847; :32A:260210USD88345,75 (settled); :33B:EUR85000,00 (instructed); :50K: Stahlwerk AG; :59: Precision Components Ltd; :71A:OUR; :71G:USD28,75 (receiver charges despite OUR clause); :70:/INV/INV-2026-01234/PO/PO-2025-08847"
             }
         ]
     }

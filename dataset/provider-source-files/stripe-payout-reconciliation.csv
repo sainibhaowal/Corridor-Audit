@@ -1,23 +1,23 @@
-payout_id,payout_date,balance_transaction_id,reporting_category,type,currency,gross,fee,net,automatic_payout_id,description
-po_3Kq9LmNpRtYzXw,2026-03-12,txn_3Kq9LmNpRtYzXw_01,charge,charge,EUR,12945000,-129450,12815550,po_3Kq9LmNpRtYzXw,Payment from Shopify Plus merchants
-po_3Kq9LmNpRtYzXw,2026-03-12,txn_3Kq9LmNpRtYzXw_02,refund,refund,EUR,-250000,0,-250000,po_3Kq9LmNpRtYzXw,Partial refund to customer
-po_3Kq9LmNpRtYzXw,2026-03-12,txn_3Kq9LmNpRtYzXw_03,dispute,dispute,EUR,-85000,-1500,-86500,po_3Kq9LmNpRtYzXw,Chargeback dispute fee
-po_3Kq9LmNpRtYzXw,2026-03-12,txn_3Kq9LmNpRtYzXw_04,fee,stripe_fee,EUR,0,-12543,-12543,po_3Kq9LmNpRtYzXw,Stripe processing fee
-po_3Kq9LmNpRtYzXw,2026-03-12,txn_3Kq9LmNpRtYzXw_05,payout,payout,EUR,-12543000,0,-12543000,po_3Kq9LmNpRtYzXw,Payout to bank
-po_4LrAmNoQuSvTwYz,2026-03-11,txn_4LrAmNoQuSvTwYz_01,charge,charge,EUR,9000000,-90000,8910000,po_4LrAmNoQuSvTwYz,Payment from enterprise merchants
-po_4LrAmNoQuSvTwYz,2026-03-11,txn_4LrAmNoQuSvTwYz_02,fee,stripe_fee,EUR,0,-9000,-9000,po_4LrAmNoQuSvTwYz,Stripe processing fee
-po_4LrAmNoQuSvTwYz,2026-03-11,txn_4LrAmNoQuSvTwYz_03,payout,payout,EUR,-8750000,0,-8750000,po_4LrAmNoQuSvTwYz,Payout to bank
-po_5MsBnOpQrStUvWx,2026-03-10,txn_5MsBnOpQrStUvWx_01,charge,charge,USD,12750000,-44625,12705375,po_5MsBnOpQrStUvWx,Payment from US merchants
-po_5MsBnOpQrStUvWx,2026-03-10,txn_5MsBnOpQrStUvWx_02,refund,refund,USD,-300000,0,-300000,po_5MsBnOpQrStUvWx,Full refund to customer
-po_5MsBnOpQrStUvWx,2026-03-10,txn_5MsBnOpQrStUvWx_03,fee,stripe_fee,USD,0,-3825,-3825,po_5MsBnOpQrStUvWx,Stripe processing fee
-po_5MsBnOpQrStUvWx,2026-03-10,txn_5MsBnOpQrStUvWx_04,payout,payout,USD,-12450000,0,-12450000,po_5MsBnOpQrStUvWx,Payout to bank
-po_6NtCoPqRsTuVwXy,2026-03-09,txn_6NtCoPqRsTuVwXy_01,charge,charge,EUR,4700000,-84600,4615400,po_6NtCoPqRsTuVwXy,Payment from EU merchants
-po_6NtCoPqRsTuVwXy,2026-03-09,txn_6NtCoPqRsTuVwXy_02,fee,stripe_fee,EUR,0,-4700,-4700,po_6NtCoPqRsTuVwXy,Stripe processing fee
-po_6NtCoPqRsTuVwXy,2026-03-09,txn_6NtCoPqRsTuVwXy_03,payout,payout,EUR,-4578000,0,-4578000,po_6NtCoPqRsTuVwXy,Payout to bank
-po_7OuDpQrStUvWxYz,2026-03-08,txn_7OuDpQrStUvWxYz_01,charge,charge,GBP,3250000,-107250,3142750,po_7OuDpQrStUvWxYz,Payment from UK merchants
-po_7OuDpQrStUvWxYz,2026-03-08,txn_7OuDpQrStUvWxYz_02,fee,stripe_fee,GBP,0,-3250,-3250,po_7OuDpQrStUvWxYz,Stripe processing fee
-po_7OuDpQrStUvWxYz,2026-03-08,txn_7OuDpQrStUvWxYz_03,payout,payout,GBP,-3210000,0,-3210000,po_7OuDpQrStUvWxYz,Payout to bank
-po_8PvEqRsTuVwXyZa,2026-03-07,txn_8PvEqRsTuVwXyZa_01,charge,charge,EUR,10050000,-100500,9949500,po_8PvEqRsTuVwXyZa,Payment from EU merchants
-po_8PvEqRsTuVwXyZa,2026-03-07,txn_8PvEqRsTuVwXyZa_02,refund,refund,EUR,-120000,0,-120000,po_8PvEqRsTuVwXyZa,Customer refund
-po_8PvEqRsTuVwXyZa,2026-03-07,txn_8PvEqRsTuVwXyZa_03,fee,stripe_fee,EUR,0,-10050,-10050,po_8PvEqRsTuVwXyZa,Stripe processing fee
-po_8PvEqRsTuVwXyZa,2026-03-07,txn_8PvEqRsTuVwXyZa_04,payout,payout,EUR,-9876500,0,-9876500,po_8PvEqRsTuVwXyZa,Payout to bank
+﻿"payout_id","payout_date","balance_transaction_id","reporting_category","type","currency","gross","fee","net","automatic_payout_id","description"
+"po_3Kq9LmNpRtYzXw","2026-03-12","txn_3Kq9LmNpRtYzXw_01","charge","charge","EUR","12945000","-129450","12815550","po_3Kq9LmNpRtYzXw","Payment from Shopify Plus merchants"
+"po_3Kq9LmNpRtYzXw","2026-03-12","txn_3Kq9LmNpRtYzXw_02","refund","refund","EUR","-250000","0","-250000","po_3Kq9LmNpRtYzXw","Partial refund to customer"
+"po_3Kq9LmNpRtYzXw","2026-03-12","txn_3Kq9LmNpRtYzXw_03","dispute","dispute","EUR","-85000","-1500","-86500","po_3Kq9LmNpRtYzXw","Chargeback dispute fee"
+"po_3Kq9LmNpRtYzXw","2026-03-12","txn_3Kq9LmNpRtYzXw_04","fee","stripe_fee","EUR","0","-12543","-12543","po_3Kq9LmNpRtYzXw","Stripe processing fee"
+"po_3Kq9LmNpRtYzXw","2026-03-12","txn_3Kq9LmNpRtYzXw_05","payout","payout","EUR","-12466507","0","-12466507","po_3Kq9LmNpRtYzXw","Payout to bank"
+"po_4LrAmNoQuSvTwYz","2026-03-11","txn_4LrAmNoQuSvTwYz_01","charge","charge","EUR","9000000","-90000","8910000","po_4LrAmNoQuSvTwYz","Payment from enterprise merchants"
+"po_4LrAmNoQuSvTwYz","2026-03-11","txn_4LrAmNoQuSvTwYz_02","fee","stripe_fee","EUR","0","-9000","-9000","po_4LrAmNoQuSvTwYz","Stripe processing fee"
+"po_4LrAmNoQuSvTwYz","2026-03-11","txn_4LrAmNoQuSvTwYz_03","payout","payout","EUR","-8901000","0","-8901000","po_4LrAmNoQuSvTwYz","Payout to bank"
+"po_5MsBnOpQrStUvWx","2026-03-10","txn_5MsBnOpQrStUvWx_01","charge","charge","USD","12750000","-44625","12705375","po_5MsBnOpQrStUvWx","Payment from US merchants"
+"po_5MsBnOpQrStUvWx","2026-03-10","txn_5MsBnOpQrStUvWx_02","refund","refund","USD","-300000","0","-300000","po_5MsBnOpQrStUvWx","Full refund to customer"
+"po_5MsBnOpQrStUvWx","2026-03-10","txn_5MsBnOpQrStUvWx_03","fee","stripe_fee","USD","0","-3825","-3825","po_5MsBnOpQrStUvWx","Stripe processing fee"
+"po_5MsBnOpQrStUvWx","2026-03-10","txn_5MsBnOpQrStUvWx_04","payout","payout","USD","-12401550","0","-12401550","po_5MsBnOpQrStUvWx","Payout to bank"
+"po_6NtCoPqRsTuVwXy","2026-03-09","txn_6NtCoPqRsTuVwXy_01","charge","charge","EUR","4700000","-84600","4615400","po_6NtCoPqRsTuVwXy","Payment from EU merchants"
+"po_6NtCoPqRsTuVwXy","2026-03-09","txn_6NtCoPqRsTuVwXy_02","fee","stripe_fee","EUR","0","-4700","-4700","po_6NtCoPqRsTuVwXy","Stripe processing fee"
+"po_6NtCoPqRsTuVwXy","2026-03-09","txn_6NtCoPqRsTuVwXy_03","payout","payout","EUR","-4610700","0","-4610700","po_6NtCoPqRsTuVwXy","Payout to bank"
+"po_7OuDpQrStUvWxYz","2026-03-08","txn_7OuDpQrStUvWxYz_01","charge","charge","GBP","3250000","-107250","3142750","po_7OuDpQrStUvWxYz","Payment from UK merchants"
+"po_7OuDpQrStUvWxYz","2026-03-08","txn_7OuDpQrStUvWxYz_02","fee","stripe_fee","GBP","0","-3250","-3250","po_7OuDpQrStUvWxYz","Stripe processing fee"
+"po_7OuDpQrStUvWxYz","2026-03-08","txn_7OuDpQrStUvWxYz_03","payout","payout","GBP","-3139500","0","-3139500","po_7OuDpQrStUvWxYz","Payout to bank"
+"po_8PvEqRsTuVwXyZa","2026-03-07","txn_8PvEqRsTuVwXyZa_01","charge","charge","EUR","10050000","-100500","9949500","po_8PvEqRsTuVwXyZa","Payment from EU merchants"
+"po_8PvEqRsTuVwXyZa","2026-03-07","txn_8PvEqRsTuVwXyZa_02","refund","refund","EUR","-120000","0","-120000","po_8PvEqRsTuVwXyZa","Customer refund"
+"po_8PvEqRsTuVwXyZa","2026-03-07","txn_8PvEqRsTuVwXyZa_03","fee","stripe_fee","EUR","0","-10050","-10050","po_8PvEqRsTuVwXyZa","Stripe processing fee"
+"po_8PvEqRsTuVwXyZa","2026-03-07","txn_8PvEqRsTuVwXyZa_04","payout","payout","EUR","-9819450","0","-9819450","po_8PvEqRsTuVwXyZa","Payout to bank"

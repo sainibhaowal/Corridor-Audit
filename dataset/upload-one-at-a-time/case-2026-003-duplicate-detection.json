@@ -5,9 +5,9 @@
     "settlementEvidence": "observed",
     "createdAt": "2026-11-25T09:18:00.000Z",
     "invoice": {
-        "invoiceId": "INV-DEMO-26003",
+        "invoiceId": "INV-CASE-2026-003",
         "vendorOrClient": "Harborlight Media Co",
-        "vendorIban": "DE89370400440532013002",
+        "vendorIban": "DE62300000000000000000",
         "vendorBic": "DEUTDEFF",
         "issueDate": "2026-11-06",
         "dueDate": "2026-11-24",
@@ -27,14 +27,14 @@
                 "lineTotalMinor": 125000
             }
         ],
-        "remittanceHint": "INV-DEMO-26003",
+        "remittanceHint": "INV-CASE-2026-003",
         "priorAccountRef": "HM-2026-11-001",
         "sourceRefs": [
             {
                 "sourceType": "invoice",
-                "recordId": "INV-DEMO-26003",
+                "recordId": "INV-CASE-2026-003",
                 "field": "invoice_total",
-                "rawExcerpt": "Harborlight Media Co; Invoice INV-DEMO-26003; 2026-11-06; Total EUR 1,250.00; Due 2026-11-24; SHA charge bearer; IBAN DE89370400440532013002; BIC DEUTDEFF; VAT 0%; Content production Q4"
+                "rawExcerpt": "Harborlight Media Co; Invoice INV-CASE-2026-003; 2026-11-06; Total EUR 1,250.00; Due 2026-11-24; SHA charge bearer; IBAN DE62300000000000000000; BIC DEUTDEFF; VAT 0%; Content production Q4"
             }
         ]
     },
@@ -43,7 +43,7 @@
         "transactionRef": "MT103-DEMO-2026-904",
         "format": "mt103",
         "platformName": "direct_bank",
-        "rawText": "{1:F01HANDSESSXXX0000000000}{2:I103NWBKGB2LXXXXN}{4::20:MT103-DEMO-2026-904:23B:CRED:32A:261123EUR1250,00:33B:EUR1250,00:50K:/GB29NWBK60161331926819\nHARBORLIGHT MEDIA CO\nLONDON:52A:HANDSESS:53B:/31452632\nHANDSESS:57A:DEUTDEFF:59:/DE89370400440532013002\nHARBORLIGHT MEDIA CO\nBERLIN:70:/INV/INV-DEMO-26003:71A:SHA-}{5:{CHK:2D4E6F8A}}",
+        "rawText": "{1:F01HANDSESSXXX0000000000}{2:I103NWBKGB2LXXXXN}{4::20:MT103-DEMO-2026-904:23B:CRED:32A:261123EUR1250,00:33B:EUR1250,00:50K:/GB29NWBK60161331926819\nHARBORLIGHT MEDIA CO\nLONDON:52A:HANDSESS:53B:/31452632\nHANDSESS:57A:DEUTDEFF:59:/DE62300000000000000000\nHARBORLIGHT MEDIA CO\nBERLIN:70:/INV/INV-CASE-2026-003:71A:SHA-}{5:{CHK:2D4E6F8A}}",
         "valueDate": "2026-11-23",
         "instructedAmount": {
             "amountMinor": 125000,
@@ -53,21 +53,21 @@
             "amountMinor": 125000,
             "currency": "EUR"
         },
-        "bankAppliedRate": 1.0,
+        "bankAppliedRate": 1,
         "chargeBearer": "SHA",
         "platformFee": null,
         "senderCharges": [],
         "receiverCharges": [],
-        "remittanceInfo": "/INV/INV-DEMO-26003",
+        "remittanceInfo": "/INV/INV-CASE-2026-003",
         "senderName": "Harborlight Media Co",
         "beneficiaryName": "Harborlight Media Co",
-        "beneficiaryAccountRef": "DE89370400440532013002",
+        "beneficiaryAccountRef": "DE62300000000000000000",
         "sourceRefs": [
             {
                 "sourceType": "mt103",
                 "recordId": "MT103-DEMO-2026-904",
                 "field": "swift_message",
-                "rawExcerpt": "MT103 from HANDSESS to NWBKGB2L; :20:MT103-DEMO-2026-904; :32A:261123EUR1250,00; :33B:EUR1250,00; :50K: Harborlight Media Co London; :59: Harborlight Media Co Berlin; :71A:SHA; :70:/INV/INV-DEMO-26003"
+                "rawExcerpt": "MT103 from HANDSESS to NWBKGB2L; :20:MT103-DEMO-2026-904; :32A:261123EUR1250,00; :33B:EUR1250,00; :50K: Harborlight Media Co London; :59: Harborlight Media Co Berlin; :71A:SHA; :70:/INV/INV-CASE-2026-003"
             }
         ]
     },
@@ -77,7 +77,7 @@
             "transactionRef": "MT103-DEMO-2026-905",
             "format": "mt103",
             "platformName": "direct_bank",
-            "rawText": "{1:F01NWBKGB2LXXXX0000000000}{2:I103HANDSESSXXXN}{4::20:MT103-DEMO-2026-905:23B:CRED:32A:261124EUR1250,00:33B:EUR1250,00:50K:/GB29NWBK60161331926819\nHARBORLIGHT MEDIA CO\nLONDON:52A:NWBKGB2L:53B:/31452632\nNWBKGB2L:57A:DEUTDEFF:59:/DE89370400440532013002\nHARBORLIGHT MEDIA CO\nBERLIN:70:/INV/INV-DEMO-26003\n/DUPLICATE PAYMENT:71A:SHA-}{5:{CHK:3E5F7A9B}}",
+            "rawText": "{1:F01NWBKGB2LXXXX0000000000}{2:I103HANDSESSXXXN}{4::20:MT103-DEMO-2026-905:23B:CRED:32A:261124EUR1250,00:33B:EUR1250,00:50K:/GB29NWBK60161331926819\nHARBORLIGHT MEDIA CO\nLONDON:52A:NWBKGB2L:53B:/31452632\nNWBKGB2L:57A:DEUTDEFF:59:/DE62300000000000000000\nHARBORLIGHT MEDIA CO\nBERLIN:70:/INV/INV-CASE-2026-003\n/DUPLICATE PAYMENT:71A:SHA-}{5:{CHK:3E5F7A9B}}",
             "valueDate": "2026-11-24",
             "instructedAmount": {
                 "amountMinor": 125000,
@@ -87,21 +87,21 @@
                 "amountMinor": 125000,
                 "currency": "EUR"
             },
-            "bankAppliedRate": 1.0,
+            "bankAppliedRate": 1,
             "chargeBearer": "SHA",
             "platformFee": null,
             "senderCharges": [],
             "receiverCharges": [],
-            "remittanceInfo": "/INV/INV-DEMO-26003\n/DUPLICATE PAYMENT",
+            "remittanceInfo": "/INV/INV-CASE-2026-003\n/DUPLICATE PAYMENT",
             "senderName": "Harborlight Media Co",
             "beneficiaryName": "Harborlight Media Co",
-            "beneficiaryAccountRef": "DE89370400440532013002",
+            "beneficiaryAccountRef": "DE62300000000000000000",
             "sourceRefs": [
                 {
                     "sourceType": "mt103",
                     "recordId": "MT103-DEMO-2026-905",
                     "field": "swift_message",
-                    "rawExcerpt": "MT103 from NWBKGB2L to HANDSESS; :20:MT103-DEMO-2026-905; :32A:261124EUR1250,00; :33B:EUR1250,00; :50K: Harborlight Media Co London; :59: Harborlight Media Co Berlin; :71A:SHA; :70:/INV/INV-DEMO-26003/DUPLICATE PAYMENT"
+                    "rawExcerpt": "MT103 from NWBKGB2L to HANDSESS; :20:MT103-DEMO-2026-905; :32A:261124EUR1250,00; :33B:EUR1250,00; :50K: Harborlight Media Co London; :59: Harborlight Media Co Berlin; :71A:SHA; :70:/INV/INV-CASE-2026-003/DUPLICATE PAYMENT"
                 }
             ]
         }

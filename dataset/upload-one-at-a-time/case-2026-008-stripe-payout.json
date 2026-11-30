@@ -5,9 +5,8 @@
     "settlementEvidence": "observed",
     "createdAt": "2026-11-25T09:35:00.000Z",
     "invoice": {
-        "invoiceId": "INV-DEMO-26005",
+        "invoiceId": "INV-MCL-2026-11-005",
         "vendorOrClient": "Maple Circuit Labs Inc",
-        "vendorIban": "CA998877665",
         "vendorBic": "ROYCCAT2",
         "issueDate": "2026-11-10",
         "dueDate": "2026-11-26",
@@ -27,50 +26,50 @@
                 "lineTotalMinor": 560000
             }
         ],
-        "remittanceHint": "INV-DEMO-26005",
+        "remittanceHint": "INV-MCL-2026-11-005",
         "priorAccountRef": "ML-2026-11-001",
         "sourceRefs": [
             {
                 "sourceType": "invoice",
-                "recordId": "INV-DEMO-26005",
+                "recordId": "INV-MCL-2026-11-005",
                 "field": "invoice_totals",
-                "rawExcerpt": "Maple Circuit Labs Inc; Invoice INV-DEMO-26005; 2026-11-10; Total USD 5,600.00; Due 2026-11-26; SHA charge bearer; IBAN CA998877665; BIC ROYCCAT2; VAT 0%; Hardware procurement batch 2026-11"
+                "rawExcerpt": "Maple Circuit Labs Inc; Invoice INV-MCL-2026-11-005; 2026-11-10; Total USD 5,600.00; Due 2026-11-26; SHA charge bearer; Canadian bank account details omitted; BIC ROYCCAT2; VAT 0%; Hardware procurement batch 2026-11"
             }
         ]
     },
     "wire": {
-        "wireId": "po_3Kq9LmNpRtYzXw",
-        "transactionRef": "po_3Kq9LmNpRtYzXw",
+        "wireId": "po_7Qm8VnLpRtYzAa",
+        "transactionRef": "po_7Qm8VnLpRtYzAa",
         "format": "platform_payout",
         "platformName": "stripe",
-        "rawText": "Payout ID: po_3Kq9LmNpRtYzXw; Amount: 5553.25 USD; Arrival Date: 2026-11-25; Created: 2026-11-24T14:30:00Z; Status: paid; Currency: USD; Type: bank_account; Destination: ba_1JkLmNpQrStUvWx; Automatic Payout ID: po_3Kq9LmNpRtYzXw\nReconciliation detail:\n- txn_3Kq9LmNpRtYzXw_01: charge, USD 5,600.00 gross, USD -46.75 fee, USD 5,553.25 net (Payment from Maple Circuit Labs INV-DEMO-26005)\n- txn_3Kq9LmNpRtYzXw_02: stripe_fee, USD 0.00 gross, USD -0.30 fee, USD -0.30 net (Stripe processing fee)\nSum of component nets = USD 5,553.25 = Payout net = Bank deposit",
+        "rawText": "Payout ID: po_7Qm8VnLpRtYzAa; Amount: 5552.95 USD; Arrival Date: 2026-11-25; Created: 2026-11-24T14:30:00Z; Status: paid; Currency: USD; Type: bank_account; Destination: ba_1JkLmNpQrStUvWx; Automatic Payout ID: po_7Qm8VnLpRtYzAa\nReconciliation detail:\n- txn_7Qm8VnLpRtYzAa_01: charge, USD 5,600.00 gross, USD -46.75 fee, USD 5,553.25 net (Payment from Maple Circuit Labs INV-MCL-2026-11-005)\n- txn_7Qm8VnLpRtYzAa_02: stripe_fee, USD 0.00 gross, USD -0.30 fee, USD -0.30 net (Stripe processing fee)\nSum of component nets = USD 5,552.95 = Payout net = Bank deposit",
         "valueDate": "2026-11-25",
         "instructedAmount": {
             "amountMinor": 560000,
             "currency": "USD"
         },
         "settledAmount": {
-            "amountMinor": 555325,
+            "amountMinor": 555295,
             "currency": "USD"
         },
-        "bankAppliedRate": 1.0,
+        "bankAppliedRate": 1,
         "chargeBearer": "SHA",
         "platformFee": {
-            "amountMinor": 4675,
+            "amountMinor": 4705,
             "currency": "USD"
         },
         "senderCharges": [],
         "receiverCharges": [],
-        "remittanceInfo": "INV-DEMO-26005",
-        "senderName": "Maple Circuit Labs Inc",
-        "beneficiaryName": "Fable Works GmbH",
+        "remittanceInfo": "INV-MCL-2026-11-005",
+        "senderName": "Stripe Payments Inc.",
+        "beneficiaryName": "Maple Circuit Labs Inc",
         "beneficiaryAccountRef": "STRIPE-CONNECTED-ACCOUNT",
         "sourceRefs": [
             {
                 "sourceType": "platform_csv",
-                "recordId": "po_3Kq9LmNpRtYzXw",
+                "recordId": "po_7Qm8VnLpRtYzAa",
                 "field": "payout_reconciliation",
-                "rawExcerpt": "Stripe Payout Reconciliation Report; Payout po_3Kq9LmNpRtYzXw; 2026-11-25; USD 5,553.25 net; Components: Charge USD 5,600.00 gross / USD 46.75 fee / USD 5,553.25 net (INV-DEMO-26005); Stripe Fee USD 0.30; Sum nets = USD 5,553.25 matches payout = bank deposit STRIPE TRANSFER"
+                "rawExcerpt": "Stripe Payout Reconciliation Report; Payout po_7Qm8VnLpRtYzAa; 2026-11-25; USD 5,552.95 net; Components: Charge USD 5,600.00 gross / USD 46.75 fee / USD 5,553.25 net; additional payout fee USD 0.30 (INV-MCL-2026-11-005); Stripe Fee USD 0.30; Sum nets = USD 5,552.95 matches payout = bank deposit to Maple Circuit Labs Inc"
             }
         ]
     }

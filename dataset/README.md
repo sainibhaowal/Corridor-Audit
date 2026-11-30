@@ -1,6 +1,6 @@
 # CorridorAudit demo dataset
 
-This pack contains **eight realistic, app-ready settlement cases** for a judge walkthrough. All names, invoice and transaction references, amounts, account aliases, rates, and evidence excerpts are **synthetic but structurally faithful** to real provider formats (Wise, Stripe, SWIFT MT103, ISO 20022 CAMT.053, PayPal, Upwork, Payoneer, bank CSV). They are **not records from real people, businesses, banks, or providers**.
+This folder contains **22 synthetic, app-ready settlement fixtures**: 17 `case-*` files and 5 `demo-*` files. Nineteen include invoice and settlement evidence; three intentionally omit settlement evidence. All names, invoice and transaction references, amounts, account aliases, rates, and evidence excerpts are **synthetic but structurally faithful** to real provider formats (Wise, Stripe, SWIFT MT103, ISO 20022 CAMT.053, PayPal, Upwork, Payoneer, bank CSV). They are **not records from real people, businesses, banks, or providers**.
 
 ## Quick Start (Hackathon Ready)
 
@@ -10,7 +10,7 @@ git clone https://github.com/sainibhaowal/Corridor-Audit.git
 cd Corridor-Audit
 npm ci
 npm run dev
-# Open http://127.0.0.1:1254 → drag dataset/upload-one-at-a-time/case-2026-*.json
+# Open http://127.0.0.1:1254 → drag one JSON fixture from dataset/upload-one-at-a-time
 ```
 
 ## Upload individual cases (recommended)
@@ -21,18 +21,21 @@ npm run dev
 4. After it is processed, upload the next file and inspect its agent trace, verdict, and source references.
 5. The **Live Agent Stream** will show the Lead Auditor + 4 specialists working in real time.
 
-Each JSON file is one complete CorridorAudit case, pairing an invoice record with separately identified settlement evidence (bank statement, provider payout, SWIFT MT103, etc.). Source references identify the exact record types and include realistic excerpts.
+Each complete JSON fixture pairs an invoice with separately identified settlement evidence (bank statement, provider payout, SWIFT MT103, etc.). The three files marked incomplete intentionally have no settlement record. Source references identify record types and include synthetic excerpts.
 
-| Case | Scenario | Intended review signal |
-| --- | --- | --- |
-| `case-2026-001-wise-sha-fee.json` | Wise EUR payout with SHA fee clause | Explained net settlement (€10 platform fee) |
-| `case-2026-002-our-fee-violation.json` | SWIFT MT103 OUR transfer with receiver fee | **OUR fee violation** (€25 receiver charge) |
-| `case-2026-003-duplicate-detection.json` | Two identical MT103s for one invoice | **Duplicate wire** (true duplicate) |
-| `case-2026-004-fx-spread.json` | Wise USD→EUR conversion with spread | **FX spread 25.3 bps** (€122.50 loss) |
-| `case-2026-005-evidence-incomplete.json` | QuickBooks invoice, no payment evidence | **EVIDENCE_INCOMPLETE** |
-| `case-2026-006-paypal-payout.json` | PayPal Express Checkout payout | Platform fee €247.50 (3.3%) |
-| `case-2026-007-upwork-payout.json` | Upwork fixed-price + 10% service fee | Net €900 after €100 fee |
-| `case-2026-008-stripe-payout.json` | Stripe payout with reconciliation detail | Payout net matches component sum |
+| Files | Scenarios and intended signals |
+| --- | --- |
+| `case-2026-001-*` | Enterprise SaaS FX payout; Wise SHA fee |
+| `case-2026-002-*` | SWIFT OUR fee violation; manufacturing supplier FX transfer |
+| `case-2026-003-*` | Duplicate transfer; Upwork freelancer FX payout |
+| `case-2026-004-*` | Wise FX spread; Stripe payout reconciliation |
+| `case-2026-005-*` | PayPal payout; intentionally incomplete invoice |
+| `case-2026-006-*` | Payoneer freelancer payout; PayPal payout |
+| `case-2026-007-*` | Duplicate wire; Upwork payout after service fee |
+| `case-2026-008-*` | GBP/EUR FX spread; Stripe payout reconciliation |
+| `case-2026-009-evidence-incomplete.json` | Intentionally incomplete invoice with no settlement |
+| `demo-2026-001` through `demo-2026-004` | Complete fee, duplicate, and illustrative FX examples |
+| `demo-2026-005-*` | Intentionally incomplete invoice with no payment evidence |
 
 **Rates and excerpts are illustrative.** Live ECB benchmark results will vary with the configured FX service. Flags are review signals, not proof of bank error, fraud, or recoverable funds.
 

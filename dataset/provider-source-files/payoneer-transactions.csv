@@ -1,34 +1,34 @@
-Date,Description,Amount,Currency,Balance,Transaction ID,Status,Partner,Reference
-10/03/2026,Payment from GlobalTech Solutions,8500.00,USD,8500.00,PNR-2026-0310-001,Completed,Upwork,UPW-TR-20260305-001
-10/03/2026,Payoneer Fee,-10.00,USD,8490.00,PNF-2026-0310-001,Completed,Upwork,UPW-TR-20260305-001
-10/03/2026,Withholding Tax,-170.00,USD,8320.00,PNT-2026-0310-001,Completed,Portugal Tax Authority,UPW-TR-20260305-001
-05/03/2026,Payment from TechStart Inc,5000.00,USD,5000.00,PNR-2026-0305-001,Completed,Upwork,UPW-TR-20260228-001
-05/03/2026,Payoneer Fee,-10.00,USD,4990.00,PNF-2026-0305-001,Completed,Upwork,UPW-TR-20260228-001
-05/03/2026,Withholding Tax,-75.00,USD,4915.00,PNT-2026-0305-001,Completed,Spain Tax Authority,UPW-TR-20260228-001
-03/03/2026,Payment from TechStart Inc,5000.00,USD,5000.00,PNR-2026-0303-001,Completed,Upwork,UPW-TR-20260228-001
-03/03/2026,Payoneer Fee,-10.00,USD,4990.00,PNF-2026-0303-001,Completed,Upwork,UPW-TR-20260228-001
-03/03/2026,Withholding Tax,-75.00,USD,4915.00,PNT-2026-0303-001,Completed,Spain Tax Authority,UPW-TR-20260228-001
-28/02/2026,Payment from GlobalTech Solutions,8500.00,USD,8500.00,PNR-2026-0228-001,Completed,Upwork,UPW-TR-20260227-001
-28/02/2026,Payoneer Fee,-10.00,USD,8490.00,PNF-2026-0228-001,Completed,Upwork,UPW-TR-20260227-001
-28/02/2026,Withholding Tax,-170.00,USD,8320.00,PNT-2026-0228-001,Completed,Portugal Tax Authority,UPW-TR-20260227-001
-27/02/2026,Fixed-price payment from GlobalTech Solutions,8500.00,USD,16820.00,PNR-2026-0227-001,Completed,Upwork,UPW-TR-20260226-001
-27/02/2026,Payoneer Fee,-10.00,USD,16810.00,PNF-2026-0227-001,Completed,Upwork,UPW-TR-20260226-001
-27/02/2026,Withholding Tax,-170.00,USD,16640.00,PNT-2026-0227-001,Completed,Portugal Tax Authority,UPW-TR-20260226-001
-26/02/2026,Fixed-price payment from GlobalTech Solutions,8500.00,USD,8320.00,PNR-2026-0226-001,Completed,Upwork,UPW-TR-20260225-001
-26/02/2026,Payoneer Fee,-10.00,USD,8310.00,PNF-2026-0226-001,Completed,Upwork,UPW-TR-20260225-001
-26/02/2026,Withholding Tax,-170.00,USD,8140.00,PNT-2026-0226-001,Completed,Portugal Tax Authority,UPW-TR-20260225-001
-25/02/2026,Hourly payment from GlobalTech Solutions,8500.00,USD,16640.00,PNR-2026-0225-001,Completed,Upwork,UPW-TR-20260224-001
-25/02/2026,Payoneer Fee,-10.00,USD,16630.00,PNF-2026-0225-001,Completed,Upwork,UPW-TR-20260224-001
-25/02/2026,Withholding Tax,-170.00,USD,16460.00,PNT-2026-0225-001,Completed,Portugal Tax Authority,UPW-TR-20260224-001
-24/02/2026,Fixed-price payment from GlobalTech Solutions,8500.00,USD,16630.00,PNR-2026-0224-001,Completed,Upwork,UPW-TR-20260223-001
-24/02/2026,Payoneer Fee,-10.00,USD,16620.00,PNF-2026-0224-001,Completed,Upwork,UPW-TR-20260223-001
-24/02/2026,Withholding Tax,-170.00,USD,16450.00,PNT-2026-0224-001,Completed,Portugal Tax Authority,UPW-TR-20260223-001
-23/02/2026,Hourly payment from GlobalTech Solutions,8500.00,USD,16620.00,PNR-2026-0223-001,Completed,Upwork,UPW-TR-20260222-001
-23/02/2026,Payoneer Fee,-10.00,USD,16610.00,PNF-2026-0223-001,Completed,Upwork,UPW-TR-20260222-001
-23/02/2026,Withholding Tax,-170.00,USD,16440.00,PNT-2026-0223-001,Completed,Portugal Tax Authority,UPW-TR-20260222-001
-22/02/2026,Hourly payment from GlobalTech Solutions,8500.00,USD,16610.00,PNR-2026-0222-001,Completed,Upwork,UPW-TR-20260221-001
-22/02/2026,Payoneer Fee,-10.00,USD,16600.00,PNF-2026-0222-001,Completed,Upwork,UPW-TR-20260221-001
-22/02/2026,Withholding Tax,-170.00,USD,16430.00,PNT-2026-0222-001,Completed,Portugal Tax Authority,UPW-TR-20260221-001
-21/02/2026,Fixed-price payment from GlobalTech Solutions,8500.00,USD,16600.00,PNR-2026-0221-001,Completed,Upwork,UPW-TR-20260220-001
-21/02/2026,Payoneer Fee,-10.00,USD,16590.00,PNF-2026-0221-001,Completed,Upwork,UPW-TR-20260220-001
-21/02/2026,Withholding Tax,-170.00,USD,16420.00,PNT-2026-0221-001,Completed,Portugal Tax Authority,UPW-TR-20260220-001
+﻿"Date","Description","Amount","Currency","Balance","Transaction ID","Status","Partner","Reference"
+"21/02/2026","Fixed-price Net Upwork payout from GlobalTech Solutions","7650.00","USD","12650.00","PNR-2026-0221-001","Completed","Upwork","UPW-TR-20260220-001"
+"21/02/2026","Payoneer Fee","-10.00","USD","12640.00","PNF-2026-0221-001","Completed","Upwork","UPW-TR-20260220-001"
+"21/02/2026","Withholding Tax","-170.00","USD","12470.00","PNT-2026-0221-001","Completed","Portugal Tax Authority","UPW-TR-20260220-001"
+"22/02/2026","Hourly Net Upwork payout from GlobalTech Solutions","7650.00","USD","20120.00","PNR-2026-0222-001","Completed","Upwork","UPW-TR-20260221-001"
+"22/02/2026","Payoneer Fee","-10.00","USD","20110.00","PNF-2026-0222-001","Completed","Upwork","UPW-TR-20260221-001"
+"22/02/2026","Withholding Tax","-170.00","USD","19940.00","PNT-2026-0222-001","Completed","Portugal Tax Authority","UPW-TR-20260221-001"
+"23/02/2026","Hourly Net Upwork payout from GlobalTech Solutions","7650.00","USD","27590.00","PNR-2026-0223-001","Completed","Upwork","UPW-TR-20260222-001"
+"23/02/2026","Payoneer Fee","-10.00","USD","27580.00","PNF-2026-0223-001","Completed","Upwork","UPW-TR-20260222-001"
+"23/02/2026","Withholding Tax","-170.00","USD","27410.00","PNT-2026-0223-001","Completed","Portugal Tax Authority","UPW-TR-20260222-001"
+"24/02/2026","Fixed-price Net Upwork payout from GlobalTech Solutions","7650.00","USD","35060.00","PNR-2026-0224-001","Completed","Upwork","UPW-TR-20260223-001"
+"24/02/2026","Payoneer Fee","-10.00","USD","35050.00","PNF-2026-0224-001","Completed","Upwork","UPW-TR-20260223-001"
+"24/02/2026","Withholding Tax","-170.00","USD","34880.00","PNT-2026-0224-001","Completed","Portugal Tax Authority","UPW-TR-20260223-001"
+"25/02/2026","Hourly Net Upwork payout from GlobalTech Solutions","7650.00","USD","42530.00","PNR-2026-0225-001","Completed","Upwork","UPW-TR-20260224-001"
+"25/02/2026","Payoneer Fee","-10.00","USD","42520.00","PNF-2026-0225-001","Completed","Upwork","UPW-TR-20260224-001"
+"25/02/2026","Withholding Tax","-170.00","USD","42350.00","PNT-2026-0225-001","Completed","Portugal Tax Authority","UPW-TR-20260224-001"
+"26/02/2026","Withholding Tax","-170.00","USD","42180.00","PNT-2026-0226-001","Completed","Portugal Tax Authority","UPW-TR-20260225-001"
+"26/02/2026","Payoneer Fee","-10.00","USD","42170.00","PNF-2026-0226-001","Completed","Upwork","UPW-TR-20260225-001"
+"26/02/2026","Fixed-price Net Upwork payout from GlobalTech Solutions","7650.00","USD","49820.00","PNR-2026-0226-001","Completed","Upwork","UPW-TR-20260225-001"
+"27/02/2026","Fixed-price Net Upwork payout from GlobalTech Solutions","7650.00","USD","57470.00","PNR-2026-0227-001","Completed","Upwork","UPW-TR-20260226-001"
+"27/02/2026","Payoneer Fee","-10.00","USD","57460.00","PNF-2026-0227-001","Completed","Upwork","UPW-TR-20260226-001"
+"27/02/2026","Withholding Tax","-170.00","USD","57290.00","PNT-2026-0227-001","Completed","Portugal Tax Authority","UPW-TR-20260226-001"
+"28/02/2026","Net Upwork payout from GlobalTech Solutions","7650.00","USD","64940.00","PNR-2026-0228-001","Completed","Upwork","UPW-TR-20260227-001"
+"28/02/2026","Payoneer Fee","-10.00","USD","64930.00","PNF-2026-0228-001","Completed","Upwork","UPW-TR-20260227-001"
+"28/02/2026","Withholding Tax","-170.00","USD","64760.00","PNT-2026-0228-001","Completed","Portugal Tax Authority","UPW-TR-20260227-001"
+"03/03/2026","Net Upwork payout from TechStart Inc","4500.00","USD","69260.00","PNR-2026-0303-001","Completed","Upwork","UPW-TR-20260228-001"
+"03/03/2026","Payoneer Fee","-10.00","USD","69250.00","PNF-2026-0303-001","Completed","Upwork","UPW-TR-20260228-001"
+"03/03/2026","Withholding Tax","-75.00","USD","69175.00","PNT-2026-0303-001","Completed","Spain Tax Authority","UPW-TR-20260228-001"
+"05/03/2026","Net Upwork payout from TechStart Inc","4500.00","USD","73675.00","PNR-2026-0305-001","Completed","Upwork","UPW-TR-20260228-001"
+"05/03/2026","Payoneer Fee","-10.00","USD","73665.00","PNF-2026-0305-001","Completed","Upwork","UPW-TR-20260228-001"
+"05/03/2026","Withholding Tax","-75.00","USD","73590.00","PNT-2026-0305-001","Completed","Spain Tax Authority","UPW-TR-20260228-001"
+"10/03/2026","Net Upwork payout from GlobalTech Solutions","7650.00","USD","81240.00","PNR-2026-0310-001","Completed","Upwork","UPW-TR-20260305-001"
+"10/03/2026","Payoneer Fee","-10.00","USD","81230.00","PNF-2026-0310-001","Completed","Upwork","UPW-TR-20260305-001"
+"10/03/2026","Withholding Tax","-170.00","USD","81060.00","PNT-2026-0310-001","Completed","Portugal Tax Authority","UPW-TR-20260305-001"

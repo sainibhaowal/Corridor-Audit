@@ -3,7 +3,7 @@
     "title": "Enterprise SaaS Subscription - CloudScale Inc → DataFlow Analytics GmbH",
     "channelLabel": "Wise Business transfer + Invoice record",
     "settlementEvidence": "observed",
-    "createdAt": "2026-03-15T14:30:00.000Z",
+    "createdAt": "2026-03-16T14:30:00.000Z",
     "invoice": {
         "invoiceId": "INV-2026-04587",
         "vendorOrClient": "DataFlow Analytics GmbH",
@@ -12,7 +12,7 @@
         "vendorAddress": "Friedrichstrasse 123, 10117 Berlin, Germany",
         "vendorVatId": "DE276543210",
         "issueDate": "2026-02-15",
-        "dueDate": "2026-03-15",
+        "dueDate": "2026-03-16",
         "expectedAmount": {
             "amountMinor": 2450000,
             "currency": "USD"
@@ -48,23 +48,23 @@
                 "sourceType": "invoice",
                 "recordId": "INV-2026-04587",
                 "field": "invoice_totals",
-                "rawExcerpt": "DataFlow Analytics GmbH; Invoice INV-2026-04587; 2026-02-15; Total USD 24,500.00; Due 2026-03-15; SHA charge bearer; IBAN DE89370400440532013000; BIC COBADEFFXXX; VAT DE276543210 0%; Line items: Enterprise Platform $20,000 + Analytics $3,500 + Support $1,000"
+                "rawExcerpt": "DataFlow Analytics GmbH; Invoice INV-2026-04587; 2026-02-15; Total USD 24,500.00; Due 2026-03-16; SHA charge bearer; IBAN DE89370400440532013000; BIC COBADEFFXXX; VAT DE276543210 0%; Line items: Enterprise Platform $20,000 + Analytics $3,500 + Support $1,000"
             }
         ]
     },
     "wire": {
-        "wireId": "WISE-BUS-20260315-004821",
-        "transactionRef": "WISE-BUS-20260315-004821",
+        "wireId": "WISE-BUS-20260316-004821",
+        "transactionRef": "WISE-BUS-20260316-004821",
         "format": "platform_payout",
         "platformName": "wise",
-        "rawText": "TransferWise ID: 9876543210; Date: 15-03-2026; Amount: -24500.00 USD; Currency: USD; Description: Sent money to DataFlow Analytics GmbH; Payment Reference: INV-2026-04587 / Contract CT-2025-0892; Running Balance: 127500.00; Payer Name: CloudScale Inc; Payee Name: DataFlow Analytics GmbH; Total fees: 245.00 USD",
-        "valueDate": "2026-03-15",
+        "rawText": "Wise transfer ID: 9876543210; Date: 16-03-2026; Principal: 24500.00 USD; Wise fee: 245.00 USD; Recipient amount: 22397.07 EUR at applied rate 0.9234; Payment reference: INV-2026-04587 / Contract CT-2025-0892; Payer: CloudScale Inc; Payee: DataFlow Analytics GmbH",
+        "valueDate": "2026-03-16",
         "instructedAmount": {
             "amountMinor": 2450000,
             "currency": "USD"
         },
         "settledAmount": {
-            "amountMinor": 2289500,
+            "amountMinor": 2239707,
             "currency": "EUR"
         },
         "bankAppliedRate": 0.9234,
@@ -73,12 +73,7 @@
             "amountMinor": 24500,
             "currency": "USD"
         },
-        "senderCharges": [
-            {
-                "amountMinor": 24500,
-                "currency": "USD"
-            }
-        ],
+        "senderCharges": [],
         "receiverCharges": [],
         "remittanceInfo": "INV-2026-04587 / Contract CT-2025-0892",
         "senderName": "CloudScale Inc",
@@ -89,9 +84,9 @@
         "sourceRefs": [
             {
                 "sourceType": "platform_csv",
-                "recordId": "WISE-BUS-20260315-004821",
+                "recordId": "WISE-BUS-20260316-004821",
                 "field": "transfer_export",
-                "rawExcerpt": "TransferWise ID 9876543210; Date 15-03-2026; Amount -24500.00 USD; Description: Sent money to DataFlow Analytics GmbH; Payment Reference INV-2026-04587 / Contract CT-2025-0892; Running Balance 127500.00; Payer CloudScale Inc; Payee DataFlow Analytics GmbH; Total fees 245.00 USD"
+                "rawExcerpt": "Wise transfer ID 9876543210; Date 16-03-2026; Principal USD 24,500.00; fee USD 245.00; recipient EUR 22,397.07 at applied rate 0.9234; reference INV-2026-04587 / Contract CT-2025-0892; payer CloudScale Inc; payee DataFlow Analytics GmbH."
             }
         ]
     }

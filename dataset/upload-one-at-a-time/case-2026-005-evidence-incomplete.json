@@ -6,9 +6,8 @@
     "evidenceGap": "The accounting invoice is present, but no bank statement, provider payout record, or SWIFT message was supplied. The wire placeholder is a structural fixture only, not payment evidence.",
     "createdAt": "2026-11-25T09:22:00.000Z",
     "invoice": {
-        "invoiceId": "QBO-DEMO-INV-81005",
+        "invoiceId": "QBO-CASE-2026-005",
         "vendorOrClient": "Blue Fern Office Systems",
-        "vendorIban": "US554433221",
         "vendorBic": "WELLSFARGOUS",
         "issueDate": "2026-11-09",
         "dueDate": "2026-11-26",
@@ -34,23 +33,23 @@
                 "lineTotalMinor": 240000
             }
         ],
-        "remittanceHint": "QBO-DEMO-INV-81005",
+        "remittanceHint": "QBO-CASE-2026-005",
         "priorAccountRef": "BF-2026-11-001",
         "sourceRefs": [
             {
                 "sourceType": "invoice",
-                "recordId": "QBO-DEMO-INV-81005",
+                "recordId": "QBO-CASE-2026-005",
                 "field": "accounting_invoice",
-                "rawExcerpt": "Blue Fern Office Systems; QuickBooks Invoice QBO-DEMO-INV-81005; 2026-11-09; Total USD 7,800.00; Due 2026-11-26; Status: Open; No payment application recorded; SHA charge bearer; IBAN US554433221; BIC WELLSFARGOUS; VAT 0%; Line items: Standing desks 12x USD 450.00 + Chairs 8x USD 300.00"
+                "rawExcerpt": "Blue Fern Office Systems; QuickBooks Invoice QBO-CASE-2026-005; 2026-11-09; Total USD 7,800.00; Due 2026-11-26; Status: Open; No payment application recorded; SHA charge bearer; US banking details omitted; BIC WELLSFARGOUS; VAT 0%; Line items: Standing desks 12x USD 450.00 + Chairs 8x USD 300.00"
             }
         ]
     },
     "wire": {
-        "wireId": "NO-SETTLEMENT-QBO-DEMO-81005",
-        "transactionRef": "NO-SETTLEMENT-QBO-DEMO-81005",
+        "wireId": "NO-SETTLEMENT-QBO-CASE-2026-005",
+        "transactionRef": "NO-SETTLEMENT-QBO-CASE-2026-005",
         "format": "bank_csv",
         "platformName": "direct_bank",
-        "rawText": "EVIDENCE GAP MARKER: No matching statement entry or payment record was supplied for invoice QBO-DEMO-INV-81005. This is a structural placeholder only.",
+        "rawText": "EVIDENCE GAP MARKER: No matching statement entry or payment record was supplied for invoice QBO-CASE-2026-005. This is a structural placeholder only.",
         "valueDate": "2026-11-26",
         "instructedAmount": {
             "amountMinor": 780000,
@@ -65,13 +64,13 @@
         "platformFee": null,
         "senderCharges": [],
         "receiverCharges": [],
-        "remittanceInfo": "QBO-DEMO-INV-81005",
+        "remittanceInfo": "QBO-CASE-2026-005",
         "senderName": "Blue Fern Office Systems",
         "beneficiaryName": "Blue Fern Office Systems",
         "sourceRefs": [
             {
                 "sourceType": "evidence_gap",
-                "recordId": "NO-SETTLEMENT-QBO-DEMO-81005",
+                "recordId": "NO-SETTLEMENT-QBO-CASE-2026-005",
                 "field": "evidence_gap",
                 "rawExcerpt": "No settlement evidence provided. Invoice exists in accounting system but no corresponding bank statement, SWIFT MT103, or provider payout record was uploaded. This case will be flagged as EVIDENCE_INCOMPLETE."
             }

@@ -7,7 +7,6 @@
     "invoice": {
         "invoiceId": "INV-2026-00987",
         "vendorOrClient": "CloudScale Inc",
-        "vendorIban": "US12345678901234567890",
         "vendorBic": "CHASUS33",
         "vendorAddress": "100 Market Street, Suite 500, San Francisco, CA 94102, USA",
         "vendorVatId": "US123456789",
@@ -36,7 +35,7 @@
                 "sourceType": "invoice",
                 "recordId": "INV-2026-00987",
                 "field": "invoice_totals",
-                "rawExcerpt": "CloudScale Inc; Invoice INV-2026-00987; 2026-02-15; Total USD 25,000.00; Due 2026-03-15; SHA charge bearer; IBAN US12345678901234567890; BIC CHASUS33; VAT US123456789 0%"
+                "rawExcerpt": "CloudScale Inc; Invoice INV-2026-00987; 2026-02-15; Total USD 25,000.00; Due 2026-03-15; SHA charge bearer; US domestic banking details omitted; BIC CHASUS33; VAT US123456789 0%"
             }
         ]
     },
@@ -55,7 +54,7 @@
             "amountMinor": 2500000,
             "currency": "USD"
         },
-        "bankAppliedRate": 1.0,
+        "bankAppliedRate": 1,
         "chargeBearer": "SHA",
         "platformFee": null,
         "senderCharges": [],
@@ -65,7 +64,7 @@
         "senderAddress": "Theodor-Heuss-Allee 12, 60486 Frankfurt am Main, Germany",
         "beneficiaryName": "CloudScale Inc",
         "beneficiaryAddress": "100 Market Street, Suite 500, San Francisco, CA 94102, USA",
-        "beneficiaryAccountRef": "US12345678901234567890",
+        "beneficiaryAccountRef": "US-ACH-ACCOUNT-SYNTHETIC-0987",
         "sourceRefs": [
             {
                 "sourceType": "bank_csv",
@@ -91,7 +90,7 @@
                 "amountMinor": 2500000,
                 "currency": "USD"
             },
-            "bankAppliedRate": 1.0,
+            "bankAppliedRate": 1,
             "chargeBearer": "SHA",
             "platformFee": null,
             "senderCharges": [],
@@ -101,7 +100,7 @@
             "senderAddress": "Theodor-Heuss-Allee 12, 60486 Frankfurt am Main, Germany",
             "beneficiaryName": "CloudScale Inc",
             "beneficiaryAddress": "100 Market Street, Suite 500, San Francisco, CA 94102, USA",
-            "beneficiaryAccountRef": "US12345678901234567890",
+            "beneficiaryAccountRef": "US-ACH-ACCOUNT-SYNTHETIC-0987",
             "sourceRefs": [
                 {
                     "sourceType": "bank_csv",

@@ -6,8 +6,8 @@
     "createdAt": "2026-11-25T09:25:00.000Z",
     "invoice": {
         "invoiceId": "INV-2026-11-04",
-        "vendorOrClient": "Enterprise Corp GmbH",
-        "vendorIban": "DE112233445",
+        "vendorOrClient": "Fable Works GmbH (merchant)",
+        "vendorIban": "DE21200000000000000000",
         "vendorBic": "COBADEFF",
         "issueDate": "2026-11-04",
         "dueDate": "2026-11-18",
@@ -17,12 +17,12 @@
         },
         "expectedSettlementCurrency": "EUR",
         "contractedChargeBearer": "SHA",
-        "withholdingTaxRateBps": 1900,
+        "withholdingTaxRateBps": 0,
         "taxMinor": 119748,
         "taxCountry": "DE",
         "lineItems": [
             {
-                "description": "Enterprise license - annual",
+                "description": "Annual enterprise software license, net of VAT",
                 "quantity": 1,
                 "unitPriceMinor": 630252,
                 "lineTotalMinor": 630252
@@ -35,16 +35,16 @@
                 "sourceType": "invoice",
                 "recordId": "INV-2026-11-04",
                 "field": "invoice_totals",
-                "rawExcerpt": "Enterprise Corp GmbH; Invoice INV-2026-11-04; 2026-11-04; Total EUR 7,500.00 (incl. 19% VAT EUR 1,197.48); Net EUR 6,302.52; Due 2026-11-18; SHA charge bearer; IBAN DE112233445; BIC COBADEFF; VAT DE112233445 19%"
+                "rawExcerpt": "Fable Works GmbH invoice INV-2026-11-04; issued 2026-11-04; billed to Enterprise Corp GmbH; total EUR 7,500.00 including EUR 1,197.48 VAT; net EUR 6,302.52; due 2026-11-18; SHA charge bearer; merchant settlement account ending 3001."
             }
         ]
     },
     "wire": {
-        "wireId": "5EG89019681749326",
-        "transactionRef": "5EG89019681749326",
+        "wireId": "PP-TR-20261115-001",
+        "transactionRef": "PP-TXN-20261115-001",
         "format": "platform_payout",
         "platformName": "paypal",
-        "rawText": "Date: 15/11/2026; Time: 14:15:00; Time Zone: CET; Name: Enterprise Corp; Type: Express Checkout Payment; Status: Completed; Currency: EUR; Gross: 7500.00; Fee: -247.50; Net: 7252.50; From Email Address: ap@enterprisecorp.de; To Email Address: finance@fableworks.de; Transaction ID: 5EG89019681749326; Balance: 30340.90; Subject: INV-2026-11-04",
+        "rawText": "Date: 15/11/2026; Time: 14:15 CET; Payer: Enterprise Corp GmbH; Payee: Fable Works GmbH; Type: Express Checkout Payment; Status: Completed; Currency: EUR; Gross: 7500.00; Fee: -247.50; Net: 7252.50; Transaction ID: PP-TXN-20261115-001; Reference: INV-2026-11-04",
         "valueDate": "2026-11-15",
         "instructedAmount": {
             "amountMinor": 750000,
@@ -54,7 +54,7 @@
             "amountMinor": 725250,
             "currency": "EUR"
         },
-        "bankAppliedRate": 1.0,
+        "bankAppliedRate": 1,
         "chargeBearer": "SHA",
         "platformFee": {
             "amountMinor": 24750,
@@ -69,9 +69,9 @@
         "sourceRefs": [
             {
                 "sourceType": "platform_csv",
-                "recordId": "5EG89019681749326",
+                "recordId": "PP-TXN-20261115-001",
                 "field": "activity_download",
-                "rawExcerpt": "PayPal Activity Download; 15/11/2026 14:15:00 CET; Enterprise Corp; Express Checkout Payment; Completed; EUR; Gross 7,500.00; Fee -247.50; Net 7,252.50; Transaction ID 5EG89019681749326; Reference INV-2026-11-04"
+                "rawExcerpt": "PayPal Activity Download; 15/11/2026 14:15 CET; payer Enterprise Corp GmbH; payee Fable Works GmbH; completed sale; gross EUR 7,500.00; fee EUR 247.50; net EUR 7,252.50; transaction PP-TXN-20261115-001; reference INV-2026-11-04."
             }
         ]
     }

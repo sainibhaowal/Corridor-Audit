@@ -1,11 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
   <BkToCstmrStmt>
     <GrpHdr>
-      <MsgId>STMT-2026-03-15-DEUTDEFF-001</MsgId>
-      <CreDtTm>2026-03-15T06:30:00.000Z</CreDtTm>
+      <MsgId>STMT-2026-03-16-DEUTDEFF-001</MsgId>
+      <CreDtTm>2026-03-17T06:30:00.000Z</CreDtTm>
       <MsgRcpt>
-        <Nm>TECHCORP GMBH</Nm>
+        <Nm>CLOUDSCALE INC</Nm>
         <Id>
           <OrgId>
             <Othr>
@@ -16,13 +16,13 @@
       </MsgRcpt>
     </GrpHdr>
     <Stmt>
-      <Id>STMT-2026-03-15-001</Id>
+      <Id>STMT-2026-03-16-001</Id>
       <ElctrncSeqNb>1</ElctrncSeqNb>
       <LglSeqNb>1</LglSeqNb>
-      <CreDtTm>2026-03-15T06:30:00.000Z</CreDtTm>
+      <CreDtTm>2026-03-17T06:30:00.000Z</CreDtTm>
       <FrToDt>
-        <FrDtTm>2026-03-14T00:00:00.000Z</FrDtTm>
-        <ToDtTm>2026-03-14T23:59:59.000Z</ToDtTm>
+        <FrDtTm>2026-03-12T00:00:00.000Z</FrDtTm>
+        <ToDtTm>2026-03-16T23:59:59.000Z</ToDtTm>
       </FrToDt>
       <Acct>
         <Id>
@@ -32,7 +32,7 @@
           <Prtry>CACC</Prtry>
         </Tp>
         <Ccy>EUR</Ccy>
-        <Nm>TechCorp GmbH Operating Account</Nm>
+        <Nm>CloudScale Inc EUR Operating Account</Nm>
         <Svcr>
           <FinInstnId>
             <BICFI>DEUTDEFF</BICFI>
@@ -49,24 +49,12 @@
         <Amt Ccy="EUR">125000.00</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Dt>
-          <DtTm>2026-03-14T00:00:00.000Z</DtTm>
-        </Dt>
-      </Bal>
-      <Bal>
-        <Tp>
-          <CdOrPrtry>
-            <Cd>CLBD</Cd>
-          </CdOrPrtry>
-        </Tp>
-        <Amt Ccy="EUR">100000.00</Amt>
-        <CdtDbtInd>CRDT</CdtDbtInd>
-        <Dt>
-          <DtTm>2026-03-14T23:59:59.000Z</DtTm>
+          <DtTm>2026-03-11T23:59:59.000Z</DtTm>
         </Dt>
       </Bal>
       <Ntry>
         <NtryRef>BANK-20260312-001</NtryRef>
-        <Amt Ccy="USD">25000.00</Amt>
+        <Amt Ccy="EUR">23000.00</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Sts>BOOK</Sts>
         <BookgDt>
@@ -86,7 +74,7 @@
                 <Amt Ccy="USD">25000.00</Amt>
               </InstdAmt>
               <TxAmt>
-                <Amt Ccy="USD">25000.00</Amt>
+                <Amt Ccy="EUR">23000.00</Amt>
               </TxAmt>
             </AmtDtls>
             <Chrgs>
@@ -107,6 +95,9 @@
                   <IBAN>DE89370400440532013000</IBAN>
                 </Id>
               </DbtrAcct>
+              <Cdtr>
+                <Nm>CLOUDSCALE INC</Nm>
+              </Cdtr>
             </RltdPties>
             <RmtInf>
               <Ustrd>INV-2026-00987 / PO-2025-08899</Ustrd>
@@ -125,7 +116,7 @@
       </Ntry>
       <Ntry>
         <NtryRef>BANK-20260313-001</NtryRef>
-        <Amt Ccy="USD">25000.00</Amt>
+        <Amt Ccy="EUR">23000.00</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Sts>BOOK</Sts>
         <BookgDt>
@@ -145,7 +136,7 @@
                 <Amt Ccy="USD">25000.00</Amt>
               </InstdAmt>
               <TxAmt>
-                <Amt Ccy="USD">25000.00</Amt>
+                <Amt Ccy="EUR">23000.00</Amt>
               </TxAmt>
             </AmtDtls>
             <Chrgs>
@@ -166,6 +157,9 @@
                   <IBAN>DE89370400440532013000</IBAN>
                 </Id>
               </DbtrAcct>
+              <Cdtr>
+                <Nm>CLOUDSCALE INC</Nm>
+              </Cdtr>
             </RltdPties>
             <RmtInf>
               <Ustrd>INV-2026-00987 / PO-2025-08899</Ustrd>
@@ -184,7 +178,7 @@
       </Ntry>
       <Ntry>
         <NtryRef>BANK-20260312-002</NtryRef>
-        <Amt Ccy="EUR">125430.00</Amt>
+        <Amt Ccy="EUR">124665.07</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Sts>BOOK</Sts>
         <BookgDt>
@@ -201,10 +195,10 @@
             </Refs>
             <AmtDtls>
               <InstdAmt>
-                <Amt Ccy="EUR">125430.00</Amt>
+                <Amt Ccy="EUR">124665.07</Amt>
               </InstdAmt>
               <TxAmt>
-                <Amt Ccy="EUR">125430.00</Amt>
+                <Amt Ccy="EUR">124665.07</Amt>
               </TxAmt>
             </AmtDtls>
             <Chrgs>
@@ -225,6 +219,9 @@
                   <IBAN>IE29AIBK93115212345678</IBAN>
                 </Id>
               </DbtrAcct>
+              <Cdtr>
+                <Nm>CLOUDSCALE INC</Nm>
+              </Cdtr>
             </RltdPties>
             <RmtInf>
               <Ustrd>STRIPE-PAYOUT-20260312 / Merchant ID: acct_1AbC2DeF3GhIjK</Ustrd>
@@ -242,28 +239,28 @@
         </NtryDtls>
       </Ntry>
       <Ntry>
-        <NtryRef>BANK-20260315-001</NtryRef>
-        <Amt Ccy="USD">24500.00</Amt>
-        <CdtDbtInd>CRDT</CdtDbtInd>
+        <NtryRef>BANK-20260316-001</NtryRef>
+        <Amt Ccy="EUR">22397.07</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
         <Sts>BOOK</Sts>
         <BookgDt>
-          <Dt>2026-03-15</Dt>
+          <Dt>2026-03-16</Dt>
         </BookgDt>
         <ValDt>
-          <Dt>2026-03-15</Dt>
+          <Dt>2026-03-16</Dt>
         </ValDt>
         <NtryDtls>
           <TxDtls>
             <Refs>
               <EndToEndId>E2E-20260315-001</EndToEndId>
-              <TxId>WISE-BUS-20260315-004821</TxId>
+              <TxId>WISE-BUS-20260316-004821</TxId>
             </Refs>
             <AmtDtls>
               <InstdAmt>
                 <Amt Ccy="USD">24500.00</Amt>
               </InstdAmt>
               <TxAmt>
-                <Amt Ccy="EUR">22895.00</Amt>
+                <Amt Ccy="EUR">22397.07</Amt>
               </TxAmt>
             </AmtDtls>
             <Chrgs>
@@ -281,9 +278,12 @@
               </Dbtr>
               <DbtrAcct>
                 <Id>
-                  <IBAN>US12345678901234567890</IBAN>
+                  <IBAN>DE89370400440532013000</IBAN>
                 </Id>
               </DbtrAcct>
+              <Cdtr>
+                <Nm>DATAFLOW ANALYTICS GMBH</Nm>
+              </Cdtr>
             </RltdPties>
             <RmtInf>
               <Ustrd>INV-2026-04587 / Contract CT-2025-08921</Ustrd>
@@ -306,10 +306,10 @@
             <Cd>CLBD</Cd>
           </CdOrPrtry>
         </Tp>
-        <Amt Ccy="EUR">100000.00</Amt>
+        <Amt Ccy="EUR">273268.00</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Dt>
-          <DtTm>2026-03-14T23:59:59.000Z</DtTm>
+          <DtTm>2026-03-16T23:59:59.000Z</DtTm>
         </Dt>
       </Bal>
     </Stmt>

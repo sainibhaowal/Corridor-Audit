@@ -45,14 +45,14 @@
         "transactionRef": "WISE-BUS-20260318-007744",
         "format": "platform_payout",
         "platformName": "wise",
-        "rawText": "TransferWise ID: 4455667788; Date: 18-03-2026; Amount: -15000.00 GBP; Currency: GBP; Description: Sent money to EuroTech SAS; Payment Reference: INV-2026-01567 / Contract CT-2025-09921; Running Balance: 89500.00; Payer Name: UK Consulting Ltd; Payee Name: EuroTech SAS; Total fees: 75.00 GBP; Exchange Rate: 1.1892 (Mid-market: 1.1958)",
+        "rawText": "Wise transfer ID: WISE-BUS-20260318-007744; Date: 18-03-2026; Principal: 15000.00 GBP; Wise fee: 75.00 GBP; Applied rate: 1.1892 EUR/GBP; Mid-market reference: 1.1958 EUR/GBP; Recipient amount: 17748.31 EUR; Reference: INV-2026-01567 / Contract CT-2025-09921; Payer: UK Consulting Ltd; Payee: EuroTech SAS",
         "valueDate": "2026-03-18",
         "instructedAmount": {
             "amountMinor": 1500000,
             "currency": "GBP"
         },
         "settledAmount": {
-            "amountMinor": 1728500,
+            "amountMinor": 1774831,
             "currency": "EUR"
         },
         "bankAppliedRate": 1.1892,
@@ -61,12 +61,7 @@
             "amountMinor": 7500,
             "currency": "GBP"
         },
-        "senderCharges": [
-            {
-                "amountMinor": 7500,
-                "currency": "GBP"
-            }
-        ],
+        "senderCharges": [],
         "receiverCharges": [],
         "remittanceInfo": "INV-2026-01567 / Contract CT-2025-09921",
         "senderName": "UK Consulting Ltd",
@@ -79,7 +74,7 @@
                 "sourceType": "platform_csv",
                 "recordId": "WISE-BUS-20260318-007744",
                 "field": "transfer_export",
-                "rawExcerpt": "TransferWise ID 8877665544; Date 18-03-2026; Amount -15000.00 GBP; Description: Sent money to EuroTech SAS; Payment Reference INV-2026-01567 / Contract CT-2025-09921; Running Balance 89500.00; Payer UK Consulting Ltd; Payee EuroTech SAS; Total fees 75.00 GBP; Exchange Rate 1.1892 (Mid-market: 1.1958); Spread: 0.55% (55 bps)"
+                "rawExcerpt": "Wise transfer ID WISE-BUS-20260318-007744; 18-03-2026; principal GBP 15,000.00; fee GBP 75.00; applied rate 1.1892; mid-market reference 1.1958; recipient EUR 17,748.31; invoice INV-2026-01567; spread 0.55% (about 55 bps)."
             }
         ]
     }

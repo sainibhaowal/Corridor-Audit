@@ -1,16 +1,3 @@
-TransferWise ID,Date,Amount,Currency,Description,Payment Reference,Running Balance,Exchange Rate,Payer Name,Payee Name,Payee Account Number,Merchant,Total fees
-9876543210,15-03-2026,-24500.00,USD,Sent money to DataFlow Analytics GmbH,INV-2026-04587 / Contract CT-2025-0892,127500.00,0.9234,CloudScale Inc,DataFlow Analytics GmbH,,,245.00
-4455667788,18-03-2026,-15000.00,GBP,Sent money to EuroTech SAS,INV-2026-01567 / Contract CT-2025-09921,89500.00,1.1892,UK Consulting Ltd,EuroTech SAS,,,75.00
-8877665544,18-03-2026,-15000.00,GBP,Converted 15000.00 GBP to 17850.00 EUR,FX-TR-20260318-007744,107350.00,1.1892,UK Consulting Ltd,UK Consulting Ltd,,,
-8866442200,20-03-2026,-8500.00,USD,Received money from GlobalTech Solutions,PNO-INV-2026-04521,115820.00,,Maria Santos,Maria Santos,,,
-8866442200,22-03-2026,-5000.00,USD,Received money from TechStart Inc,UPWK-INV-2026-034521,120820.00,,Elena Rodriguez,Elena Rodriguez,,,
-7755443322,25-03-2026,-12500.00,EUR,Sent money to Nordic Design Oy,ND-INV-2026-00445,98500.00,,Acme Corp,Nordic Design Oy,,,
-1122334455,28-03-2026,-3500.00,USD,Wise Charges for: TR-20260315-004821,TR-20260315-004821,95000.00,,Wise,Wise,,,245.00
-6677889900,30-03-2026,-1500.00,GBP,Wise Charges for: TR-20260318-007744,TR-20260318-007744,96500.00,,Wise,Wise,,,75.00
-5544332211,02-04-2026,-1000.00,USD,Wise Charges for: TR-20260310-001234,PNF-20260310-001,96000.00,,Wise,Wise,,,10.00
-9988776655,05-04-2026,-5000.00,USD,Received money from MapleLeaf Systems,INV-2026-02011,101000.00,,MapleLeaf Systems,Acme Corp,,,
-4433221100,10-04-2026,-22000.00,USD,Sent money to Pacific Rim Manufacturing,INV-2026-02233,79000.00,0.9212,GlobalTrade Inc,Pacific Rim Manufacturing,,,440.00
-3322110099,15-04-2026,-8750.00,USD,Received money from Atlantic Partners,UPWK-INV-2026-04122,108500.00,,Atlantic Partners,Elena Rodriguez,,,
-2211009988,20-04-2026,-18000.00,EUR,Sent money to Alpine Engineering,INV-2026-02888,88200.00,,Summit Corp,Alpine Engineering,,,180.00
-1100998877,25-04-2026,-4200.00,USD,Received money from Pacific Clients,UPWK-INV-2026-04455,112700.00,,Pacific Clients,Maria Santos,,,
-0099887766,30-04-2026,-9500.00,USD,Sent money to Desert Tech Solutions,INV-2026-03012,103200.00,0.9187,Frontier Inc,Desert Tech Solutions,,,190.00
+TransferWise ID,Date,Amount,Currency,Description,Payment Reference,Running Balance,Exchange Rate,Payer Name,Payee Name,Payee Account Number,Merchant,Total fees,platform_name,wire_id,transaction_ref,value_date,instructed_amount,instructed_currency,settled_amount,settled_currency,platform_fee,platform_fee_currency,remittance_info,charge_bearer,sender_name,beneficiary_iban,mid_market_rate
+9876543210,16-03-2026,-24500.00,USD,Sent money to DataFlow Analytics GmbH,INV-2026-04587 / Contract CT-2025-0892,127255.00,0.9234,CloudScale Inc,DataFlow Analytics GmbH,DE89370400440532013000,,245.00,wise,WISE-BUS-20260316-004821,WISE-BUS-20260316-004821,2026-03-16,24500.00,USD,22397.07,EUR,245.00,USD,INV-2026-04587 / Contract CT-2025-0892,SHA,CloudScale Inc,DE89370400440532013000,0.9234
+8877665544,18-03-2026,-15000.00,GBP,Sent money to EuroTech SAS,INV-2026-01567 / Contract CT-2025-09921,84925.00,1.1892,UK Consulting Ltd,EuroTech SAS,FR7630001007941234567890185,,75.00,wise,WISE-BUS-20260318-007744,WISE-BUS-20260318-007744,2026-03-18,15000.00,GBP,17748.31,EUR,75.00,GBP,INV-2026-01567 / Contract CT-2025-09921,SHA,UK Consulting Ltd,FR7630001007941234567890185,1.1958

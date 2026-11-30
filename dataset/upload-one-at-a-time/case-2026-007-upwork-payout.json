@@ -5,14 +5,12 @@
     "settlementEvidence": "observed",
     "createdAt": "2026-11-25T09:30:00.000Z",
     "invoice": {
-        "invoiceId": "INV-DEMO-26001",
+        "invoiceId": "UPWK-INV-2026-007",
         "vendorOrClient": "Northstar Design Studio",
-        "vendorIban": "GB29NWBK60161331926819",
-        "vendorBic": "NWBKGB2L",
         "issueDate": "2026-11-03",
         "dueDate": "2026-11-24",
         "expectedAmount": {
-            "amountMinor": 420000,
+            "amountMinor": 100000,
             "currency": "EUR"
         },
         "expectedSettlementCurrency": "EUR",
@@ -21,26 +19,20 @@
         "taxMinor": 0,
         "lineItems": [
             {
-                "description": "Interface design milestone",
-                "quantity": 3,
+                "description": "Brand identity package milestone",
+                "quantity": 1,
                 "unitPriceMinor": 100000,
-                "lineTotalMinor": 300000
-            },
-            {
-                "description": "Accessibility review",
-                "quantity": 2,
-                "unitPriceMinor": 60000,
-                "lineTotalMinor": 120000
+                "lineTotalMinor": 100000
             }
         ],
-        "remittanceHint": "INV-DEMO-26001",
+        "remittanceHint": "UPWK-INV-2026-007",
         "priorAccountRef": "NW-2026-11-001",
         "sourceRefs": [
             {
                 "sourceType": "invoice",
-                "recordId": "INV-DEMO-26001",
+                "recordId": "UPWK-INV-2026-007",
                 "field": "invoice_totals",
-                "rawExcerpt": "Northstar Design Studio; Invoice INV-DEMO-26001; 2026-11-03; Total EUR 4,200.00; Due 2026-11-24; SHA charge bearer; IBAN GB29NWBK60161331926819; BIC NWBKGB2L; VAT 0%; Line items: Interface design 3x EUR 1,000.00 + Accessibility review 2x EUR 600.00"
+                "rawExcerpt": "Upwork freelancer invoice UPWK-INV-2026-007; issued 2026-11-03 by freelancer to Northstar Design Studio; total EUR 1,000.00; due 2026-11-24; brand identity package milestone."
             }
         ]
     },
@@ -59,7 +51,7 @@
             "amountMinor": 90000,
             "currency": "EUR"
         },
-        "bankAppliedRate": 1.0,
+        "bankAppliedRate": 1,
         "chargeBearer": "SHA",
         "platformFee": {
             "amountMinor": 10000,
@@ -67,7 +59,7 @@
         },
         "senderCharges": [],
         "receiverCharges": [],
-        "remittanceInfo": "INV-DEMO-26001",
+        "remittanceInfo": "UPWK-INV-2026-007",
         "senderName": "Northstar Design Studio",
         "beneficiaryName": "Freelancer Account (via Upwork)",
         "beneficiaryAccountRef": "UPW-FREELANCER-001",

@@ -1,11 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
   <BkToCstmrStmt>
     <GrpHdr>
-      <MsgId>STMT-2026-03-15-DEUTDEFF-001</MsgId>
-      <CreDtTm>2026-03-15T06:30:00.000Z</CreDtTm>
+      <MsgId>STMT-2026-03-17-COBA-001</MsgId>
+      <CreDtTm>2026-03-17T06:30:00.000Z</CreDtTm>
       <MsgRcpt>
-        <Nm>TECHCORP GMBH</Nm>
+        <Nm>DATAFLOW ANALYTICS GMBH</Nm>
         <Id>
           <OrgId>
             <Othr>
@@ -16,27 +16,27 @@
       </MsgRcpt>
     </GrpHdr>
     <Stmt>
-      <Id>STMT-2026-03-15-001</Id>
+      <Id>STMT-2026-03-17-001</Id>
       <ElctrncSeqNb>1</ElctrncSeqNb>
       <LglSeqNb>1</LglSeqNb>
-      <CreDtTm>2026-03-15T06:30:00.000Z</CreDtTm>
+      <CreDtTm>2026-03-17T06:30:00.000Z</CreDtTm>
       <FrToDt>
-        <FrDtTm>2026-03-14T00:00:00.000Z</FrDtTm>
-        <ToDtTm>2026-03-14T23:59:59.000Z</ToDtTm>
+        <FrDtTm>2026-03-12T00:00:00.000Z</FrDtTm>
+        <ToDtTm>2026-03-16T23:59:59.000Z</ToDtTm>
       </FrToDt>
       <Acct>
         <Id>
           <IBAN>DE89370400440532013000</IBAN>
         </Id>
         <Tp>
-          <Prtry>CACC</Prtry>
+          <Cd>CACC</Cd>
         </Tp>
         <Ccy>EUR</Ccy>
-        <Nm>TechCorp GmbH Operating Account</Nm>
+        <Nm>DataFlow Analytics GmbH Operating Account</Nm>
         <Svcr>
           <FinInstnId>
-            <BICFI>DEUTDEFF</BICFI>
-            <Nm>Deutsche Bank AG</Nm>
+            <BICFI>COBADEFF</BICFI>
+            <Nm>Commerzbank AG</Nm>
           </FinInstnId>
         </Svcr>
       </Acct>
@@ -49,12 +49,12 @@
         <Amt Ccy="EUR">125000.00</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Dt>
-          <DtTm>2026-03-14T00:00:00.000Z</DtTm>
+          <DtTm>2026-03-12T00:00:00.000Z</DtTm>
         </Dt>
       </Bal>
       <Ntry>
         <NtryRef>BANK-20260312-001</NtryRef>
-        <Amt Ccy="USD">25000.00</Amt>
+        <Amt Ccy="EUR">23000.00</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Sts>BOOK</Sts>
         <BookgDt>
@@ -75,6 +75,11 @@
               </InstdAmt>
               <TxAmt>
                 <Amt Ccy="USD">25000.00</Amt>
+                <CcyXchg>
+                  <SrcCcy>USD</SrcCcy>
+                  <TrgtCcy>EUR</TrgtCcy>
+                  <XchgRate>0.92</XchgRate>
+                </CcyXchg>
               </TxAmt>
             </AmtDtls>
             <Chrgs>
@@ -83,16 +88,21 @@
             </Chrgs>
             <RltdPties>
               <Dbtr>
-                <Nm>TECHCORP GMBH</Nm>
+                <Nm>CLOUDSCALE INC</Nm>
                 <PstlAdr>
-                  <Ctry>DE</Ctry>
-                  <AdrLine>THEODOR-HEUSS-ALLEE 12</AdrLine>
-                  <AdrLine>60486 FRANKFURT AM MAIN</AdrLine>
+                  <Ctry>US</Ctry>
+                  <AdrLine>100 MARKET STREET SUITE 500</AdrLine>
+                  <AdrLine>SAN FRANCISCO CA 94102</AdrLine>
                 </PstlAdr>
               </Dbtr>
               <DbtrAcct>
                 <Id>
-                  <IBAN>DE89370400440532013000</IBAN>
+                  <Othr>
+                    <Id>CLDS-ACCT-001</Id>
+                    <SchmeNm>
+                      <Prtry>US_DOMESTIC</Prtry>
+                    </SchmeNm>
+                  </Othr>
                 </Id>
               </DbtrAcct>
             </RltdPties>
@@ -104,7 +114,7 @@
                 <Cd>PMNT</Cd>
                 <Fmly>
                   <Cd>RCDT</Cd>
-                  <SubFmlyCd>ESCT</SubFmlyCd>
+                  <SubFmlyCd>NTRF</SubFmlyCd>
                 </Fmly>
               </Domn>
             </BkTxCd>
@@ -113,7 +123,7 @@
       </Ntry>
       <Ntry>
         <NtryRef>BANK-20260313-001</NtryRef>
-        <Amt Ccy="USD">25000.00</Amt>
+        <Amt Ccy="EUR">23000.00</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Sts>BOOK</Sts>
         <BookgDt>
@@ -134,6 +144,11 @@
               </InstdAmt>
               <TxAmt>
                 <Amt Ccy="USD">25000.00</Amt>
+                <CcyXchg>
+                  <SrcCcy>USD</SrcCcy>
+                  <TrgtCcy>EUR</TrgtCcy>
+                  <XchgRate>0.92</XchgRate>
+                </CcyXchg>
               </TxAmt>
             </AmtDtls>
             <Chrgs>
@@ -142,16 +157,21 @@
             </Chrgs>
             <RltdPties>
               <Dbtr>
-                <Nm>TECHCORP GMBH</Nm>
+                <Nm>CLOUDSCALE INC</Nm>
                 <PstlAdr>
-                  <Ctry>DE</Ctry>
-                  <AdrLine>THEODOR-HEUSS-ALLEE 12</AdrLine>
-                  <AdrLine>60486 FRANKFURT AM MAIN</AdrLine>
+                  <Ctry>US</Ctry>
+                  <AdrLine>100 MARKET STREET SUITE 500</AdrLine>
+                  <AdrLine>SAN FRANCISCO CA 94102</AdrLine>
                 </PstlAdr>
               </Dbtr>
               <DbtrAcct>
                 <Id>
-                  <IBAN>DE89370400440532013000</IBAN>
+                  <Othr>
+                    <Id>CLDS-ACCT-001</Id>
+                    <SchmeNm>
+                      <Prtry>US_DOMESTIC</Prtry>
+                    </SchmeNm>
+                  </Othr>
                 </Id>
               </DbtrAcct>
             </RltdPties>
@@ -163,7 +183,7 @@
                 <Cd>PMNT</Cd>
                 <Fmly>
                   <Cd>RCDT</Cd>
-                  <SubFmlyCd>ESCT</SubFmlyCd>
+                  <SubFmlyCd>NTRF</SubFmlyCd>
                 </Fmly>
               </Domn>
             </BkTxCd>
@@ -230,28 +250,33 @@
         </NtryDtls>
       </Ntry>
       <Ntry>
-        <NtryRef>BANK-20260315-001</NtryRef>
-        <Amt Ccy="USD">24500.00</Amt>
+        <NtryRef>BANK-20260316-001</NtryRef>
+        <Amt Ccy="EUR">22397.07</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Sts>BOOK</Sts>
         <BookgDt>
-          <Dt>2026-03-15</Dt>
+          <Dt>2026-03-16</Dt>
         </BookgDt>
         <ValDt>
-          <Dt>2026-03-15</Dt>
+          <Dt>2026-03-16</Dt>
         </ValDt>
         <NtryDtls>
           <TxDtls>
             <Refs>
-              <EndToEndId>E2E-20260315-001</EndToEndId>
-              <TxId>WISE-BUS-20260315-004821</TxId>
+              <EndToEndId>E2E-20260316-001</EndToEndId>
+              <TxId>WISE-BUS-20260316-004821</TxId>
             </Refs>
             <AmtDtls>
               <InstdAmt>
                 <Amt Ccy="USD">24500.00</Amt>
               </InstdAmt>
               <TxAmt>
-                <Amt Ccy="EUR">22895.00</Amt>
+                <Amt Ccy="EUR">22397.07</Amt>
+                <CcyXchg>
+                  <SrcCcy>USD</SrcCcy>
+                  <TrgtCcy>EUR</TrgtCcy>
+                  <XchgRate>0.9234</XchgRate>
+                </CcyXchg>
               </TxAmt>
             </AmtDtls>
             <Chrgs>
@@ -263,13 +288,18 @@
                 <Nm>CLOUDSCALE INC</Nm>
                 <PstlAdr>
                   <Ctry>US</Ctry>
-                  <AdrLine>100 MARKET STREET, SUITE 500</AdrLine>
-                  <AdrLine>SAN FRANCISCO, CA 94102</AdrLine>
+                  <AdrLine>100 MARKET STREET SUITE 500</AdrLine>
+                  <AdrLine>SAN FRANCISCO CA 94102</AdrLine>
                 </PstlAdr>
               </Dbtr>
               <DbtrAcct>
                 <Id>
-                  <IBAN>US12345678901234567890</IBAN>
+                  <Othr>
+                    <Id>CLDS-ACCT-001</Id>
+                    <SchmeNm>
+                      <Prtry>US_DOMESTIC</Prtry>
+                    </SchmeNm>
+                  </Othr>
                 </Id>
               </DbtrAcct>
             </RltdPties>
@@ -281,7 +311,7 @@
                 <Cd>PMNT</Cd>
                 <Fmly>
                   <Cd>RCDT</Cd>
-                  <SubFmlyCd>ESCT</SubFmlyCd>
+                  <SubFmlyCd>NTRF</SubFmlyCd>
                 </Fmly>
               </Domn>
             </BkTxCd>
@@ -294,10 +324,10 @@
             <Cd>CLBD</Cd>
           </CdOrPrtry>
         </Tp>
-        <Amt Ccy="EUR">100000.00</Amt>
+        <Amt Ccy="EUR">318827.07</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Dt>
-          <DtTm>2026-03-14T23:59:59.000Z</DtTm>
+          <DtTm>2026-03-16T23:59:59.000Z</DtTm>
         </Dt>
       </Bal>
     </Stmt>

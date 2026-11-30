@@ -5,9 +5,8 @@
     "settlementEvidence": "observed",
     "createdAt": "2026-11-25T09:20:00.000Z",
     "invoice": {
-        "invoiceId": "INV-DEMO-26004",
+        "invoiceId": "INV-CASE-2026-004",
         "vendorOrClient": "Juniper Cloud Services Inc",
-        "vendorIban": "US12345678901234567890",
         "vendorBic": "CHASUS33",
         "issueDate": "2026-11-08",
         "dueDate": "2026-11-24",
@@ -27,30 +26,30 @@
                 "lineTotalMinor": 400000
             }
         ],
-        "remittanceHint": "INV-DEMO-26004",
+        "remittanceHint": "INV-CASE-2026-004",
         "priorAccountRef": "JC-2026-11-001",
         "sourceRefs": [
             {
                 "sourceType": "invoice",
-                "recordId": "INV-DEMO-26004",
+                "recordId": "INV-CASE-2026-004",
                 "field": "invoice_total",
-                "rawExcerpt": "Juniper Cloud Services Inc; Invoice INV-DEMO-26004; 2026-11-08; Total USD 4,000.00; Requested settlement EUR; Due 2026-11-24; SHA charge bearer; IBAN US12345678901234567890; BIC CHASUS33; VAT 0%; Cloud infrastructure November"
+                "rawExcerpt": "Juniper Cloud Services Inc; Invoice INV-CASE-2026-004; 2026-11-08; Total USD 4,000.00; Requested settlement EUR; Due 2026-11-24; SHA charge bearer; US domestic account details omitted; BIC CHASUS33; VAT 0%; Cloud infrastructure November"
             }
         ]
     },
     "wire": {
-        "wireId": "WISE-DEMO-TR-81004",
-        "transactionRef": "WISE-DEMO-TR-81004",
+        "wireId": "WISE-CASE-2026-004-FX",
+        "transactionRef": "WISE-CASE-2026-004-FX",
         "format": "platform_payout",
         "platformName": "wise",
-        "rawText": "TransferWise ID: 1234567899; Date: 18-11-2026; Amount: -4000.00 USD; Currency: USD; Description: Sent money to Juniper Cloud Services (converted to EUR); Payment Reference: INV-DEMO-26004; Running Balance: 8438.50; Exchange Rate: 0.8875; Payer Name: Fable Works GmbH; Payee Name: Juniper Cloud Services; Total fees: 10.00 EUR",
+        "rawText": "Wise transfer ID: WISE-CASE-2026-004-FX; Date: 18-11-2026; Principal: 4000.00 USD; Applied rate: 0.8875; Wise fee: 10.00 EUR; Recipient amount: 3540.00 EUR; Reference: INV-CASE-2026-004; Payer: Fable Works GmbH; Payee: Juniper Cloud Services",
         "valueDate": "2026-11-18",
         "instructedAmount": {
             "amountMinor": 400000,
             "currency": "USD"
         },
         "settledAmount": {
-            "amountMinor": 355000,
+            "amountMinor": 354000,
             "currency": "EUR"
         },
         "bankAppliedRate": 0.8875,
@@ -66,16 +65,16 @@
             }
         ],
         "receiverCharges": [],
-        "remittanceInfo": "INV-DEMO-26004",
+        "remittanceInfo": "INV-CASE-2026-004",
         "senderName": "Fable Works GmbH",
         "beneficiaryName": "Juniper Cloud Services",
-        "beneficiaryAccountRef": "US12345678901234567890",
+        "beneficiaryAccountRef": "US-ACH-ACCOUNT-SYNTHETIC-004",
         "sourceRefs": [
             {
                 "sourceType": "platform_csv",
-                "recordId": "1234567899",
+                "recordId": "WISE-CASE-2026-004-FX",
                 "field": "transfer_export",
-                "rawExcerpt": "TransferWise ID 1234567899; Date 18-11-2026; Amount -4000.00 USD; Description: Sent money to Juniper Cloud Services (converted to EUR); Payment Reference INV-DEMO-26004; Running Balance 8438.50; Exchange Rate 0.8875; Payer Fable Works GmbH; Payee Juniper Cloud Services; Total fees 10.00 EUR"
+                "rawExcerpt": "Wise transfer ID WISE-CASE-2026-004-FX; Date 18-11-2026; principal USD 4,000.00; applied rate 0.8875; fee EUR 10.00; recipient EUR 3,540.00; reference INV-CASE-2026-004; payer Fable Works GmbH; payee Juniper Cloud Services."
             }
         ]
     }

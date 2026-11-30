@@ -5,7 +5,7 @@
     "settlementEvidence": "observed",
     "createdAt": "2026-11-25T09:14:00.000Z",
     "invoice": {
-        "invoiceId": "INV-DEMO-26001",
+        "invoiceId": "INV-CASE-2026-001",
         "vendorOrClient": "Northstar Design Studio",
         "vendorIban": "GB29NWBK60161331926819",
         "vendorBic": "NWBKGB2L",
@@ -33,23 +33,23 @@
                 "lineTotalMinor": 120000
             }
         ],
-        "remittanceHint": "INV-DEMO-26001",
+        "remittanceHint": "INV-CASE-2026-001",
         "priorAccountRef": "NW-2026-11-001",
         "sourceRefs": [
             {
                 "sourceType": "invoice",
-                "recordId": "INV-DEMO-26001",
+                "recordId": "INV-CASE-2026-001",
                 "field": "invoice_totals",
-                "rawExcerpt": "Northstar Design Studio; Invoice INV-DEMO-26001; 2026-11-03; Total EUR 4,200.00; Due 2026-11-24; SHA charge bearer; IBAN GB29NWBK60161331926819; BIC NWBKGB2L; VAT 0%; Line items: Interface design 3x EUR 1,000.00 + Accessibility review 2x EUR 600.00"
+                "rawExcerpt": "Northstar Design Studio; Invoice INV-CASE-2026-001; 2026-11-03; Total EUR 4,200.00; Due 2026-11-24; SHA charge bearer; IBAN GB29NWBK60161331926819; BIC NWBKGB2L; VAT 0%; Line items: Interface design 3x EUR 1,000.00 + Accessibility review 2x EUR 600.00"
             }
         ]
     },
     "wire": {
-        "wireId": "WISE-DEMO-TR-81001",
-        "transactionRef": "WISE-DEMO-TR-81001",
+        "wireId": "WISE-CASE-2026-001",
+        "transactionRef": "WISE-CASE-2026-001",
         "format": "platform_payout",
         "platformName": "wise",
-        "rawText": "TransferWise ID: 1234567890; Date: 24-11-2026; Amount: -4200.00 EUR; Currency: EUR; Description: Sent money to Northstar Design Studio; Payment Reference: INV-DEMO-26001; Running Balance: 15847.50; Payer Name: Fable Works GmbH; Payee Name: Northstar Design Studio; Total fees: 10.00 EUR",
+        "rawText": "Wise ID: 123456789001; Date: 24-11-2026; Amount: -4200.00 EUR; Currency: EUR; Description: Sent money to Northstar Design Studio; Payment Reference: INV-CASE-2026-001; Running Balance: 15847.50; Payer Name: Fable Works GmbH; Payee Name: Northstar Design Studio; Total fees: 10.00 EUR",
         "valueDate": "2026-11-24",
         "instructedAmount": {
             "amountMinor": 420000,
@@ -59,7 +59,7 @@
             "amountMinor": 419000,
             "currency": "EUR"
         },
-        "bankAppliedRate": 1.0,
+        "bankAppliedRate": 1,
         "chargeBearer": "SHA",
         "platformFee": {
             "amountMinor": 1000,
@@ -67,16 +67,16 @@
         },
         "senderCharges": [],
         "receiverCharges": [],
-        "remittanceInfo": "INV-DEMO-26001",
+        "remittanceInfo": "INV-CASE-2026-001",
         "senderName": "Fable Works GmbH",
         "beneficiaryName": "Northstar Design Studio",
         "beneficiaryAccountRef": "GB29NWBK60161331926819",
         "sourceRefs": [
             {
                 "sourceType": "platform_csv",
-                "recordId": "1234567890",
+                "recordId": "123456789001",
                 "field": "transfer_export",
-                "rawExcerpt": "TransferWise ID 1234567890; Date 24-11-2026; Amount -4200.00 EUR; Description: Sent money to Northstar Design Studio; Payment Reference INV-DEMO-26001; Running Balance 15847.50; Payer Fable Works GmbH; Payee Northstar Design Studio; Total fees 10.00 EUR"
+                "rawExcerpt": "Wise ID 123456789001; Date 24-11-2026; Amount -4200.00 EUR; Description: Sent money to Northstar Design Studio; Payment Reference INV-CASE-2026-001; Running Balance 15847.50; Payer Fable Works GmbH; Payee Northstar Design Studio; Total fees 10.00 EUR"
             }
         ]
     }
