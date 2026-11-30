@@ -720,11 +720,17 @@ function LeadAgentCard({ card, selected, onSelect }: { card: AgentCardModel; sel
 						{card.failureSource ? <ToneTag tone="bad">{card.failureSource}</ToneTag> : null}
 						<span className="ml-auto font-mono text-[10px] text-[var(--console-muted)]">{card.elapsed ?? "—"}</span>
 					</div>
-					<p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-[var(--console-ink)]">
-						{card.activity || "Standing by for the next settlement case."}
-					</p>
+					<MarkdownContent
+						markdown={card.activity || "Standing by for the next settlement case."}
+						variant="compact"
+						className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-[var(--console-ink)]"
+					/>
 					{card.narration ? (
-						<p className="mt-1 line-clamp-1 font-mono text-[9.5px] leading-snug text-[var(--console-faint)]">{card.narration}</p>
+						<MarkdownContent
+							markdown={card.narration}
+							variant="compact"
+							className="mt-1 line-clamp-1 font-mono text-[9.5px] leading-snug text-[var(--console-faint)]"
+						/>
 					) : null}
 					<div className="mt-2 flex items-center gap-2">
 						<ProgressBar card={card} />
@@ -766,7 +772,11 @@ function SpecialistCard({ card, selected, onSelect }: { card: AgentCardModel; se
 				</div>
 				<StatusPill status={card.status} />
 			</div>
-			<p className="mt-1.5 line-clamp-3 min-h-[2.9em] text-[10px] leading-snug text-[var(--console-muted)]">{card.activity}</p>
+			<MarkdownContent
+				markdown={card.activity}
+				variant="compact"
+				className="mt-1.5 line-clamp-3 min-h-[2.9em] text-[10px] leading-snug text-[var(--console-muted)]"
+			/>
 			<div className="mt-auto pt-2">
 				<div className="flex items-center gap-1.5">
 					<ProgressBar card={card} />
@@ -1278,7 +1288,11 @@ function TimelineRow({
 								{formatClockTime(item.at)}
 							</span>
 						</div>
-						<p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-[var(--console-muted)]">{item.summary}</p>
+						<MarkdownContent
+							markdown={item.summary}
+							variant="compact"
+							className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-[var(--console-muted)]"
+						/>
 					</div>
 					<ChevronDown className={`mt-0.5 h-3 w-3 shrink-0 text-[var(--console-faint)] transition-transform duration-300 ease-in-out motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
 				</button>

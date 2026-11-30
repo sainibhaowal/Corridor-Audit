@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { normalizeInboundPayloadToCases } from "../src/core/ingest/normalize-upload"
 import { deriveVerdictBrief } from "../src/components/live-run-model"
+import { normalizeStreamingMarkdown } from "../src/components/markdown-content"
 import { buildVerdictPdf, buildVerdictsCsv, buildVerdictTxt } from "../src/core/reports/export-formats"
 import { CorridorState, initializeRuntime, resolveRuntime } from "../src/runtime/corridor-runtime"
 
@@ -252,4 +253,10 @@ test("deriveVerdictBrief formats legacy unformatted paragraphs into aligned rows
 	assert.equal(legacyBrief.rows.length, 8)
 	assert.equal(legacyBrief.rows.find((r) => r.label === "FX & corridor")?.value, "Same-currency parity (EUR)")
 	assert.equal(legacyBrief.rows.find((r) => r.label === "Recoverable flag")?.tone, "bad")
+})
+
+test("normalizeStreamingMarkdown balances open inline formatting tokens for real-time card streaming", () => {
+	assert.equal(normalizeStreamingMarkdown("The remittance **INV-DEMO"), "The remittance **INV-DEMO**")
+	assert.equal(normalizeStreamingMarkdown("Check rate `1.0842"), "Check rate `1.0842`")
+	assert.equal(normalizeStreamingMarkdown("Clean **INV-DEMO-26001** text."), "Clean **INV-DEMO-26001** text.")
 })

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { MarkdownContent } from "@/components/markdown-content"
 import type { AgentRunState, CaseStreamEntry } from "./corridor-types"
 
 interface AgentTraceTreeProps {
@@ -209,7 +210,7 @@ export function AgentTraceTree({
 
 						{finalMsg && (
 							<div className="ml-5 rounded-md border border-[#1c2a33]/80 bg-[#080d12]/70 px-3 py-2 text-[12.5px] leading-relaxed text-[#c7d3d6]">
-								{finalMsg}
+								<MarkdownContent markdown={finalMsg} />
 							</div>
 						)}
 					</div>

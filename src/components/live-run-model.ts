@@ -376,10 +376,12 @@ function statusLabel(status: AgentDisplayStatus): string {
 	}
 }
 
-function tail(value: string, max = 180): string {
+function cleanMarkdownPreview(value: string, max = 360): string {
 	const clean = value.replace(/\s+/g, " ").trim()
 	if (clean.length <= max) return clean
-	return `…${clean.slice(-max)}`
+	const slice = clean.slice(0, max)
+	const lastSpace = slice.lastIndexOf(" ")
+	return `${(lastSpace > 40 ? slice.slice(0, lastSpace) : slice).trimEnd()}…`
 }
 
 function latestEventFor(events: TrajectoryEvent[], name: string): TrajectoryEvent | undefined {
@@ -441,7 +443,7 @@ export function deriveAgentCards(entry: CaseStreamEntry | null, now: number): Ag
 
 		let activity = ""
 		if (status === "failed") activity = agent?.error || latest?.text || "Stopped when the audit run failed."
-		else if (status === "done") activity = tail(agent?.finalText || latestToolSummary(agent) || "Findings returned to the lead auditor.", 160)
+		else if (status === "done") activity = cleanMarkdownPreview(agent?.finalText || latestToolSummary(agent) || "Findings returned to the lead auditor.", 360)
 		else if (status === "paused") {
 			activity = entry.pauseCheckpoint
 				? `Paused at checkpoint ${entry.pauseCheckpoint.checkpointId} waiting for model recovery.`
@@ -451,11 +453,11 @@ export function deriveAgentCards(entry: CaseStreamEntry | null, now: number): Ag
 			activity =
 				latest?.kind === "tool.started" || latest?.kind === "tool.completed"
 					? toolResultSummary(latest.toolName ?? "tool", latest.resultJson, latest.status)
-					: tail(agent?.streamText || "Thinking through the evidence…", 160)
+					: cleanMarkdownPreview(agent?.streamText || "Thinking through the evidence…", 360)
 		} else if (status === "queued") activity = "Waiting for the lead agent to delegate this role."
 		else activity = "Not required for this corridor."
 
-		const narration = status === "running" ? tail(agent?.streamText ?? "", 220) : ""
+		const narration = status === "running" ? cleanMarkdownPreview(agent?.streamText ?? "", 260) : ""
 		const progress = status === "done" || status === "failed" ? 100 : status === "running" ? 58 : status === "queued" ? 12 : status === "paused" ? 72 : 0
 
 		return {

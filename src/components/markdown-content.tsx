@@ -51,11 +51,54 @@ const terminalComponents: Components = {
 	td: ({ children, ...props }) => <td {...props} className="px-2.5 py-1.5 align-top leading-5">{children}</td>,
 }
 
-export function MarkdownContent({ markdown, className, variant = "default" }: { markdown: string; className?: string; variant?: "default" | "terminal" }) {
+const compactComponents: Components = {
+	...components,
+	h1: ({ children }) => <span className="font-semibold text-[var(--console-ink)]">{children} </span>,
+	h2: ({ children }) => <span className="font-semibold text-[var(--console-ink)]">{children} </span>,
+	h3: ({ children }) => <span className="font-semibold text-[var(--console-ink)]">{children} </span>,
+	h4: ({ children }) => <span className="font-semibold text-[var(--console-ink)]">{children} </span>,
+	p: ({ children }) => <span className="mr-1.5 inline leading-snug last:mr-0">{children}</span>,
+	strong: ({ children }) => <strong className="font-semibold text-[var(--console-ink)]">{children}</strong>,
+	ul: ({ children }) => <span className="inline space-x-1">{children}</span>,
+	ol: ({ children }) => <span className="inline space-x-1">{children}</span>,
+	li: ({ children }) => <span className="mr-2 inline before:mr-1 before:text-[#62e1c3] before:content-['·']">{children}</span>,
+	blockquote: ({ children }) => <span className="italic text-[var(--console-muted)]">{children}</span>,
+	code: ({ children }) => (
+		<code className="rounded bg-[#101820] px-1 py-0.5 font-mono text-[0.9em] text-[#75e4c7]">{children}</code>
+	),
+}
+
+export function normalizeStreamingMarkdown(raw: string): string {
+	let out = raw
+	const backticks = (out.match(/`/g) ?? []).length
+	if (backticks % 2 === 1) out += "`"
+	const boldMarkers = (out.match(/\*\*/g) ?? []).length
+	if (boldMarkers % 2 === 1) out += "**"
+	const underscoreBold = (out.match(/__/g) ?? []).length
+	if (underscoreBold % 2 === 1) out += "__"
+	return out
+}
+
+export function MarkdownContent({
+	markdown,
+	className,
+	variant = "default",
+}: {
+	markdown: string
+	className?: string
+	variant?: "default" | "terminal" | "compact"
+}) {
+	const safeMarkdown = variant === "compact" ? normalizeStreamingMarkdown(markdown) : markdown
+	const selected =
+		variant === "terminal"
+			? terminalComponents
+			: variant === "compact"
+				? compactComponents
+				: components
 	return (
 		<div className={cn("min-w-0 break-words text-[12px] text-[#c7d3d6]", className)}>
-			<ReactMarkdown remarkPlugins={[remarkGfm]} components={variant === "terminal" ? terminalComponents : components}>
-				{markdown}
+			<ReactMarkdown remarkPlugins={[remarkGfm]} components={selected}>
+				{safeMarkdown}
 			</ReactMarkdown>
 		</div>
 	)
