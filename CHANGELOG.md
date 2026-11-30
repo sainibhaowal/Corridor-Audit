@@ -4,21 +4,48 @@ CorridorAudit release history. Versions follow the policy in [docs/VERSIONING.md
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [0.5.0] - 2026-11-30
+
+Feature and reliability release covering evidence-aware audits, resumable agent runs, clearer verdicts and analytics, provider reliability, and reconciled demonstration data. This release contains the changes recorded as Unreleased since `v0.4.0` and the subsequent fixes, documentation, and fixture updates through commit `bbf10ee`.
+
 ### Added
 
-- **Structured `DataTrustReport` on Verdicts & Exports:** Added `dataTrust` (`level`: `VERIFIED_OBSERVED` | `PARTIAL_WITH_ASSUMPTIONS` | `UNVERIFIED_ESTIMATE`, `missingFields`, `assumptions`, `warnings`, `evaluatedChecks`, `skippedChecks`) across `AuditVerdict`, Live Run Console, Case Inspector modal, and TXT/CSV/PDF/JSON reports (`src/core/types.ts`, `src/runtime/tools/audit-tools.ts`, `src/core/reports/export-formats.ts`).
-- **End-to-End Data-Trust & Failure-Halt Tests:** Added `tests/data-trust-e2e.test.ts` and `tests/rate-limit-checkpoint-e2e.test.ts` plus sibling-halt and frozen-timer tests in `tests/trajectory-persistence.test.ts`.
-- **Structured Verdict Audit Briefs & Same-Currency Parity:** Updated `finalize_settlement_action` (`audit-tools.ts`), `live-run-model.ts`, and `export-formats.ts` to format every audit verdict into structured Markdown sections (`Finding`, `Key Audit Breakdown`, `Evidence & Data Trust`), strip raw Markdown cleanly in TXT/CSV/PDF exports, and treat same-currency parity as exact rather than flagging skipped `fx` as an assumption.
-- **Structured UI Verdict Breakdown Cards:** Added `deriveVerdictBrief` (`src/components/live-run-model.ts`) so `VerdictPanel` (`live-run-console.tsx`) and `CaseInspectorModal` render clean, scannable verdict headers, aligned `label | detail` breakdown rows, and bulleted verification notes even for legacy unformatted verdicts.
-- **Real-Time & Completed Markdown Rendering Across Agent Cards & Traces:** Added `normalizeStreamingMarkdown` and `variant="compact"` (`compactComponents`) in `src/components/markdown-content.tsx`, replaced negative slice truncation (`tail`) with word-boundary `cleanMarkdownPreview` (`live-run-model.ts`), and wired `<MarkdownContent />` into `LeadAgentCard`, `SpecialistCard`, `ToolRow` (`live-run-console.tsx`), and `AgentTraceTree` (`agent-trace-tree.tsx`) so live streaming tokens and finished outputs never display raw `**` or chopped mid-word fragments.
-- **Interactive Fintech Analytics Suite & Pointer-Following Tooltips:** Upgraded `CorridorAnalyticsPanel` (`corridor-analytics-panel.tsx`, backed by `corridor-analytics-model.ts`) and `TraceWaterfall` (`trace-waterfall.tsx`) with theme-aware (`--console-*`) full-width trend charts (smooth cubic spline/area/bar modes, Y-axis ticks, X-axis case/corridor labels, `AVG` benchmark line, Peak/Avg/Latest summary strip, `Leak bps`/`FX bps`/`Fees`/`Volume` metrics), center-readout Donut & Stacked attribution bars, interactive Case Risk Heat-Matrix tiles, Trust Progress meters, and cursor-following edge-aware tooltips across every chart and Gantt span.
-- **Rate-Limit Pause Checkpointing & Auto-Resume:** Added `classifyProviderError`, `ProviderPauseError`, minimal `probeReadiness()` pulse check, encrypted `__plan__` + `__pause_meta__` checkpoints (`CHK-...`), `paused_rate_limit` SQLite status, partial-checkpoint resume skipping Phase 0 & completed specialists, background `startRateLimitPulseWorker` (`30s`–`5m` backoff), Settings/manual resume hooks, and the amber `Paused · Checkpoint` UI banner (`PauseCheckpointPanel`).
+- **Structured `DataTrustReport` on verdicts and exports:** Added `dataTrust` (`level`: `VERIFIED_OBSERVED` | `PARTIAL_WITH_ASSUMPTIONS` | `UNVERIFIED_ESTIMATE`, `missingFields`, `assumptions`, `warnings`, `evaluatedChecks`, `skippedChecks`) across `AuditVerdict`, the Live Run Console, Case Inspector modal, and TXT/CSV/PDF/JSON reports (`src/core/types.ts`, `src/runtime/tools/audit-tools.ts`, `src/core/reports/export-formats.ts`).
+- **Tolerant partial JSON ingestion:** `case-schema.ts` and `normalize-upload.ts` normalize nullable optional fields, `"evidence_gap"` source refs, empty optional strings, and omitted non-monetary invoice/wire metadata into `settlementEvidence: "incomplete"` with explicit `missingFields` and `assumptions`, rather than rejecting partial payloads with HTTP `400`.
+- **Partial-delegation and specialist fallbacks:** `computeCaseAuditNumbers`, `finalize_settlement_action`, `trajectory-observer.ts`, and specialist tools (`terms-tools.ts`, `fx-tools.ts`, `wire-tools.ts`, `anomaly-tools.ts`) compute deterministic math on partial specialist sets, avoid silent unverified claims (including claims that require account history or fee-bearer clauses), and finalize incomplete cases as `EVIDENCE_INCOMPLETE`.
+- **Rate-limit pause checkpointing and auto-resume:** Added `classifyProviderError`, `ProviderPauseError`, `probeReadiness()` pulse check, encrypted `__plan__` and `__pause_meta__` checkpoints (`CHK-...`), SQLite status `paused_rate_limit`, resume from partial checkpoints while skipping Phase 0 and completed specialists, background `startRateLimitPulseWorker` with `30s`–`5m` backoff, Settings/manual resume hooks, and the amber `PauseCheckpointPanel` banner.
+- **Structured verdict briefs and same-currency parity:** Updated `finalize_settlement_action` (`audit-tools.ts`), `live-run-model.ts`, and `export-formats.ts` to format each verdict into `Finding`, `Key Audit Breakdown`, and `Evidence & Data Trust` Markdown sections, strip raw Markdown cleanly in TXT/CSV/PDF exports, and treat same-currency parity as exact rather than flagging skipped `fx` as an assumption.
+- **Structured UI verdict breakdown cards:** Added `deriveVerdictBrief` (`src/components/live-run-model.ts`) so `VerdictPanel` (`live-run-console.tsx`) and `CaseInspectorModal` render verdict headers, aligned `label | detail` breakdown rows, and verification notes, including for legacy unformatted verdicts.
+- **Live and completed Markdown rendering across cards and traces:** Added `normalizeStreamingMarkdown` and `variant="compact"` (`compactComponents`) in `src/components/markdown-content.tsx`, replaced negative-slice truncation (`tail`) with word-boundary `cleanMarkdownPreview` (`live-run-model.ts`), and wired `<MarkdownContent />` into `LeadAgentCard`, `SpecialistCard`, and `ToolRow` (`live-run-console.tsx`) and `AgentTraceTree` (`agent-trace-tree.tsx`). Streaming and finished output no longer expose raw `**` markers or previews cut mid-word.
+- **Interactive fintech analytics suite and pointer-following tooltips:** Expanded `CorridorAnalyticsPanel` (`corridor-analytics-panel.tsx`, backed by `corridor-analytics-model.ts`) and `TraceWaterfall` (`trace-waterfall.tsx`) with theme-aware `--console-*` charts; smooth spline, area, and bar modes; Y-axis ticks; X-axis case/corridor labels; `AVG` benchmark line; Peak/Avg/Latest summary strip; Leak bps, FX bps, Fees, and Volume metrics; center-readout donut and stacked attribution bars; Case Risk Heat-Matrix tiles; Trust Progress meters; and cursor-following, edge-aware tooltips across charts and Gantt spans.
+- **End-to-end data-trust and failure-halt tests:** Added `tests/data-trust-e2e.test.ts` and `tests/rate-limit-checkpoint-e2e.test.ts`, plus sibling-halt and frozen-timer tests in `tests/trajectory-persistence.test.ts`.
+- **System design study material:** Added question-by-question architecture and implementation notes, then organized the material under `docs/system-questions` with a dedicated index.
 
 ### Changed
 
-- **Tolerant Partial JSON Ingestion:** `case-schema.ts` and `normalize-upload.ts` normalize nullable optional fields, `"evidence_gap"` source refs, empty optional strings, and omitted non-monetary invoice/wire metadata into `settlementEvidence: "incomplete"` with explicit `missingFields` and `assumptions` instead of rejecting partial payloads with HTTP `400`.
-- **Partial-Delegation & Specialist Fallbacks:** `computeCaseAuditNumbers`, `finalize_settlement_action`, `trajectory-observer.ts`, and specialist tools (`terms-tools.ts`, `fx-tools.ts`, `wire-tools.ts`, `anomaly-tools.ts`) compute deterministic math on partial specialist sets, avoid silent unverified claims (such as missing account history or missing fee-bearer clauses), and finalize incomplete cases as `EVIDENCE_INCOMPLETE`.
-- **Runtime Reliability & UI Timer Accuracy:** Added per-request and stream-idle timeouts (`LLM_REQUEST_TIMEOUT_MS`, default `90000` ms), 4-attempt retry with shared OpenAI cooldown in `providers.ts`, startup `requeueInterruptedCases()`, sibling-agent halting in `failCaseRun`, latest-run trajectory isolation, and frozen run/agent timers upon completion or failure (`live-run-model.ts`, `corridor-workspace.tsx`, `agent-trace-tree.tsx`). All 119 automated tests pass.
+- **Provider API and retry behavior:** The OpenAI integration now uses the Responses API, requests high reasoning effort when supported, falls back when a provider rejects that setting, and applies `LLM_REQUEST_TIMEOUT_MS` (default `90000` ms), stream-idle timeouts, four-attempt retries, and shared OpenAI cooldown handling for rate limits.
+- **Runtime recovery and run visibility:** Startup `requeueInterruptedCases()` requeues interrupted work; `failCaseRun` halts sibling agents; reruns isolate the latest run trajectory; run and agent timers freeze on completion or failure (`live-run-model.ts`, `corridor-workspace.tsx`, `agent-trace-tree.tsx`); and stalled agent loops and rate-limit interruption paths are handled explicitly.
+- **Audit calculations and trust claims:** Deterministic calculations and finalization now tolerate partial specialist results, record checks that were skipped, and avoid unsupported claims when account history or fee-bearer terms are absent. Same-currency parity is treated as exact rather than as an unverified FX assumption.
+- **Security and reverse-proxy behavior:** Origin checks account for the configured reverse-proxy context, and public logo assets remain accessible through middleware.
+- **Synthetic demonstration fixtures:** Reconciled the one-at-a-time cases, provider-source exports, and real-world-format examples for consistent amounts, signs, currencies, references, fees, and balances. Documented that these records are synthetic; the three intentionally incomplete fixtures remain incomplete by design. Fixture consistency was checked locally; no VPS upload or live-app result is claimed.
+- **Documentation:** Updated technical and API documentation for data-trust reporting, verdicts, schema, runtime recovery, and chart behavior. Added interview-preparation deep dives and moved architecture Q&A material into `docs/system-questions`.
+- **Release presentation:** Updated the landing page version labels to match the `0.5.0` package release.
+
+### Fixed
+
+- Prevented audit loops and corrected rerun behavior around OpenAI rate limits.
+- Fixed false same-currency FX trust assumptions and improved handling of incomplete evidence.
+- Removed a duplicate Activity icon in the collapsed workspace sidebar.
+- Corrected inconsistent synthetic payment examples and reconciliation totals across the dataset.
+
+### Verification
+
+- `npm run typecheck` passed.
+- `npm run build` passed for application version `0.5.0`.
+- `npm run build:web` passed with landing-page version labels set to `0.5.0`.
+- Automated test results recorded during the pre-release work: 119 tests passed.
 
 ## [0.4.0] - 2026-11-29
 

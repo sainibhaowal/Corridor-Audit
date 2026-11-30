@@ -60,7 +60,7 @@ export function Footer() {
                 All systems nominal
               </span>
               <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-lp-faint">
-                v0.4.0 / Mozaik 6.0
+                v0.5.0 / Mozaik 6.0
               </span>
             </div>
             <div className="mt-6 flex items-center gap-2">

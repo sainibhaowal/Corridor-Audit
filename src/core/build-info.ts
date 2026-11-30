@@ -15,7 +15,7 @@ export const BUILD_PROVENANCE: BuildProvenance = {
 	appVersion,
 	sourceRevision,
 	workingTree: treeState === "clean" || treeState === "modified" ? treeState : "unknown",
-	auditRulesVersion: "0.1.0",
+	auditRulesVersion: "0.2.0",
 }
 
 export function formatBuildLabel(provenance = BUILD_PROVENANCE): string {

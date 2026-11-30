@@ -87,7 +87,7 @@ export function Header() {
             <span className="mx-2 text-lp-line-strong">/</span> 11 parsers ready
           </span>
           <span className="flex items-center gap-2">
-            <span className="text-lp-accent">v0.4.0</span>
+            <span className="text-lp-accent">v0.5.0</span>
             <span className="text-lp-line-strong">/</span>
             <span>UTC</span>
           </span>
@@ -140,7 +140,7 @@ export function Header() {
 
           <div className="flex items-center gap-2">
             <span className="mr-1 hidden rounded-full border border-lp-line px-2.5 py-1 font-mono text-[9px] tracking-[0.12em] text-lp-faint xl:block">
-              v0.4.0
+              v0.5.0
             </span>
             <button
               ref={themeButtonRef}

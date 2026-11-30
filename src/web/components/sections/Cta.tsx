@@ -92,7 +92,7 @@ export function Cta() {
                   <PanelLabel>Quickstart</PanelLabel>
                   <span className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-lp-accent">
                     <StatusDot pulse />
-                    v0.4.0
+                    v0.5.0
                   </span>
                 </div>
 
