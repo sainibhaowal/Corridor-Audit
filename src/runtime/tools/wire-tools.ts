@@ -6,6 +6,7 @@ import { parseCamt053Xml } from "../../core/parsers/camt053-parser"
 import { parseSingleMt103 } from "../../core/parsers/mt103-parser"
 import type { OrphanMatchCandidate, SourceRef, WireAssessment } from "../../core/types"
 import { resolveRuntime } from "../corridor-runtime"
+import { addUniqueNote } from "./trust-helpers"
 
 const CaseIdSchema = z.object({ caseId: z.string() })
 const WireIdSchema = z.object({ caseId: z.string().optional(), wireId: z.string().optional() })
@@ -28,6 +29,15 @@ function ensureWireAssessment(caseId: string): WireAssessment | undefined {
 	if (existing) return existing
 	const c = state.casesById.get(caseId)
 	if (!c) return undefined
+	const missingFields: string[] = []
+	const warnings: string[] = []
+	if (c.missingFields?.includes("wire.senderCharges/receiverCharges")) {
+		missingFields.push("wire.senderCharges/receiverCharges")
+		warnings.push("Sender and/or receiver charge arrays were absent in the supplied wire record.")
+	}
+	if (!c.wire.remittanceInfo || c.wire.remittanceInfo.trim().length === 0) {
+		missingFields.push("wire.remittanceInfo")
+	}
 	const fresh: WireAssessment = {
 		caseId,
 		wireId: c.wire.wireId,
@@ -40,6 +50,8 @@ function ensureWireAssessment(caseId: string): WireAssessment | undefined {
 		normalizedTotalDeductedFeesMinor: 0,
 		splitPaymentCount: 1 + (c.candidateWires?.length ?? 0),
 		splitTotalSettledMinor: c.wire.settledAmount.amountMinor,
+		missingFields,
+		warnings,
 		sourceRefs: [...(c.wire.sourceRefs ?? [])],
 	}
 	state.wireByCaseId.set(caseId, fresh)
@@ -300,6 +312,9 @@ export const matchOrphanWireTool: Tool = {
 				field: "orphan_match",
 				rawExcerpt: `Matched stripped wire ${wire.wireId} -> ${best.invoiceId} (score ${best.score}/100: ${best.reasons.join("; ")})`,
 			})
+			state.wireByCaseId.set(c.caseId, assessment)
+		} else if (assessment && !assessment.matchedInvoiceId) {
+			assessment.warnings = addUniqueNote(assessment.warnings, "No open invoice matched this unlinked wire within sender/date/amount tolerance.")
 			state.wireByCaseId.set(c.caseId, assessment)
 		}
 

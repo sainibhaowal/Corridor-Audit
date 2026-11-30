@@ -41,7 +41,7 @@ import {
 import type { PendingBreakpointDecision } from "@/core/types"
 import { MarkdownContent } from "@/components/markdown-content"
 import type { CaseStreamEntry, QueueStats } from "./corridor-types"
-import { verdictStatusLabel } from "./corridor-types"
+import { dataTrustLabel, verdictStatusLabel } from "./corridor-types"
 import {
 	AGENT_META,
 	AGENT_ORDER,
@@ -978,9 +978,39 @@ function VerdictPanel({
 				</div>
 			</div>
 			<div className="mt-4 border-t border-[var(--console-line)] pt-3.5">
-				<div className="console-label mb-2">Audit summary</div>
+				<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+					<div className="console-label">Audit summary</div>
+					{verdict.dataTrust ? (
+						<ToneTag tone={verdict.dataTrust.level === "VERIFIED_OBSERVED" ? "ok" : verdict.dataTrust.level === "PARTIAL_WITH_ASSUMPTIONS" ? "warn" : "bad"}>
+							{dataTrustLabel(verdict.dataTrust.level)}
+						</ToneTag>
+					) : null}
+				</div>
 				<MarkdownContent markdown={verdict.plainEnglishSummary} className="text-[12px] leading-[1.65] text-[var(--console-ink)] md:text-[12.5px]" />
 			</div>
+			{verdict.dataTrust && (verdict.dataTrust.missingFields.length > 0 || verdict.dataTrust.assumptions.length > 0 || verdict.dataTrust.warnings.length > 0) ? (
+				<div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-[var(--console-ink)]">
+					<div className="console-label text-amber-300">Data trust &amp; source gaps</div>
+					{verdict.dataTrust.missingFields.length > 0 ? (
+						<div className="mt-1">
+							<span className="font-semibold text-[var(--console-muted)]">Missing fields: </span>
+							<span className="font-mono text-[10.5px]">{verdict.dataTrust.missingFields.join(", ")}</span>
+						</div>
+					) : null}
+					{verdict.dataTrust.assumptions.length > 0 ? (
+						<div className="mt-1 text-[var(--console-muted)]">
+							<span className="font-semibold">Assumptions: </span>
+							{verdict.dataTrust.assumptions.join(" · ")}
+						</div>
+					) : null}
+					{verdict.dataTrust.warnings.length > 0 ? (
+						<div className="mt-1 text-amber-200">
+							<span className="font-semibold">Warnings: </span>
+							{verdict.dataTrust.warnings.join(" · ")}
+						</div>
+					) : null}
+				</div>
+			) : null}
 			<div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
 				{[
 					{ label: "Invoiced", value: moneyLabel(numbers.invoicedMinor, numbers.invoicedCurrency) },

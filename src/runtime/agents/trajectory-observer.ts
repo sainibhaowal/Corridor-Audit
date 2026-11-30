@@ -6,8 +6,16 @@ import {
 	SituationSpecification,
 } from "@mozaik-ai/core"
 import { computeRecoverableOurViolationMinor, formatMoney } from "../../core/money"
-import { getCorridorDb } from "../../core/db/database"
+import { DEFAULT_WORKSPACE_ID, getCorridorDb } from "../../core/db/database"
+import { resolveWithholdingPolicy } from "../../core/policies/tax-profile"
 import { publishCorridorEvent, resolveRuntime } from "../corridor-runtime"
+import {
+	addUniqueNote,
+	synthesizeFallbackAnomaly,
+	synthesizeFallbackFx,
+	synthesizeFallbackTerms,
+	synthesizeFallbackWire,
+} from "../tools/trust-helpers"
 import { getActiveCaseForAgent, getAgentRoleMap } from "./corridor-agents"
 
 function extractStreamDelta(payload: unknown): { answerDelta?: string; reasoningDelta?: string } {
@@ -165,7 +173,7 @@ export function createTrajectoryObserver(agents: Parameters<typeof getAgentRoleM
 				})
 
 				if (info.role !== "auditor") {
-					const rolePayload =
+					let rolePayload =
 						info.role === "terms"
 							? state.termsByCaseId.get(caseId)
 							: info.role === "fx"
@@ -173,16 +181,51 @@ export function createTrajectoryObserver(agents: Parameters<typeof getAgentRoleM
 								: info.role === "wire"
 									? state.wireByCaseId.get(caseId)
 									: state.anomalyByCaseId.get(caseId)
-					try {
-						if (rolePayload !== undefined) {
-							getCorridorDb().saveCaseCheckpoint({ caseId, role: info.role, payload: rolePayload })
+					if (rolePayload === undefined) {
+						const caseRecord = state.casesById.get(caseId)
+						if (!caseRecord) {
+							state.failCaseRun(caseId, runId, "barrier", `${info.name} finished without a loaded case record.`, info.name)
+							return
 						}
+						const warn = `${info.name} completed without writing structured output; incomplete fallback assessment synthesized so Lead Auditor can finalize with caveats.`
+						if (info.role === "terms") {
+							const taxProfile = getCorridorDb().getCurrentTaxPolicy(DEFAULT_WORKSPACE_ID)
+							const taxPolicy = resolveWithholdingPolicy({
+								invoiceRateBps: caseRecord.invoice?.withholdingTaxRateBps,
+								workspaceRateBps: taxProfile.withholdingTaxBps,
+								taxCountry: taxProfile.country,
+							})
+							const synth = synthesizeFallbackTerms({
+								caseRecord,
+								taxRateBps: taxPolicy.rateBps,
+								taxSource: taxPolicy.source,
+								taxCountry: taxPolicy.taxCountry,
+								taxPolicyVersionId: taxProfile.id,
+							})
+							synth.warnings = addUniqueNote(synth.warnings, warn)
+							state.termsByCaseId.set(caseId, synth)
+							rolePayload = synth
+						} else if (info.role === "fx") {
+							const synth = synthesizeFallbackFx(caseRecord)
+							synth.warnings = addUniqueNote(synth.warnings, warn)
+							state.fxByCaseId.set(caseId, synth)
+							rolePayload = synth
+						} else if (info.role === "wire") {
+							const synth = synthesizeFallbackWire(caseRecord)
+							synth.warnings = addUniqueNote(synth.warnings, warn)
+							state.wireByCaseId.set(caseId, synth)
+							rolePayload = synth
+						} else {
+							const synth = synthesizeFallbackAnomaly(caseRecord)
+							synth.warnings = addUniqueNote(synth.warnings, warn)
+							state.anomalyByCaseId.set(caseId, synth)
+							rolePayload = synth
+						}
+					}
+					try {
+						getCorridorDb().saveCaseCheckpoint({ caseId, role: info.role, payload: rolePayload })
 					} catch {
 						// Best-effort checkpoint persistence; in-memory state continues cleanly.
-					}
-					if (rolePayload === undefined) {
-						state.failCaseRun(caseId, runId, "barrier", `${info.name} finished without recording its required assessment.`, info.name)
-						return
 					}
 					const allDone = state.markRoleComplete(caseId, info.role)
 					const overlaps = buildOverlapSignals(caseId)

@@ -43,3 +43,13 @@ stateDiagram-v2
     CleanClose --> [*]
     Aborted --> [*]
 ```
+
+---
+
+## 5. Graceful Incomplete-Evidence & Data-Trust Finalization
+
+Source files and webhook payloads from real payment processors or ERPs often omit fields (such as `bankAppliedRate`, `vendorIban`, `priorAccountRef`, `valueDate`, or `contractedChargeBearer`) or require only a subset of specialist agents (for example, same-currency wires skipping `FxBenchmarkAgent`).
+
+- **No false failures on sparse records:** Specialists record `missingFields`, `assumptions`, and `warnings` inside their assessments rather than silently inventing unverified dates or asserting contract breaches without a contract clause. If a specialist completes without writing a structured slot on an active run, `TrajectoryObserver` synthesizes an incomplete fallback slot with a warning so the barrier advances to `AuditorAgent`.
+- **Lead Auditor synthesis & `dataTrust`:** `computeCaseAuditNumbers` and `finalize_settlement_action` combine whichever specialist checks executed with deterministic fallbacks for skipped roles, attach a structured `dataTrust` object (`VERIFIED_OBSERVED`, `PARTIAL_WITH_ASSUMPTIONS`, or `UNVERIFIED_ESTIMATE`), force `EVIDENCE_INCOMPLETE` when core evidence is absent, and surface the exact gaps in the verdict card, Case Inspector, and TXT/CSV/PDF exports.
+- **Provider vs. data failures:** True infrastructure failures (API key errors, timeouts, or HTTP `429` limits) halt all active agents cleanly on the current `runId` and freeze elapsed timers so the operator can inspect the error and trigger **Re-run audit**.

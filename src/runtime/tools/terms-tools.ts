@@ -11,6 +11,7 @@ import type { ChargeBearerClause, SourceRef, TermsAssessment } from "../../core/
 import { DEFAULT_WORKSPACE_ID, getCorridorDb } from "../../core/db/database"
 import { resolveWithholdingPolicy } from "../../core/policies/tax-profile"
 import { resolveRuntime } from "../corridor-runtime"
+import { addUniqueNote } from "./trust-helpers"
 
 const CaseIdSchema = z.object({ caseId: z.string().min(1) })
 const IbanBicSchema = z.object({
@@ -45,6 +46,19 @@ function ensureTermsAssessment(caseId: string): TermsAssessment {
 	})
 	const expectedCurrency = inv?.expectedAmount.currency ?? c?.wire.instructedAmount?.currency ?? "USD"
 	const expectedSettlementCurrency = inv?.expectedSettlementCurrency ?? c?.wire.settledAmount.currency ?? "USD"
+	const missingFields: string[] = []
+	const assumptions: string[] = []
+	const warnings: string[] = []
+	if (!inv) {
+		missingFields.push("invoice.contractRecord")
+		warnings.push("No invoice or contract was supplied; charge-bearer clause compliance cannot be verified.")
+	} else if (c?.missingFields?.includes("invoice.contractedChargeBearer")) {
+		missingFields.push("invoice.contractedChargeBearer")
+		assumptions.push("Contracted charge bearer was missing from source invoice; fallback SHA used without asserting OUR liability.")
+	}
+	if (taxPolicy.source === "workspace_profile") {
+		assumptions.push(`Used workspace tax profile ${taxProfile.id} (${taxPolicy.taxCountry}, ${taxPolicy.rateBps} bps) because invoice omitted withholding tax.`)
+	}
 	const draft: TermsAssessment = {
 		caseId,
 		invoiceId: inv?.invoiceId ?? `UNLINKED-${caseId}`,
@@ -61,6 +75,9 @@ function ensureTermsAssessment(caseId: string): TermsAssessment {
 		lineItemComputedMinor: inv?.expectedAmount.amountMinor ?? 0,
 		clauseBreachDetected: false,
 		clauseSummary: "Pending evaluation",
+		missingFields,
+		assumptions,
+		warnings,
 		sourceRefs: [],
 	}
 	state.termsByCaseId.set(caseId, draft)
@@ -222,6 +239,8 @@ export const validateIbanBicFormatTool: Tool = {
 			assessment.ibanValid = ibanCheck.valid
 			assessment.ibanIssue = ibanCheck.reason
 			assessment.bicValid = bicCheck.valid
+			if (!iban) assessment.missingFields = addUniqueNote(assessment.missingFields, "invoice.vendorIban")
+			if (!bic) assessment.missingFields = addUniqueNote(assessment.missingFields, "invoice.vendorBic")
 			if (iban) {
 				assessment.sourceRefs.push({
 					sourceType: "invoice",
@@ -311,6 +330,7 @@ export const evaluateFeeClauseTool: Tool = {
 		const c = state.casesById.get(caseId)
 		const assessment = ensureTermsAssessment(caseId)
 
+		const contractClauseMissing = !c?.invoice || Boolean(c.missingFields?.includes("invoice.contractedChargeBearer"))
 		const invoiceBearer: ChargeBearerClause =
 			args.invoiceBearer ?? c?.invoice?.contractedChargeBearer ?? "SHA"
 		const wireBearer: ChargeBearerClause = args.wireBearer ?? c?.wire.chargeBearer ?? invoiceBearer
@@ -318,12 +338,14 @@ export const evaluateFeeClauseTool: Tool = {
 			args.receiverChargesCount ??
 			((c?.wire.receiverCharges.length ?? 0) + (c?.wire.repairFee ? 1 : 0))
 
-		const isOur = invoiceBearer === "OUR" || wireBearer === "OUR"
+		const isOur = !contractClauseMissing && (invoiceBearer === "OUR" || wireBearer === "OUR")
 		const breachDetected = isOur && receiverCount > 0
-		const bearerMismatch = invoiceBearer !== wireBearer
+		const bearerMismatch = !contractClauseMissing && invoiceBearer !== wireBearer
 
 		assessment.clauseBreachDetected = breachDetected
-		assessment.clauseSummary = breachDetected
+		assessment.clauseSummary = contractClauseMissing
+			? `Contracted charge-bearer clause was not supplied; cannot verify fee-bearer liability from missing contract terms.`
+			: breachDetected
 			? `POTENTIAL DISCREPANCY: Submitted invoice terms specify ${invoiceBearer}, submitted wire records ${wireBearer}, and ${receiverCount} receiver deduction(s). Confirm against the original contract and bank statement.`
 				: bearerMismatch
 					? `POTENTIAL BEARER MISMATCH: Submitted invoice terms specify ${invoiceBearer}; submitted wire records ${wireBearer}. Confirm against the original contract and bank statement.`

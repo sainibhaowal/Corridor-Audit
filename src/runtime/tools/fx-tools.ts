@@ -4,6 +4,7 @@ import { fetchEcbMidMarketRate } from "../../core/fx/frankfurter-client"
 import { computeFxSpread, computeTaxWithholding, convertMinorUnits, formatMoney } from "../../core/money"
 import type { FxAssessment, SourceRef } from "../../core/types"
 import { resolveRuntime } from "../corridor-runtime"
+import { addUniqueNote } from "./trust-helpers"
 
 const FetchRateSchema = z.object({
 	caseId: z.string().optional(),
@@ -60,7 +61,7 @@ export const fetchEcbMidMarketRateTool: Tool = {
 			c?.invoice?.expectedAmount.currency ??
 			"EUR"
 		const toCurrency = args.toCurrency ?? c?.wire.settledAmount.currency ?? "USD"
-		const valueDate = args.valueDate ?? c?.wire.valueDate ?? "2026-11-24"
+		const valueDate = args.valueDate ?? c?.wire.valueDate ?? new Date().toISOString().slice(0, 10)
 
 		const rateRecord = await fetchEcbMidMarketRate({ fromCurrency, toCurrency, valueDate })
 		if (args.caseId) {
@@ -111,7 +112,7 @@ export const normalizeCurrencyAmountTool: Tool = {
 		const rate =
 			args.rate ??
 			cached?.midMarketRate ??
-			(await fetchEcbMidMarketRate({ fromCurrency, toCurrency, valueDate: c?.wire.valueDate ?? "2026-11-24" }))
+			(await fetchEcbMidMarketRate({ fromCurrency, toCurrency, valueDate: c?.wire.valueDate ?? new Date().toISOString().slice(0, 10) }))
 				.midMarketRate
 
 		const convertedMinor = convertMinorUnits(amountMinor, fromCurrency, toCurrency, rate)
@@ -222,6 +223,21 @@ export const computeFxSpreadMinorTool: Tool = {
 			},
 		]
 
+		let missingFields: string[] = []
+		let assumptions: string[] = []
+		let warnings: string[] = []
+		if (c.missingFields?.includes("wire.valueDate")) {
+			missingFields = addUniqueNote(missingFields, "wire.valueDate")
+			assumptions = addUniqueNote(assumptions, `Used fallback FX date ${c.wire.valueDate} because wire value date was missing.`)
+		}
+		if (c.wire.bankAppliedRate === undefined && from.toUpperCase() !== to.toUpperCase()) {
+			missingFields = addUniqueNote(missingFields, "wire.bankAppliedRate")
+			assumptions = addUniqueNote(assumptions, "Bank applied FX rate was not supplied; spread estimated from net cash vs ECB benchmark minus disclosed fees.")
+		}
+		if (rateRecord.source === "bundled_ecb_cache") {
+			warnings = addUniqueNote(warnings, `Live Frankfurter ECB feed unavailable for ${rateRecord.requestedDate}; used bundled ECB cache (${rateRecord.ecbRateDate}).`)
+		}
+
 		const assessment: FxAssessment = {
 			caseId: args.caseId,
 			rateRecord,
@@ -230,6 +246,9 @@ export const computeFxSpreadMinorTool: Tool = {
 			fxSpreadBps: spread.fxSpreadBps,
 			corridorBenchmarkBps: 35,
 			corridorStatus,
+			missingFields,
+			assumptions,
+			warnings,
 			sourceRefs: refs,
 			agentSummary: `ECB expected ${formatMoney(spread.midMarketExpectedMinor, to)}; hidden FX spread ${formatMoney(spread.fxSpreadLossMinor, to)} (${(spread.fxSpreadBps / 100).toFixed(2)}%)`,
 		}

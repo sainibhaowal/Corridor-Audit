@@ -172,3 +172,10 @@ export function verdictStatusLabel(status: string): string {
 	if (status === "REVIEW_REQUEST_INVALIDATED") return "Review Request Invalidated"
 	return status.replace(/_/g, " ")
 }
+
+export function dataTrustLabel(level?: string): string {
+	if (level === "VERIFIED_OBSERVED") return "Verified observed sources"
+	if (level === "PARTIAL_WITH_ASSUMPTIONS") return "Partial evidence · assumptions applied"
+	if (level === "UNVERIFIED_ESTIMATE") return "Incomplete / unverified source evidence"
+	return "Supplied evidence"
+}

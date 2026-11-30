@@ -4,7 +4,16 @@ CorridorAudit release history. Versions follow the policy in [docs/VERSIONING.md
 
 ## [Unreleased]
 
-Future changes will be recorded here.
+### Added
+
+- **Structured `DataTrustReport` on Verdicts & Exports:** Added `dataTrust` (`level`: `VERIFIED_OBSERVED` | `PARTIAL_WITH_ASSUMPTIONS` | `UNVERIFIED_ESTIMATE`, `missingFields`, `assumptions`, `warnings`, `evaluatedChecks`, `skippedChecks`) across `AuditVerdict`, Live Run Console, Case Inspector modal, and TXT/CSV/PDF/JSON reports (`src/core/types.ts`, `src/runtime/tools/audit-tools.ts`, `src/core/reports/export-formats.ts`).
+- **End-to-End Data-Trust & Failure-Halt Tests:** Added `tests/data-trust-e2e.test.ts` plus sibling-halt and frozen-timer tests in `tests/trajectory-persistence.test.ts`.
+
+### Changed
+
+- **Tolerant Partial JSON Ingestion:** `case-schema.ts` and `normalize-upload.ts` normalize nullable optional fields, `"evidence_gap"` source refs, empty optional strings, and omitted non-monetary invoice/wire metadata into `settlementEvidence: "incomplete"` with explicit `missingFields` and `assumptions` instead of rejecting partial payloads with HTTP `400`.
+- **Partial-Delegation & Specialist Fallbacks:** `computeCaseAuditNumbers`, `finalize_settlement_action`, `trajectory-observer.ts`, and specialist tools (`terms-tools.ts`, `fx-tools.ts`, `wire-tools.ts`, `anomaly-tools.ts`) compute deterministic math on partial specialist sets, avoid silent unverified claims (such as missing account history or missing fee-bearer clauses), and finalize incomplete cases as `EVIDENCE_INCOMPLETE`.
+- **Runtime Reliability & UI Timer Accuracy:** Added per-request and stream-idle timeouts (`LLM_REQUEST_TIMEOUT_MS`), 4-attempt retry with shared OpenAI cooldown in `providers.ts`, startup `requeueInterruptedCases()`, sibling-agent halting in `failCaseRun`, latest-run trajectory isolation, and frozen run/agent timers upon completion or failure (`live-run-model.ts`, `corridor-workspace.tsx`, `agent-trace-tree.tsx`).
 
 ## [0.4.0] - 2026-11-29
 

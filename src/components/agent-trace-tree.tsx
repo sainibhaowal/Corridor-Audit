@@ -29,8 +29,12 @@ export function AgentTraceTree({
 	const completedSpecialists = specialists.filter((a) => a.status === "done").length
 	const totalTools = visibleAgents.reduce((sum, a) => sum + Object.keys(a.tools).length, 0)
 	const totalThoughts = visibleAgents.filter((a) => Boolean(a.reasoning) || a.thinking).length
-	const isRunning = visibleAgents.some((a) => a.status === "running")
-	const endMs = entry.verdict ? Date.parse(entry.verdict.completedAt) : timelineNow
+	const runFailed = entry.events.some((event) => event.kind === "agent.failed" || event.kind === "error")
+	const lastEvent = entry.events[entry.events.length - 1]
+	const lastEventMs = lastEvent ? Date.parse(lastEvent.timestamp) : NaN
+	const stoppedAt = Number.isFinite(lastEventMs) ? lastEventMs : timelineNow
+	const isRunning = !runFailed && !entry.verdict && visibleAgents.some((a) => a.status === "running")
+	const endMs = entry.verdict ? Date.parse(entry.verdict.completedAt) : runFailed ? stoppedAt : timelineNow
 	const elapsedSec = Math.max(0.1, (endMs - entry.startedAt) / 1000).toFixed(1)
 
 	const isNodeOpen = (key: string, defaultOpen = false) =>
@@ -64,7 +68,14 @@ export function AgentTraceTree({
 		const nodeKey = a.name
 		const open = isNodeOpen(nodeKey, defaultOpen)
 		const isLead = a.name === "AuditorAgent"
-		const liveDur = a.status === "running" ? `${((timelineNow - a.startedAt) / 1000).toFixed(1)}s` : a.elapsed
+		const effectiveStatus = runFailed && a.status === "running" ? "failed" : a.status
+		const liveDur = effectiveStatus === "running"
+			? `${Math.max(0, (timelineNow - a.startedAt) / 1000).toFixed(1)}s`
+			: a.finishedAt
+				? `${Math.max(0, (a.finishedAt - a.startedAt) / 1000).toFixed(1)}s`
+				: runFailed && a.status === "running"
+					? `${Math.max(0, (stoppedAt - a.startedAt) / 1000).toFixed(1)}s`
+					: a.elapsed
 		const finalMsg = a.finalText || a.streamText
 		const reasonKey = `reason:${a.name}`
 		const reasonOpen = Boolean(openPayloads[reasonKey])
@@ -86,11 +97,13 @@ export function AgentTraceTree({
 						<span
 							className={cn(
 								"h-2 w-2 shrink-0 rounded-full",
-								a.status === "paused"
-									? "bg-amber-400 shadow-[0_0_6px_#fbbf24]"
-									: a.status === "done"
-										? "bg-emerald-400"
-										: "animate-pulse bg-amber-400 shadow-[0_0_6px_#fbbf24]",
+								effectiveStatus === "failed"
+									? "bg-red-400"
+									: effectiveStatus === "paused"
+										? "bg-amber-400 shadow-[0_0_6px_#fbbf24]"
+										: effectiveStatus === "done"
+											? "bg-emerald-400"
+											: "animate-pulse bg-amber-400 shadow-[0_0_6px_#fbbf24]",
 							)}
 						/>
 						<span

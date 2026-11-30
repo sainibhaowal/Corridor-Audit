@@ -19,14 +19,24 @@ export interface NormalizeOptions {
 
 function markSuppliedWireEvidence(cases: SettlementCase[]): SettlementCase[] {
 	return cases.map((settlementCase) => {
-		if (settlementCase.settlementEvidence === "estimated" || settlementCase.settlementEvidence === "incomplete") {
-			return settlementCase
+		const missing = [...(settlementCase.missingFields ?? [])]
+		const addMissing = (field: string) => {
+			if (!missing.includes(field)) missing.push(field)
+		}
+		if (!settlementCase.invoice) addMissing("invoice.contractRecord")
+		if (settlementCase.settlementEvidence === "estimated") {
+			addMissing("wire.settlementRecord")
+			return { ...settlementCase, missingFields: missing }
+		}
+		if (settlementCase.settlementEvidence === "incomplete") {
+			return { ...settlementCase, missingFields: missing.length > 0 ? missing : undefined }
 		}
 		if (!settlementCase.invoice) {
 			return {
 				...settlementCase,
 				settlementEvidence: "incomplete",
 				evidenceGap: "Independent invoice or contractual obligation evidence is missing.",
+				missingFields: missing,
 			}
 		}
 		const invoiceRefs = settlementCase.invoice.sourceRefs ?? []
@@ -35,21 +45,29 @@ function markSuppliedWireEvidence(cases: SettlementCase[]): SettlementCase[] {
 			wireRefs.some((wireRef) => invoiceRef.recordId !== wireRef.recordId && invoiceRef.sourceType !== wireRef.sourceType),
 		)
 		if (!referencesAreDistinct) {
+			addMissing("sourceRefs.distinctInvoiceAndWire")
 			return {
 				...settlementCase,
 				settlementEvidence: "incomplete",
 				evidenceGap: "Invoice and payment evidence need distinct source references before they can be reconciled.",
+				missingFields: missing,
 			}
 		}
 		const wire = settlementCase.wire as unknown as { senderCharges?: unknown; receiverCharges?: unknown }
 		if (!Array.isArray(wire.senderCharges) || !Array.isArray(wire.receiverCharges)) {
+			addMissing("wire.senderCharges/receiverCharges")
 			return {
 				...settlementCase,
 				settlementEvidence: "incomplete",
 				evidenceGap: "The source does not provide both sender and receiver charge fields, so a complete fee reconciliation is not possible.",
+				missingFields: missing,
 			}
 		}
-		return { ...settlementCase, settlementEvidence: "observed" }
+		return {
+			...settlementCase,
+			settlementEvidence: "observed",
+			missingFields: missing.length > 0 ? missing : undefined,
+		}
 	})
 }
 
@@ -99,6 +117,8 @@ export function normalizeInboundPayloadToCases(input: UploadPayload, options?: N
 					title: String(obj.title || `Inbound Webhook (${id})`),
 					channelLabel: String(obj.channelLabel || "Inbound Webhook JSON"),
 					settlementEvidence: obj.wire ? "observed" : "estimated",
+					missingFields: obj.wire ? undefined : ["wire.settlementRecord"],
+					assumptions: obj.wire ? undefined : ["No bank/wire settlement supplied; settledAmount projected from expected invoice amount."],
 					invoice: obj.invoice as InvoiceInput | undefined,
 					wire: (obj.wire as WireOrBankInput) ?? {
 						wireId: `WIRE-${id}`,
@@ -126,6 +146,7 @@ export function normalizeInboundPayloadToCases(input: UploadPayload, options?: N
 				channelLabel: "ISO 20022 camt.053 XML",
 				settlementEvidence: "incomplete",
 				evidenceGap: "The payment instruction does not include an independent invoice or contract record.",
+				missingFields: w.instructedAmount ? ["invoice.contractRecord"] : ["invoice.contractRecord", "wire.instructedAmount"],
 				wire: w,
 				invoice: w.instructedAmount
 					? {
@@ -157,6 +178,7 @@ export function normalizeInboundPayloadToCases(input: UploadPayload, options?: N
 				channelLabel: "SWIFT MT103 Upload",
 				settlementEvidence: "incomplete",
 				evidenceGap: "The MT103 is payment evidence, but no independent invoice or contract record was supplied.",
+				missingFields: w.instructedAmount ? ["invoice.contractRecord"] : ["invoice.contractRecord", "wire.instructedAmount"],
 				wire: w,
 				invoice: w.instructedAmount
 					? {
@@ -189,6 +211,7 @@ export function normalizeInboundPayloadToCases(input: UploadPayload, options?: N
 					channelLabel: w.platformName && w.platformName !== "direct_bank" ? `Platform CSV (${w.platformName})` : "Bank CSV Upload",
 					settlementEvidence: "incomplete",
 					evidenceGap: "The payout row is a single source record and does not provide an independent invoice or contract record.",
+					missingFields: w.instructedAmount ? ["invoice.contractRecord"] : ["invoice.contractRecord", "wire.instructedAmount"],
 					wire: w,
 					invoice: w.instructedAmount
 						? {
@@ -216,6 +239,8 @@ export function normalizeInboundPayloadToCases(input: UploadPayload, options?: N
 				title: `Uploaded Invoice (${inv.invoiceId})`,
 				channelLabel: "Invoice CSV Upload",
 				settlementEvidence: "estimated",
+				missingFields: ["wire.settlementRecord"],
+				assumptions: ["Estimated settlement from invoice CSV because no bank/wire settlement file was paired."],
 				invoice: inv,
 				wire: {
 					wireId: `WIRE-${inv.invoiceId}`,
@@ -243,6 +268,8 @@ export function normalizeInboundPayloadToCases(input: UploadPayload, options?: N
 			title: `Extracted Notice (${inv.invoiceId})`,
 			channelLabel: name.endsWith(".pdf") ? "PDF Document Extract" : "Raw Text / Email Advice",
 			settlementEvidence: "estimated",
+			missingFields: ["wire.settlementRecord"],
+			assumptions: ["Estimated settlement from extracted invoice/advice text because no independent wire record was paired."],
 			invoice: inv,
 			wire: {
 				wireId: `WIRE-${inv.invoiceId}`,

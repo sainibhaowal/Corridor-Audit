@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { MarkdownContent } from "@/components/markdown-content"
 import type { AccountingPaymentApplication, SettlementCase } from "@/core/types"
-import { type CaseStreamEntry, fmtClientMoney } from "./corridor-types"
+import { type CaseStreamEntry, dataTrustLabel, fmtClientMoney } from "./corridor-types"
 import { TraceWaterfall } from "./trace-waterfall"
 
 type PreviewFormat = "pdf" | "csv" | "txt" | "json"
@@ -354,11 +354,43 @@ export function CaseInspectorModal({
 					{activeTab === "ledger" && (
 						<div className="h-full space-y-4 overflow-y-auto pr-1">
 							<div className="rounded-lg border border-[#1c2a33] border-l-4 border-l-emerald-600 bg-[#080d12] p-3.5">
-								<div className="mb-1 text-[11px] font-bold tracking-wider text-[#75e4c7] uppercase">
-									Plain-English Verdict
+								<div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+									<div className="text-[11px] font-bold tracking-wider text-[#75e4c7] uppercase">
+										Plain-English Verdict
+									</div>
+									{v.dataTrust && (
+										<Badge variant={v.dataTrust.level === "VERIFIED_OBSERVED" ? "ok" : "warn"}>
+											{dataTrustLabel(v.dataTrust.level)}
+										</Badge>
+									)}
 								</div>
 								<MarkdownContent markdown={v.plainEnglishSummary} className="text-sm text-[#c7d3d6]" />
 							</div>
+							{v.dataTrust && (v.dataTrust.missingFields.length > 0 || v.dataTrust.assumptions.length > 0 || v.dataTrust.warnings.length > 0) && (
+								<Card className="space-y-1.5 border-amber-500/30 bg-amber-500/5 p-3.5 text-xs">
+									<div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+										Data Trust, Missing Fields &amp; Engine Warnings
+									</div>
+									{v.dataTrust.missingFields.length > 0 && (
+										<div className="text-[#c7d3d6]">
+											<span className="font-semibold text-[#81949a]">Missing source fields: </span>
+											<span className="font-mono text-[11px]">{v.dataTrust.missingFields.join(", ")}</span>
+										</div>
+									)}
+									{v.dataTrust.assumptions.length > 0 && (
+										<div className="text-[#a4b4b8]">
+											<span className="font-semibold text-[#81949a]">Assumptions used: </span>
+											{v.dataTrust.assumptions.join(" · ")}
+										</div>
+									)}
+									{v.dataTrust.warnings.length > 0 && (
+										<div className="text-amber-200">
+											<span className="font-semibold">Warnings: </span>
+											{v.dataTrust.warnings.join(" · ")}
+										</div>
+									)}
+								</Card>
+							)}
 							{accountingPayments.length > 0 && (
 								<Card className="space-y-2.5 p-4">
 									<div className="text-[11px] font-bold uppercase tracking-wider text-[#81949a]">

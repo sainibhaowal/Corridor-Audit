@@ -66,7 +66,8 @@ export class SettlementGateInterceptionHandler implements InterceptionHandler {
 		const calc = computeCaseAuditNumbers(state, caseId)
 		if (!calc) return false
 
-		const { recoverableOurViolationMinor: recoverableMinor, varianceMinor, anomaly } = calc
+		const { observedEvidence, recoverableOurViolationMinor: recoverableMinor, varianceMinor, anomaly } = calc
+		if (!observedEvidence) return false
 		const varianceThresholdMinor = getCorridorDb().getCurrentReviewPolicy(DEFAULT_WORKSPACE_ID).varianceThresholdMinor
 
 		const isRisky =

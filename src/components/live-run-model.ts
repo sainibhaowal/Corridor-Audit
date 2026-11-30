@@ -255,12 +255,39 @@ function phaseDetail(event: TrajectoryEvent): string | undefined {
 	return undefined
 }
 
+export function latestRunEvents(events: TrajectoryEvent[]): TrajectoryEvent[] {
+	for (let index = events.length - 1; index >= 0; index -= 1) {
+		if (events[index]?.kind === "case.queued") {
+			return events.slice(index)
+		}
+	}
+	return events
+}
+
+function eventTimestampMs(event?: TrajectoryEvent): number | undefined {
+	if (!event?.timestamp) return undefined
+	const parsed = Date.parse(event.timestamp)
+	return Number.isFinite(parsed) ? parsed : undefined
+}
+
+function latestRunTerminalAt(entry: CaseStreamEntry, runEvents: TrajectoryEvent[]): number | undefined {
+	if (entry.verdict?.completedAt) {
+		const completedMs = Date.parse(entry.verdict.completedAt)
+		if (Number.isFinite(completedMs)) return completedMs
+	}
+	const failureEvent = [...runEvents].reverse().find((event) => event.kind === "agent.failed" || event.kind === "error")
+	if (failureEvent) {
+		return eventTimestampMs(failureEvent) ?? eventTimestampMs(runEvents[runEvents.length - 1]) ?? entry.startedAt
+	}
+	return undefined
+}
+
 export function deriveRunStages(entry: CaseStreamEntry | null): RunStage[] {
 	if (!entry) {
 		return STAGE_META.map((stage) => ({ ...stage, state: "pending" as StageState, detail: "Waiting for a case" }))
 	}
 
-	const events = entry.events
+	const events = latestRunEvents(entry.events)
 	const phases = events.filter((event) => event.kind === "phase.changed").map((event) => event.phase ?? "")
 	const expected = entry.expectedRoles
 	const specialistsStarted = SPECIALIST_ORDER.some((key) => Boolean(entry.agents[AGENT_META[key].name]))
@@ -369,11 +396,15 @@ function latestToolSummary(agent: CaseStreamEntry["agents"][string] | undefined)
 
 export function deriveAgentCards(entry: CaseStreamEntry | null, now: number): AgentCardModel[] {
 	if (!entry) return []
+	const runEvents = latestRunEvents(entry.events)
+	const runFailed = runEvents.some((event) => event.kind === "agent.failed" || event.kind === "error")
+	const runCompleted = Boolean(entry.verdict)
+	const terminalAt = latestRunTerminalAt(entry, runEvents)
 	const expected = new Set(entry.expectedRoles)
 	return AGENT_ORDER.map((key) => {
 		const meta = AGENT_META[key]
 		const agent = entry.agents[meta.name]
-		const latest = latestEventFor(entry.events, meta.name)
+		const latest = latestEventFor(runEvents, meta.name)
 		const isLead = key === "auditor"
 		const isExpected = isLead || expected.has(key)
 		const tools = agent ? Object.values(agent.tools) : []
@@ -383,20 +414,26 @@ export function deriveAgentCards(entry: CaseStreamEntry | null, now: number): Ag
 		if (latest?.kind === "agent.failed" || agent?.status === "failed") status = "failed"
 		else if (latest?.kind === "agent.completed" || agent?.status === "done") status = "done"
 		else if (agent?.status === "paused") status = "paused"
-		else if (latest?.kind === "agent.started" || agent?.status === "running") status = "running"
+		else if (latest?.kind === "agent.started" || latest?.kind === "agent.thinking" || agent?.status === "running") status = "running"
 		else if (latest?.kind === "agent.queued" || agent?.status === "queued") status = "queued"
 		else if (isExpected) status = "queued"
 
-		const finishedAt = agent?.finishedAt
+		if (runFailed && (status === "running" || status === "queued" || status === "paused")) {
+			status = "failed"
+		} else if (runCompleted && (status === "running" || status === "queued")) {
+			status = agent?.finishedAt ? "done" : "standby"
+		}
+
+		const finishedAt = agent?.finishedAt ?? ((status === "failed" || status === "done") ? terminalAt : undefined)
 		const elapsed =
 			finishedAt && agent?.startedAt
-				? formatDuration(finishedAt - agent.startedAt)
+				? formatDuration(Math.max(0, finishedAt - agent.startedAt))
 				: status === "running" && agent?.startedAt
-					? formatDuration(now - agent.startedAt)
+					? formatDuration(Math.max(0, (terminalAt ?? now) - agent.startedAt))
 					: agent?.elapsed || undefined
 
 		let activity = ""
-		if (status === "failed") activity = agent?.error || latest?.text || "The agent stopped before returning a result."
+		if (status === "failed") activity = agent?.error || latest?.text || "Stopped when the audit run failed."
 		else if (status === "done") activity = tail(agent?.finalText || latestToolSummary(agent) || "Findings returned to the lead auditor.", 160)
 		else if (status === "paused") activity = "Paused at the human authorization gate."
 		else if (status === "running") {
@@ -426,7 +463,7 @@ export function deriveAgentCards(entry: CaseStreamEntry | null, now: number): Ag
 			isLead,
 			isExpected,
 			progress,
-			failureSource: agent?.failureSource,
+			failureSource: agent?.failureSource ?? (status === "failed" && !latest?.failureSource ? "halted" : undefined),
 			lastAt: latest?.timestamp,
 		}
 	})
@@ -505,7 +542,7 @@ export function deriveTimeline(entry: CaseStreamEntry | null): TimelineItem[] {
 	const completedMessages = new Set<string>()
 	let lastPhase = ""
 
-	for (const event of entry.events) {
+	for (const event of latestRunEvents(entry.events)) {
 		const agent = agentKeyFromName(event.agentName)
 		switch (event.kind) {
 			case "phase.changed": {
@@ -792,13 +829,16 @@ export function deriveOverview(entry: CaseStreamEntry | null, cards: AgentCardMo
 			eventCount: 0,
 		}
 	}
-	const lastPhase = [...entry.events].reverse().find((event) => event.kind === "phase.changed")?.phase
-	const failed = entry.events.some((event) => event.kind === "agent.failed" || event.kind === "error")
-	const running = cards.some((card) => card.status === "running" || card.status === "queued")
+	const runEvents = latestRunEvents(entry.events)
+	const lastPhase = [...runEvents].reverse().find((event) => event.kind === "phase.changed")?.phase
+	const failed = runEvents.some((event) => event.kind === "agent.failed" || event.kind === "error")
+	const running = !failed && !entry.verdict && cards.some((card) => card.status === "running" || card.status === "queued")
 	const activeCount = cards.filter((card) => card.status === "running").length
 	const doneCount = cards.filter((card) => card.status === "done").length
 	const expectedCount = cards.filter((card) => card.isExpected).length
-	const elapsedMs = Math.max(0, now - entry.startedAt)
+	const terminalAt = latestRunTerminalAt(entry, runEvents)
+	const endMs = terminalAt ?? (running || Boolean(entry.pending) ? now : eventTimestampMs(runEvents[runEvents.length - 1]) ?? entry.startedAt)
+	const elapsedMs = Math.max(0, endMs - entry.startedAt)
 	const statusLabel = entry.verdict
 		? verdictStatusLabel(entry.verdict.status)
 		: entry.pending

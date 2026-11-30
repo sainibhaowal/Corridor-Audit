@@ -139,6 +139,7 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 	}
 
 	const db = getCorridorDb()
+	db.requeueInterruptedCases()
 	const envConfig = resolveInitialProviderConfig()
 	const stored = db.getActiveLlmProviderSettings()
 	const activeStored = stored && Object.hasOwn(PROVIDER_DEFAULTS, stored.provider)
@@ -258,10 +259,13 @@ export function initCorridorOrchestrator(options?: { autoApprove?: boolean }): C
 			state.queueStats.done += 1
 			return verdict
 		} catch (err) {
+			const msg = err instanceof Error ? err.message : String(err)
+			state.failCaseRun(settlementCase.caseId, runId, "barrier", msg, "AuditorAgent")
 			state.emitTrajectory({
 				caseId: settlementCase.caseId,
 				kind: "error",
-				text: err instanceof Error ? err.message : String(err),
+				runId,
+				text: msg,
 			})
 			throw err
 		} finally {

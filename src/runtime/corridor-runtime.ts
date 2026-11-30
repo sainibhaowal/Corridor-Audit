@@ -151,6 +151,32 @@ export class CorridorState extends RuntimeState {
 			const role = agentName === "TermsAgent" ? "terms" : agentName === "FxBenchmarkAgent" ? "fx" : agentName === "WireDetectiveAgent" ? "wire" : agentName === "DuplicateAnomalyAgent" ? "anomaly" : undefined
 			if (role) this.findingsByRole.get(caseId)?.delete(role)
 		}
+
+		// Halt any other queued/running agents on this run so they never stay stuck at RUNNING in UI/SQLite.
+		const runEvents = this.trajectoryByCaseId.get(caseId) ?? []
+		const latestKindByAgent = new Map<string, TrajectoryEvent["kind"]>()
+		for (const evt of runEvents) {
+			if (runId && evt.runId && evt.runId !== runId) continue
+			if (!evt.agentName) continue
+			if (["agent.queued", "agent.started", "agent.thinking", "agent.completed", "agent.failed", "breakpoint.paused", "breakpoint.resolved"].includes(evt.kind)) {
+				latestKindByAgent.set(evt.agentName, evt.kind)
+			}
+		}
+		for (const [activeAgent, latestKind] of latestKindByAgent.entries()) {
+			if (activeAgent === agentName) continue
+			if (latestKind === "agent.queued" || latestKind === "agent.started" || latestKind === "agent.thinking" || latestKind === "breakpoint.paused" || latestKind === "breakpoint.resolved") {
+				this.emitTrajectory({
+					caseId,
+					kind: "agent.failed",
+					status: "failed",
+					failureSource: failureSource || "agent",
+					agentName: activeAgent,
+					text: `Stopped because ${agentName || "the audit run"} failed: ${message}`,
+					runId,
+				})
+			}
+		}
+
 		this.emitTrajectory({
 			caseId,
 			kind: "agent.failed",

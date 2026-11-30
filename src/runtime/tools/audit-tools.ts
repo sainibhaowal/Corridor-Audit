@@ -8,10 +8,18 @@ import {
 	formatMoney,
 } from "../../core/money"
 import { DEFAULT_WORKSPACE_ID, getCorridorDb } from "../../core/db/database"
-import type { AuditStatus, AuditVerdict, SourceRef } from "../../core/types"
+import type { AuditStatus, AuditVerdict, DataTrustLevel, DataTrustReport, SourceRef } from "../../core/types"
+import { resolveWithholdingPolicy } from "../../core/policies/tax-profile"
 import { type CorridorState, resolveRuntime } from "../corridor-runtime"
 import { isHumanOverrideAuthorized } from "../interception/human-override"
 import { getAgentExecutionContext } from "../trajectory-context"
+import {
+	mergeUniqueNotes,
+	synthesizeFallbackAnomaly,
+	synthesizeFallbackFx,
+	synthesizeFallbackTerms,
+	synthesizeFallbackWire,
+} from "./trust-helpers"
 
 const CaseIdSchema = z.object({ caseId: z.string() })
 const FinalizeSchema = z.object({
@@ -74,11 +82,43 @@ function buildDisputeLetter(params: {
 
 export function computeCaseAuditNumbers(state: CorridorState, caseId: string) {
 	const c = state.casesById.get(caseId)
-	const terms = state.termsByCaseId.get(caseId)
-	const fx = state.fxByCaseId.get(caseId)
-	const wire = state.wireByCaseId.get(caseId)
-	const anomaly = state.anomalyByCaseId.get(caseId)
-	if (!c || !terms || !fx || !wire) return null
+	if (!c) return null
+
+	const storedTerms = state.termsByCaseId.get(caseId)
+	const storedFx = state.fxByCaseId.get(caseId)
+	const storedWire = state.wireByCaseId.get(caseId)
+	const storedAnomaly = state.anomalyByCaseId.get(caseId)
+	const expected = state.expectedRolesByCaseId.get(caseId) ?? new Set<string>()
+
+	const evaluatedChecks: Array<"terms" | "fx" | "wire" | "anomaly"> = []
+	const skippedChecks: Array<"terms" | "fx" | "wire" | "anomaly"> = []
+	if (storedTerms) evaluatedChecks.push("terms")
+	else skippedChecks.push("terms")
+	if (storedFx) evaluatedChecks.push("fx")
+	else skippedChecks.push("fx")
+	if (storedWire) evaluatedChecks.push("wire")
+	else skippedChecks.push("wire")
+	if (storedAnomaly) evaluatedChecks.push("anomaly")
+	else if (expected.has("anomaly")) skippedChecks.push("anomaly")
+
+	const taxProfile = getCorridorDb().getCurrentTaxPolicy(DEFAULT_WORKSPACE_ID)
+	const taxPolicy = resolveWithholdingPolicy({
+		invoiceRateBps: c.invoice?.withholdingTaxRateBps,
+		workspaceRateBps: taxProfile.withholdingTaxBps,
+		taxCountry: taxProfile.country,
+	})
+	const terms =
+		storedTerms ??
+		synthesizeFallbackTerms({
+			caseRecord: c,
+			taxRateBps: taxPolicy.rateBps,
+			taxSource: taxPolicy.source,
+			taxCountry: taxPolicy.taxCountry,
+			taxPolicyVersionId: taxProfile.id,
+		})
+	const fx = storedFx ?? synthesizeFallbackFx(c)
+	const wire = storedWire ?? synthesizeFallbackWire(c)
+	const anomaly = storedAnomaly ?? (expected.has("anomaly") ? synthesizeFallbackAnomaly(c) : undefined)
 
 	const targetCcy = c.wire.settledAmount.currency
 	const deductedFeesMinor =
@@ -99,16 +139,63 @@ export function computeCaseAuditNumbers(state: CorridorState, caseId: string) {
 		withholdingTaxMinor: normalizedWithholdingTaxMinor,
 		netSettledMinor: c.wire.settledAmount.amountMinor,
 	})
-	const recoverableOurViolationMinor = computeRecoverableOurViolationMinor({
-		contractedBearer: terms.contractedChargeBearer,
-		wireBearer: c.wire.chargeBearer,
-		normalizedReceiverChargesMinor: wire.normalizedReceiverFeesMinor,
-		normalizedRepairFeeMinor: wire.normalizedRepairFeeMinor,
-	})
+	const contractClauseMissing = !c.invoice || Boolean(c.missingFields?.includes("invoice.contractedChargeBearer"))
+	const recoverableOurViolationMinor = contractClauseMissing
+		? 0
+		: computeRecoverableOurViolationMinor({
+				contractedBearer: terms.contractedChargeBearer,
+				wireBearer: c.wire.chargeBearer,
+				normalizedReceiverChargesMinor: wire.normalizedReceiverFeesMinor,
+				normalizedRepairFeeMinor: wire.normalizedRepairFeeMinor,
+			})
 	const optimalTransparentNetMinor = Math.max(0, fx.midMarketExpectedMinor - normalizedWithholdingTaxMinor)
 	const totalLeakMinor = Math.max(0, optimalTransparentNetMinor - c.wire.settledAmount.amountMinor)
 	const totalLeakBps =
 		optimalTransparentNetMinor > 0 ? Math.round((totalLeakMinor / optimalTransparentNetMinor) * 10000) : 0
+
+	const missingFields = mergeUniqueNotes(
+		c.missingFields,
+		terms.missingFields,
+		fx.missingFields,
+		wire.missingFields,
+		anomaly?.missingFields,
+	)
+	const assumptions = mergeUniqueNotes(
+		c.assumptions,
+		terms.assumptions,
+		fx.assumptions,
+		wire.assumptions,
+		anomaly?.assumptions,
+	)
+	const warnings = mergeUniqueNotes(
+		c.evidenceGap && c.settlementEvidence !== "observed" ? [c.evidenceGap] : undefined,
+		terms.warnings,
+		fx.warnings,
+		wire.warnings,
+		anomaly?.warnings,
+	)
+
+	const fromCcy = (c.wire.instructedAmount?.currency ?? c.invoice?.expectedAmount.currency ?? targetCcy).toUpperCase()
+	const crossCurrencyWithoutFx = fromCcy !== targetCcy.toUpperCase() && !storedFx
+	const coreCheckSkipped = !storedWire || crossCurrencyWithoutFx || (Boolean(c.invoice) && !storedTerms)
+	const observedEvidence = c.settlementEvidence === "observed" && !coreCheckSkipped
+
+	let level: DataTrustLevel = "VERIFIED_OBSERVED"
+	if (!observedEvidence || !c.invoice) {
+		level = "UNVERIFIED_ESTIMATE"
+	} else if (missingFields.length > 0 || assumptions.length > 0 || warnings.length > 0 || skippedChecks.length > 0) {
+		level = "PARTIAL_WITH_ASSUMPTIONS"
+	}
+
+	const dataTrust: DataTrustReport = {
+		level,
+		observedEvidence,
+		missingFields,
+		assumptions,
+		warnings,
+		evaluatedChecks,
+		skippedChecks,
+	}
 
 	return {
 		c,
@@ -124,6 +211,8 @@ export function computeCaseAuditNumbers(state: CorridorState, caseId: string) {
 		optimalTransparentNetMinor,
 		totalLeakMinor,
 		totalLeakBps,
+		observedEvidence,
+		dataTrust,
 	}
 }
 
@@ -160,6 +249,7 @@ export const verifySettlementBalanceTool: Tool = {
 			normalizedWithholdingTaxMinor,
 			varianceMinor,
 			recoverableOurViolationMinor,
+			dataTrust,
 		} = calc
 
 		const duplicateDetected = anomaly?.classification === "TRUE_DUPLICATE"
@@ -187,8 +277,9 @@ export const verifySettlementBalanceTool: Tool = {
 			duplicateDetected,
 			ibanValid: terms.ibanValid ?? true,
 			isOrphanMatched: wire.isOrphan && Boolean(wire.matchedInvoiceId),
+			dataTrust,
 			recommendedAction,
-			summary: `Arithmetic using submitted values in ${targetCcy}: ECB reference ${formatMoney(fx.midMarketExpectedMinor, targetCcy)} - FX estimate ${formatMoney(fx.fxSpreadLossMinor, targetCcy)} - recorded fees ${formatMoney(deductedFeesMinor, targetCcy)}${taxSegment} - stated settlement ${formatMoney(c.wire.settledAmount.amountMinor, targetCcy)} => calculated variance ${formatMoney(varianceMinor, targetCcy)}. This is not independent bank confirmation.`,
+			summary: `Arithmetic using submitted values in ${targetCcy}: ECB reference ${formatMoney(fx.midMarketExpectedMinor, targetCcy)} - FX estimate ${formatMoney(fx.fxSpreadLossMinor, targetCcy)} - recorded fees ${formatMoney(deductedFeesMinor, targetCcy)}${taxSegment} - stated settlement ${formatMoney(c.wire.settledAmount.amountMinor, targetCcy)} => calculated variance ${formatMoney(varianceMinor, targetCcy)}. Trust: ${dataTrust.level}. This is not independent bank confirmation.`,
 		}
 	},
 }
@@ -222,15 +313,18 @@ export const verifyCitationsIntegrityTool: Tool = {
 			(r) => Boolean(r.sourceType && r.recordId && r.field && r.rawExcerpt.trim().length > 0),
 		)
 		const citationAuditPassed = validRefs.length >= 2
+		const caseEvidence = state.casesById.get(caseId)?.settlementEvidence
 
 		return {
 			caseId,
 			citationAuditPassed,
 			totalRefs: validRefs.length,
 			sourceRefs: validRefs,
-				summary: citationAuditPassed
-					? `Citation structure PASSED: ${validRefs.length} SourceRef entries contain the required fields. Source documents and figures were not independently authenticated.`
-					: "Citation structure FAILED: insufficient SourceRef entries with the required fields.",
+			summary: citationAuditPassed
+				? `Citation structure PASSED: ${validRefs.length} SourceRef entries contain the required fields. Source documents and figures were not independently authenticated.`
+				: caseEvidence && caseEvidence !== "observed"
+					? `Partial citation structure (${validRefs.length} SourceRef entries recorded); source documents were incomplete.`
+					: "Citation structure incomplete: fewer than 2 SourceRef entries with the required fields.",
 		}
 	},
 }
@@ -290,15 +384,10 @@ export const finalizeSettlementActionTool: Tool = {
 	invoke: async (rawArgs: unknown) => {
 		const args = FinalizeSchema.parse(rawArgs)
 		const state = resolveRuntime().state
-		const requiredRoles = state.expectedRolesByCaseId.get(args.caseId)
-		const completedRoles = state.findingsByRole.get(args.caseId)
-		if (!requiredRoles || requiredRoles.size === 0 || [...requiredRoles].some((role) => !completedRoles?.has(role))) {
-			return { error: `Cannot finalize ${args.caseId}: the selected specialist evidence is incomplete.` }
-		}
 		const calc = computeCaseAuditNumbers(state, args.caseId)
 
 		if (!calc) {
-			return { error: `Cannot finalize ${args.caseId}: missing specialist results.` }
+			return { error: `Cannot finalize ${args.caseId}: case record not found.` }
 		}
 
 		const {
@@ -314,6 +403,8 @@ export const finalizeSettlementActionTool: Tool = {
 			optimalTransparentNetMinor,
 			totalLeakMinor,
 			totalLeakBps,
+			observedEvidence,
+			dataTrust,
 		} = calc
 
 		const storedHumanOverride = state.humanOverrideNotesByCaseId.get(args.caseId)
@@ -322,7 +413,7 @@ export const finalizeSettlementActionTool: Tool = {
 		const appliedHumanOverrideNote = acceptedHumanOverride ? args.humanOverrideNote : undefined
 		const overriddenClean = acceptedHumanOverride
 		const recoverableFeeMinor = overriddenClean ? 0 : recoverableOurViolationMinor
-		const evidenceIncomplete = c.settlementEvidence !== "observed"
+		const evidenceIncomplete = !observedEvidence || c.settlementEvidence !== "observed"
 		const reviewPolicy = getCorridorDb().getCurrentReviewPolicy(DEFAULT_WORKSPACE_ID)
 		const varianceThresholdMinor = reviewPolicy.varianceThresholdMinor
 
@@ -379,6 +470,12 @@ export const finalizeSettlementActionTool: Tool = {
 				if (appliedHumanOverrideNote) {
 					parts.push(`Operator note applied: "${appliedHumanOverrideNote}".`)
 				}
+				if (dataTrust.missingFields.length > 0) {
+					parts.push(`Missing source fields: ${dataTrust.missingFields.join(", ")}.`)
+				}
+				if (dataTrust.assumptions.length > 0) {
+					parts.push(`Assumptions: ${dataTrust.assumptions.join(" ")}`)
+				}
 				return parts.join(" ")
 			})()
 
@@ -427,6 +524,7 @@ export const finalizeSettlementActionTool: Tool = {
 				totalLeakBps,
 			},
 			sourceRefs: allRefs,
+			dataTrust,
 			disputeNotice,
 			humanOverrideNote: appliedHumanOverrideNote,
 			disclaimer: "Synthetic/public data demonstration only. Not financial or legal advice.",

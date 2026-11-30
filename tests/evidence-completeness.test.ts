@@ -127,3 +127,27 @@ test("PDF ingestion rejects mislabeled and non-extractable files while reading a
 	assert.throws(() => extractTextFromPdfBuffer(Buffer.from("not a pdf")), /not a complete PDF/)
 	assert.throws(() => extractTextFromPdfBuffer(Buffer.from("%PDF-1.4\n%%EOF\n")), /no extractable text/)
 })
+
+test("JSON settlement schema accepts nullable optional fields and evidence_gap sourceType", () => {
+	const [settlementCase] = normalizeInboundPayloadToCases({
+		format: "json",
+		content: JSON.stringify({
+			caseId: "CASE-NULL-OPT-001",
+			settlementEvidence: "incomplete",
+			wire: {
+				wireId: "NO-SETTLEMENT-001",
+				format: "bank_csv",
+				valueDate: "2026-11-26",
+				settledAmount: { amountMinor: 0, currency: "USD" },
+				bankAppliedRate: null,
+				platformFee: null,
+				senderCharges: [],
+				receiverCharges: [],
+				sourceRefs: [{ sourceType: "evidence_gap", recordId: "NO-SETTLEMENT-001", field: "evidence_gap", rawExcerpt: "Missing payment." }],
+			},
+		}),
+	})
+	assert.equal(settlementCase.caseId, "CASE-NULL-OPT-001")
+	assert.equal(settlementCase.wire.bankAppliedRate, undefined)
+	assert.equal(settlementCase.wire.platformFee, undefined)
+})

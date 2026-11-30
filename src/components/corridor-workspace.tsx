@@ -329,20 +329,28 @@ export function CorridorWorkspace({
 					for (const evt of item.trajectory || []) {
 						const at = Date.parse(evt.timestamp)
 						const eventAt = Number.isFinite(at) ? at : Date.now()
-						if (evt.kind === "case.queued" && Number.isFinite(at)) { startedAt = at; expectedRoles = [] }
+						if (evt.kind === "case.queued" && Number.isFinite(at)) {
+							startedAt = at
+							expectedRoles = []
+							phase = "Lead planning"
+							for (const key of Object.keys(agents)) delete agents[key]
+						}
 						const caseInfo = evt.payload?.caseInfo as { expectedRoles?: string[] } | undefined
 						if (caseInfo?.expectedRoles) expectedRoles = caseInfo.expectedRoles
 						if ((evt.kind === "phase.changed" || evt.kind === "subagents.delegated") && evt.phase) phase = evt.phase
-						if (evt.agentName && ["agent.queued", "agent.started", "agent.completed", "agent.failed", "breakpoint.paused", "breakpoint.resolved"].includes(evt.kind)) {
+						if (evt.agentName && ["agent.queued", "agent.started", "agent.thinking", "agent.completed", "agent.failed", "breakpoint.paused", "breakpoint.resolved"].includes(evt.kind)) {
 							const agent = { ...(agents[evt.agentName] || createEmptyAgent(evt.agentName)) }
 							if (evt.kind === "agent.queued") { agent.status = "queued" }
-							if (evt.kind === "agent.started") {
-								agent.startedAt = eventAt
+							if (evt.kind === "agent.started" || evt.kind === "agent.thinking") {
+								if (evt.kind === "agent.started" || agent.status !== "running") {
+									agent.startedAt = eventAt
+									agent.segments = [...agent.segments, { startedAt: eventAt }]
+								}
 								agent.status = "running"
+								agent.thinking = evt.kind === "agent.thinking"
 								agent.finishedAt = undefined
 								agent.error = undefined
 								agent.failureSource = undefined
-								agent.segments = [...agent.segments, { startedAt: eventAt }]
 							}
 							if (evt.kind === "agent.completed") {
 								agent.finishedAt = eventAt
@@ -360,6 +368,7 @@ export function CorridorWorkspace({
 								agent.error = evt.text || "The agent stopped before returning a result."
 								agent.failureSource = evt.failureSource
 								agent.segments = agent.segments.map((segment, index) => index === agent.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment)
+								agent.elapsed = `${Math.max(0, (eventAt - agent.startedAt) / 1000).toFixed(1)}s`
 							}
 							if (evt.kind === "breakpoint.paused") {
 								agent.status = "paused"
@@ -371,17 +380,32 @@ export function CorridorWorkspace({
 							}
 							agents[evt.agentName] = agent
 						}
-						if (evt.kind === "tool.completed" && evt.agentName && evt.callId) {
+						if (evt.kind === "agent.failed" || evt.kind === "error") {
+							for (const [name, currentAgent] of Object.entries(agents)) {
+								if (name === evt.agentName) continue
+								if (currentAgent.status === "running" || currentAgent.status === "queued" || currentAgent.status === "paused") {
+									agents[name] = {
+										...currentAgent,
+										status: "failed",
+										thinking: false,
+										finishedAt: eventAt,
+										elapsed: `${Math.max(0, (eventAt - currentAgent.startedAt) / 1000).toFixed(1)}s`,
+										error: currentAgent.error || evt.text || "Stopped because the run failed.",
+									}
+								}
+							}
+						}
+						if ((evt.kind === "tool.started" || evt.kind === "tool.completed") && evt.agentName && evt.callId) {
 							const a = { ...(agents[evt.agentName] || createEmptyAgent(evt.agentName)) }
 							a.tools = {
 								...a.tools,
 								[evt.callId]: {
 									callId: evt.callId,
-									toolName: evt.toolName || "tool",
-									status: evt.status || "ok",
-									durationMs: evt.durationMs ?? 1,
-									argsJson: evt.argsJson,
-									resultJson: evt.resultJson,
+									toolName: evt.toolName || a.tools[evt.callId]?.toolName || "tool",
+									status: evt.kind === "tool.completed" ? evt.status || "ok" : a.tools[evt.callId]?.status || "running",
+									durationMs: evt.durationMs ?? a.tools[evt.callId]?.durationMs ?? (evt.kind === "tool.completed" ? 1 : null),
+									argsJson: evt.argsJson || a.tools[evt.callId]?.argsJson,
+									resultJson: evt.resultJson || a.tools[evt.callId]?.resultJson,
 								},
 							}
 							agents[evt.agentName] = a
@@ -734,15 +758,32 @@ export function CorridorWorkspace({
 						a.elapsed = `${Math.max(0, (eventAt - a.startedAt) / 1000).toFixed(1)}s`
 						a.finalText = evt.text || a.streamText
 						updated.agents[evt.agentName] = a
-					} else if (evt.kind === "agent.failed" && evt.agentName) {
-						const a = { ...(updated.agents[evt.agentName] || createEmptyAgent(evt.agentName)) }
-						a.thinking = false
-						a.status = "failed"
-						a.finishedAt = eventAt
-						a.error = evt.text || "The agent stopped before returning a result."
-						a.failureSource = evt.failureSource
-						a.segments = a.segments.map((segment, index) => index === a.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment)
-						updated.agents[evt.agentName] = a
+					} else if ((evt.kind === "agent.failed" && evt.agentName) || evt.kind === "error") {
+						if (evt.kind === "agent.failed" && evt.agentName) {
+							const a = { ...(updated.agents[evt.agentName] || createEmptyAgent(evt.agentName)) }
+							a.thinking = false
+							a.status = "failed"
+							a.finishedAt = eventAt
+							a.error = evt.text || "The agent stopped before returning a result."
+							a.failureSource = evt.failureSource
+							a.elapsed = `${Math.max(0, (eventAt - a.startedAt) / 1000).toFixed(1)}s`
+							a.segments = a.segments.map((segment, index) => index === a.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment)
+							updated.agents[evt.agentName] = a
+						}
+						for (const [name, currentAgent] of Object.entries(updated.agents)) {
+							if (name === evt.agentName) continue
+							if (currentAgent.status === "running" || currentAgent.status === "queued" || currentAgent.status === "paused") {
+								updated.agents[name] = {
+									...currentAgent,
+									thinking: false,
+									status: "failed",
+									finishedAt: eventAt,
+									elapsed: `${Math.max(0, (eventAt - currentAgent.startedAt) / 1000).toFixed(1)}s`,
+									error: currentAgent.error || evt.text || "Stopped because the run failed.",
+									segments: currentAgent.segments.map((segment, index) => index === currentAgent.segments.length - 1 && segment.endedAt === undefined ? { ...segment, endedAt: eventAt } : segment),
+								}
+							}
+						}
 					} else if (evt.kind === "overlap.updated" && evt.payload?.overlaps) {
 						updated.overlaps = evt.payload.overlaps as OverlapSignal[]
 					} else if (evt.kind === "breakpoint.paused" && evt.payload?.pending) {

@@ -202,9 +202,17 @@ function createEndpoint(cfg: ActiveProviderConfig): Endpoint {
 	}
 }
 
+const DEFAULT_LLM_REQUEST_TIMEOUT_MS = 90_000
+const MAX_LLM_ATTEMPTS = 4
+
+function llmRequestTimeoutMs(): number {
+	const configured = Number(process.env.LLM_REQUEST_TIMEOUT_MS ?? String(DEFAULT_LLM_REQUEST_TIMEOUT_MS))
+	return Number.isFinite(configured) && configured >= 1_000 ? configured : DEFAULT_LLM_REQUEST_TIMEOUT_MS
+}
+
 function isRetryableError(err: unknown): boolean {
 	const msg = err instanceof Error ? err.message : String(err)
-	return /\b(429|500|502|503|504|rate limit|timeout|ECONNRESET|ETIMEDOUT)\b/i.test(msg)
+	return /\b(429|500|502|503|504|rate limit|timeout|timed out|ECONNRESET|ETIMEDOUT)\b/i.test(msg)
 }
 
 function retryDelayMs(err: unknown, attempt: number): number {
@@ -215,11 +223,11 @@ function retryDelayMs(err: unknown, attempt: number): number {
 			const value = Number(retryIn[1])
 			const unit = retryIn[2].toLowerCase()
 			const multiplier = /^(?:ms|msec|milliseconds?)$/.test(unit) ? 1 : /^(?:m|min|minutes?)$/.test(unit) ? 60_000 : 1000
-			return Math.ceil(value * multiplier) + 400 + Math.floor(Math.random() * 600)
+			return Math.min(25_000, Math.ceil(value * multiplier) + 500 + Math.floor(Math.random() * 600))
 		}
-		return Math.min(15_000, 3_000 * 2 ** attempt) + Math.floor(Math.random() * 500)
+		return Math.min(25_000, 3_000 * 2 ** attempt) + Math.floor(Math.random() * 500)
 	}
-	return 1200 * 2 ** attempt
+	return Math.min(20_000, 1200 * 2 ** attempt)
 }
 
 function isReasoningEffortUnsupportedError(err: unknown): boolean {
@@ -230,6 +238,37 @@ function isReasoningEffortUnsupportedError(err: unknown): boolean {
 
 function sleep(ms: number): Promise<void> {
 	return new Promise((r) => setTimeout(r, ms))
+}
+
+function withPromiseTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined
+	return new Promise<T>((resolve, reject) => {
+		timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms.`)), timeoutMs)
+		timer.unref?.()
+		promise.then(
+			(value) => {
+				if (timer) clearTimeout(timer)
+				resolve(value)
+			},
+			(error) => {
+				if (timer) clearTimeout(timer)
+				reject(error)
+			},
+		)
+	})
+}
+
+async function* iterateWithIdleTimeout<T>(iterable: AsyncIterable<T>, timeoutMs: number, label: string): AsyncGenerator<T> {
+	const iterator = iterable[Symbol.asyncIterator]()
+	try {
+		for (;;) {
+			const next = await withPromiseTimeout(iterator.next(), timeoutMs, label)
+			if (next.done) return
+			yield next.value
+		}
+	} finally {
+		await iterator.return?.().catch(() => undefined)
+	}
 }
 
 function stoppedInferenceOutput(): InferenceOutput {
@@ -405,6 +444,12 @@ export class DynamicEndpointRouter implements InferenceRunner {
 		if (startAt > now) await sleep(startAt - now)
 	}
 
+	private applyRateLimitCooldown(delayMs: number): void {
+		if (this.config.provider !== "openai") return
+		const until = Date.now() + Math.max(0, delayMs)
+		if (until > this.nextOpenAIRequestAt) this.nextOpenAIRequestAt = until
+	}
+
 	private requestWithReasoningEffort(request: InferenceInput, high: boolean): InferenceInput {
 		return {
 			...request,
@@ -514,23 +559,36 @@ export class DynamicEndpointRouter implements InferenceRunner {
 
 		try {
 		return await this.semaphore.run(async () => {
+			if (shouldStopExecution(execution)) return stoppedInferenceOutput()
 			const endpoint = createEndpoint(this.config)
 			const cacheKey = this.reasoningCacheKey()
+			const timeoutMs = llmRequestTimeoutMs()
 			let requestHighEffort = !this.defaultReasoningEffortModels.has(cacheKey)
 
-			for (let attempt = 0; attempt < 3; attempt++) {
+			for (let attempt = 0; attempt < MAX_LLM_ATTEMPTS; attempt++) {
 				try {
 					await this.waitForProviderSlot()
-					return await endpoint.infer(this.requestWithReasoningEffort(request, requestHighEffort))
+					if (shouldStopExecution(execution)) return stoppedInferenceOutput()
+					return await withPromiseTimeout(
+						endpoint.infer(this.requestWithReasoningEffort(request, requestHighEffort)),
+						timeoutMs,
+						`${PROVIDER_DEFAULTS[this.config.provider].label} inference`,
+					)
 				} catch (err) {
+					if (shouldStopExecution(execution)) return stoppedInferenceOutput()
 					if (requestHighEffort && isReasoningEffortUnsupportedError(err)) {
 						this.defaultReasoningEffortModels.add(cacheKey)
 						requestHighEffort = false
 						attempt--
 						continue
 					}
-					if (attempt < 2 && isRetryableError(err)) {
-						await sleep(retryDelayMs(err, attempt))
+					if (attempt < MAX_LLM_ATTEMPTS - 1 && isRetryableError(err)) {
+						const delayMs = retryDelayMs(err, attempt)
+						if (/rate.?limit|\b429\b/i.test(err instanceof Error ? err.message : String(err))) {
+							this.applyRateLimitCooldown(delayMs)
+						}
+						await sleep(delayMs)
+						if (shouldStopExecution(execution)) return stoppedInferenceOutput()
 						continue
 					}
 					throw err
@@ -567,15 +625,36 @@ export class DynamicEndpointRouter implements InferenceRunner {
 
 		const events = new AsyncSemanticEventQueue()
 		let emittedAnyEvent = false
+		let failureReported = false
+		const reportFailure = (error: unknown) => {
+			if (failureReported) return
+			failureReported = true
+			execution?.onProviderFailed?.(error)
+		}
 		const pump = this.semaphore.run(async () => {
+			if (shouldStopExecution(execution)) {
+				events.push(stoppedInferenceEvent(this.config.modelName))
+				events.close()
+				return
+			}
 			const cacheKey = this.reasoningCacheKey()
+			const timeoutMs = llmRequestTimeoutMs()
 			let requestHighEffort = !this.defaultReasoningEffortModels.has(cacheKey)
-			for (let attempt = 0; attempt < 3; attempt++) {
+			for (let attempt = 0; attempt < MAX_LLM_ATTEMPTS; attempt++) {
 				try {
 					const endpoint = createEndpoint(this.config)
 					let attemptEmitted = false
 					await this.waitForProviderSlot()
-					for await (const event of endpoint.stream(this.requestWithReasoningEffort(request, requestHighEffort))) {
+					if (shouldStopExecution(execution)) {
+						events.push(stoppedInferenceEvent(this.config.modelName))
+						events.close()
+						return
+					}
+					for await (const event of iterateWithIdleTimeout(
+						endpoint.stream(this.requestWithReasoningEffort(request, requestHighEffort)),
+						timeoutMs,
+						`${PROVIDER_DEFAULTS[this.config.provider].label} stream`,
+					)) {
 						attemptEmitted = true
 						emittedAnyEvent = true
 						events.push(event)
@@ -584,14 +663,28 @@ export class DynamicEndpointRouter implements InferenceRunner {
 					events.close()
 					return
 				} catch (error) {
+					if (shouldStopExecution(execution)) {
+						events.push(stoppedInferenceEvent(this.config.modelName))
+						events.close()
+						return
+					}
 					if (requestHighEffort && !emittedAnyEvent && isReasoningEffortUnsupportedError(error)) {
 						this.defaultReasoningEffortModels.add(cacheKey)
 						requestHighEffort = false
 						attempt--
 						continue
 					}
-					if (attempt < 2 && !emittedAnyEvent && isRetryableError(error)) {
-						await sleep(retryDelayMs(error, attempt))
+					if (attempt < MAX_LLM_ATTEMPTS - 1 && !emittedAnyEvent && isRetryableError(error)) {
+						const delayMs = retryDelayMs(error, attempt)
+						if (/rate.?limit|\b429\b/i.test(error instanceof Error ? error.message : String(error))) {
+							this.applyRateLimitCooldown(delayMs)
+						}
+						await sleep(delayMs)
+						if (shouldStopExecution(execution)) {
+							events.push(stoppedInferenceEvent(this.config.modelName))
+							events.close()
+							return
+						}
 						continue
 					}
 					throw error
@@ -600,7 +693,7 @@ export class DynamicEndpointRouter implements InferenceRunner {
 			throw new Error("Exhausted inference retries")
 		}, execution?.onProviderQueued, execution?.onProviderStarted).catch((error: unknown) => {
 			if (execution?.onProviderFailed) {
-				execution.onProviderFailed(error)
+				reportFailure(error)
 				events.push(stoppedInferenceEvent(this.config.modelName))
 				events.close()
 			} else {
@@ -612,7 +705,7 @@ export class DynamicEndpointRouter implements InferenceRunner {
 			for await (const event of events) yield event
 			await pump
 		} catch (error) {
-			execution?.onProviderFailed?.(error)
+			reportFailure(error)
 			throw error
 		}
 	}

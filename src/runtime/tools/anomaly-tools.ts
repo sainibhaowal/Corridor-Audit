@@ -3,6 +3,7 @@ import { z } from "zod"
 import { formatMoney } from "../../core/money"
 import type { AnomalyAssessment, SourceRef } from "../../core/types"
 import { resolveRuntime } from "../corridor-runtime"
+import { addUniqueNote } from "./trust-helpers"
 
 const CaseIdSchema = z.object({ caseId: z.string() })
 const BankChangeSchema = z.object({
@@ -115,7 +116,8 @@ export const checkVendorBankChangeTool: Tool = {
 		const c = args.caseId ? state.casesById.get(args.caseId) : undefined
 		const wireRef = args.wireAccountRef ?? c?.wire.beneficiaryAccountRef
 		const expectedRef = args.expectedAccountRef ?? c?.invoice?.priorAccountRef ?? c?.invoice?.vendorIban
-		const changed = Boolean(wireRef && expectedRef && wireRef !== expectedRef)
+		const hasAccountRefs = Boolean(wireRef && expectedRef)
+		const changed = Boolean(hasAccountRefs && wireRef !== expectedRef)
 
 		if (args.caseId) {
 			const assessment = ensureAnomaly(args.caseId)
@@ -123,6 +125,14 @@ export const checkVendorBankChangeTool: Tool = {
 			assessment.bankChangeDetails = changed
 				? `Account changed from ${expectedRef} to ${wireRef}`
 				: undefined
+			if (!wireRef) assessment.missingFields = addUniqueNote(assessment.missingFields, "wire.beneficiaryAccountRef")
+			if (!expectedRef) assessment.missingFields = addUniqueNote(assessment.missingFields, "invoice.priorAccountRef")
+			if (!hasAccountRefs) {
+				assessment.warnings = addUniqueNote(
+					assessment.warnings,
+					"Beneficiary account comparison could not run because wire beneficiary reference or prior vendor account reference was omitted.",
+				)
+			}
 			state.anomalyByCaseId.set(args.caseId, assessment)
 		}
 
@@ -130,10 +140,13 @@ export const checkVendorBankChangeTool: Tool = {
 			vendorName: args.vendorName ?? c?.invoice?.vendorOrClient ?? "Unknown",
 			wireAccountRef: wireRef ?? null,
 			expectedAccountRef: expectedRef ?? null,
+			accountComparisonPerformed: hasAccountRefs,
 			vendorBankChanged: changed,
 			summary: changed
 				? `BEC ALERT: Beneficiary account changed (${expectedRef} -> ${wireRef})`
-				: "Vendor bank account matches prior record (no BEC mismatch).",
+				: hasAccountRefs
+					? "Vendor bank account matches prior record (no BEC mismatch)."
+					: "Account change check skipped: beneficiary or prior vendor account reference missing from supplied data.",
 		}
 	},
 }

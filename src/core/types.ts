@@ -11,6 +11,7 @@ export type SourceType =
 	| "pdf_extract"
 	| "workspace_policy"
 	| "ecb_fx"
+	| "evidence_gap"
 
 export interface Money {
 	amountMinor: number
@@ -98,6 +99,18 @@ export interface FxRateRecord {
 	sourceUrl: string
 }
 
+export type DataTrustLevel = "VERIFIED_OBSERVED" | "PARTIAL_WITH_ASSUMPTIONS" | "UNVERIFIED_ESTIMATE"
+
+export interface DataTrustReport {
+	level: DataTrustLevel
+	observedEvidence: boolean
+	missingFields: string[]
+	assumptions: string[]
+	warnings: string[]
+	evaluatedChecks: Array<"terms" | "fx" | "wire" | "anomaly">
+	skippedChecks: Array<"terms" | "fx" | "wire" | "anomaly">
+}
+
 export interface SettlementCase {
 	caseId: string
 	title: string
@@ -105,6 +118,8 @@ export interface SettlementCase {
 	/** `observed` requires an independent obligation and supplied settlement evidence. */
 	settlementEvidence: "observed" | "estimated" | "incomplete"
 	evidenceGap?: string
+	missingFields?: string[]
+	assumptions?: string[]
 	/** Accounting ledger payment applications are not independent bank settlement evidence. */
 	accountingPayments?: AccountingPaymentApplication[]
 	/** Points to the earlier case when a provider sends changed source data. */
@@ -134,6 +149,9 @@ export interface TermsAssessment {
 	bicValid?: boolean
 	clauseBreachDetected: boolean
 	clauseSummary: string
+	missingFields?: string[]
+	assumptions?: string[]
+	warnings?: string[]
 	sourceRefs: SourceRef[]
 	agentSummary?: string
 }
@@ -146,6 +164,9 @@ export interface FxAssessment {
 	fxSpreadBps: number
 	corridorBenchmarkBps: number
 	corridorStatus: "TRANSPARENT" | "ELEVATED_SPREAD" | "HIGH_MARKUP"
+	missingFields?: string[]
+	assumptions?: string[]
+	warnings?: string[]
 	sourceRefs: SourceRef[]
 	agentSummary?: string
 }
@@ -170,6 +191,9 @@ export interface WireAssessment {
 	normalizedTotalDeductedFeesMinor: number
 	splitPaymentCount: number
 	splitTotalSettledMinor: number
+	missingFields?: string[]
+	assumptions?: string[]
+	warnings?: string[]
 	sourceRefs: SourceRef[]
 	agentSummary?: string
 }
@@ -182,6 +206,9 @@ export interface AnomalyAssessment {
 	vendorBankChanged: boolean
 	bankChangeDetails?: string
 	complianceFlags: string[]
+	missingFields?: string[]
+	assumptions?: string[]
+	warnings?: string[]
 	sourceRefs: SourceRef[]
 	agentSummary?: string
 }
@@ -231,6 +258,7 @@ export interface AuditVerdict {
 		totalLeakBps: number
 	}
 	sourceRefs: SourceRef[]
+	dataTrust?: DataTrustReport
 	disputeNotice?: string
 	humanOverrideNote?: string
 	disclaimer: "Synthetic/public data demonstration only. Not financial or legal advice."

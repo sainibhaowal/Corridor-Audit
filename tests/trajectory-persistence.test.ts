@@ -6,6 +6,8 @@ import { join } from "node:path"
 import { CorridorDatabase } from "../src/core/db/database"
 import { CorridorState } from "../src/runtime/corridor-runtime"
 import { deriveSpecialistStatuses, publicConversationEvents } from "../src/components/agent-conversation-model"
+import { deriveAgentCards, deriveOverview } from "../src/components/live-run-model"
+import type { CaseStreamEntry } from "../src/components/corridor-types"
 import { makeTranscript } from "../src/components/agent-conversation"
 import type { SettlementCase, TrajectoryEvent } from "../src/core/types"
 
@@ -99,4 +101,86 @@ test("conversation turn stays queued until the provider starts it", () => {
 	assert.equal(status([queued]), "queued")
 	assert.equal(status([queued, started]), "running")
 	assert.equal(status([queued, started, completed]), "done")
+})
+
+test("failCaseRun halts running sibling agents so none stay stuck running", async () => {
+	const state = new CorridorState()
+	state.beginCaseRun("HALT-0001", "run-halt-1")
+	const waiting = state.waitForCaseVerdict("HALT-0001", 30_000)
+	state.emitTrajectory({ caseId: "HALT-0001", kind: "agent.started", agentName: "AuditorAgent", status: "running", runId: "run-halt-1" })
+	state.emitTrajectory({ caseId: "HALT-0001", kind: "agent.started", agentName: "TermsAgent", status: "running", runId: "run-halt-1" })
+	state.emitTrajectory({ caseId: "HALT-0001", kind: "agent.started", agentName: "WireDetectiveAgent", status: "running", runId: "run-halt-1" })
+
+	state.failCaseRun("HALT-0001", "run-halt-1", "provider", "Rate limit reached", "WireDetectiveAgent")
+	await assert.rejects(waiting, /Rate limit reached/)
+
+	const events = state.trajectoryByCaseId.get("HALT-0001") ?? []
+	const failedAgents = new Set(events.filter((event) => event.kind === "agent.failed").map((event) => event.agentName))
+	assert.deepEqual(failedAgents, new Set(["AuditorAgent", "TermsAgent", "WireDetectiveAgent"]))
+	assert.equal(events.at(-1)?.agentName, "WireDetectiveAgent")
+})
+
+test("failed run freezes elapsed timers and halts orphaned running cards hours later", () => {
+	const startedIso = "2026-11-30T04:35:05.000Z"
+	const failedIso = "2026-11-30T04:35:10.000Z"
+	const sixHoursLaterMs = Date.parse("2026-11-30T10:35:05.000Z")
+	const startedMs = Date.parse(startedIso)
+
+	const entry: CaseStreamEntry = {
+		caseId: "CR-2026-001",
+		title: "Enterprise SaaS Subscription",
+		corridor: "USD -> EUR",
+		startedAt: startedMs,
+		expectedRoles: ["terms", "fx", "wire"],
+		phase: "Parallel specialists",
+		agents: {
+			AuditorAgent: {
+				name: "AuditorAgent",
+				status: "running",
+				startedAt: startedMs,
+				segments: [{ startedAt: startedMs }],
+				elapsed: "0.0s",
+				thinking: true,
+				reasoning: "",
+				streamText: "",
+				finalText: "",
+				tools: {},
+			},
+			WireDetectiveAgent: {
+				name: "WireDetectiveAgent",
+				status: "failed",
+				startedAt: startedMs,
+				finishedAt: Date.parse(failedIso),
+				segments: [{ startedAt: startedMs, endedAt: Date.parse(failedIso) }],
+				elapsed: "5.0s",
+				thinking: false,
+				reasoning: "",
+				streamText: "",
+				finalText: "",
+				error: "Rate limit reached for gpt-6-luna",
+				failureSource: "provider",
+				tools: {},
+			},
+		},
+		events: [
+			{ id: "e1", caseId: "CR-2026-001", timestamp: startedIso, kind: "case.queued", runId: "r1" },
+			{ id: "e2", caseId: "CR-2026-001", timestamp: startedIso, kind: "agent.started", agentName: "AuditorAgent", runId: "r1" },
+			{ id: "e3", caseId: "CR-2026-001", timestamp: startedIso, kind: "agent.started", agentName: "WireDetectiveAgent", runId: "r1" },
+			{ id: "e4", caseId: "CR-2026-001", timestamp: failedIso, kind: "agent.failed", agentName: "WireDetectiveAgent", failureSource: "provider", text: "Rate limit reached for gpt-6-luna", runId: "r1" },
+		],
+		overlaps: [],
+		pending: null,
+		verdict: null,
+		technical: null,
+	}
+
+	const cards = deriveAgentCards(entry, sixHoursLaterMs)
+	const overview = deriveOverview(entry, cards, sixHoursLaterMs)
+	const auditor = cards.find((card) => card.name === "AuditorAgent")
+
+	assert.equal(overview.statusLabel, "Run failed")
+	assert.equal(overview.activeCount, 0)
+	assert.equal(overview.elapsed, "5.0s")
+	assert.equal(auditor?.status, "failed")
+	assert.equal(auditor?.elapsed, "5.0s")
 })
